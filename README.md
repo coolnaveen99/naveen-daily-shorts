@@ -121,9 +121,12 @@ to this repo so the same story is not used twice.
 
 ## How a run works
 
-1. `pipeline/pick_story.py` asks Gemini (`gemini-3.8-flash`, with Google
-   Search grounding) for one official-source story that is not already in
-   `data/posted.csv`. If nothing new is found, the run stops cleanly.
+1. `pipeline/pick_story.py` reads official RSS feeds for the next theme,
+   picks the freshest item from the last 24 hours that is not already in
+   `data/posted.csv`, and asks Gemini (`gemini-3.8-flash`, no search tools)
+   to write an original script from that item's title, summary and link.
+   If a feed is empty, it rotates to the next theme. If nothing new is
+   found, the run stops cleanly.
 2. `make_short.py` speaks the script with the Edge voice
    `en-IN-NeerjaExpressiveNeural` and renders the video (text-led graphics,
    no music).
