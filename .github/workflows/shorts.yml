@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       theme:
-        description: "Optional theme key: AI, TECH, MOBILE, QUICK, GAMING"
+        description: "Optional theme key: TECH, CAREER, AI, SECURITY, MOBILE, SPACE, QUICK, EV, GAMING, APPS, UPCOMING"
         required: false
         type: string
       skip_upload:

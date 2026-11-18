@@ -10,15 +10,30 @@ IST day**. Each run picks a fresh official-source story, writes a script,
 speaks it with an Indian English voice, renders the branded video, uploads
 it, and adds it to the matching playlist.
 
-Themes rotate so the same playlist is never used twice in a row:
+Themes rotate in a round-robin across all 11 news playlists so the same
+playlist is never used twice in a row, and every playlist gets Shorts over
+the days. **Ride Diaries** is Naveen's personal bike content and is never
+used for auto-posted news.
 
-| Theme  | Playlist            | Colours                          |
-|--------|---------------------|----------------------------------|
-| AI     | AI Builds & Tools   | Purple `#4A148C` → `#C2185B`, accent `#00E5FF` |
-| TECH   | Tech & AI News      | Navy `#0A1F44` → `#1565C0`, accent `#FF8F00` |
-| MOBILE | Mobile & Gadgets    | Teal `#004D40` → `#00C853`, accent `#FFD600` |
-| QUICK  | Quick Takes         | `#111111` → `#37474F`, accent `#FF1744` |
-| GAMING | Gaming News         | `#B71C1C` → `#311B92`, accent `#76FF03` |
+| Theme     | Playlist              | Colours |
+|-----------|-----------------------|---------|
+| TECH      | Tech & AI News        | Navy `#0A1F44` → `#1565C0`, accent `#FF8F00` |
+| CAREER    | Career & Jobs         | Brown `#3E2723` → `#E65100`, accent `#FFD180` |
+| AI        | AI Builds & Tools     | Purple `#4A148C` → `#C2185B`, accent `#00E5FF` |
+| SECURITY  | Cybersecurity         | `#0B0F1A` → `#1A237E`, accent `#00B8D4` |
+| MOBILE    | Mobile & Gadgets      | Teal `#004D40` → `#00C853`, accent `#FFD600` |
+| SPACE     | Space & Science       | `#070B1A` → `#2E86AB`, accent `#F4D35E` |
+| QUICK     | Quick Takes           | `#111111` → `#37474F`, accent `#FF1744` |
+| EV        | EV & Auto Tech        | `#0A192F` → `#00838F`, accent `#FF6D00` |
+| GAMING    | Gaming News           | `#B71C1C` → `#311B92`, accent `#76FF03` |
+| APPS      | Apps & Social Media   | `#AD1457` → `#FF6F00`, accent `#40C4FF` |
+| UPCOMING  | Upcoming Launches     | `#140A2E` → `#F9A825`, accent `#FFF59D` |
+
+Mobile & Gadgets covers phones plus wearables, laptops, audio and smart home.
+Upcoming Launches covers upcoming phones, gadgets, laptops, wearables,
+consoles and cars/EVs (launch dates, official teasers, confirmed specs).
+Leaks and rumours must be labelled **reportedly** in the title and script,
+never stated as fact.
 
 Videos are 1080×1920, 30 fps, H.264, about 25–45 seconds (max 60). There is
 no music, no logos from other brands, and no game or trailer footage — only
@@ -125,14 +140,15 @@ to this repo so the same story is not used twice.
    picks the freshest item from the last 24 hours that is not already in
    `data/posted.csv`, and asks Gemini (`gemini-3.8-flash`, no search tools)
    to write an original script from that item's title, summary and link.
-   If a feed is empty, it rotates to the next theme. If nothing new is
-   found, the run stops cleanly.
+   Upcoming and Career items are keyword-filtered (launches/teasers/leaks,
+   or hiring/layoffs). If a feed is empty, it rotates to the next theme.
+   If nothing new is found, the run stops cleanly.
 2. `make_short.py` speaks the script with the Edge voice
    `en-IN-NeerjaExpressiveNeural` and renders the video (text-led graphics,
    no music).
 3. `pipeline/upload.py` uploads it with category "Science & Technology",
-   marks it as not made for kids, looks up the playlist by name, and
-   appends a row to `data/posted.csv`.
+   marks it as not made for kids, adds it to the matching playlist (using
+   the IDs in `data/playlists.json`), and appends a row to `data/posted.csv`.
 
 To render a sample on your computer without uploading:
 

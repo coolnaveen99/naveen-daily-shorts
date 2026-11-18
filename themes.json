@@ -61,6 +61,72 @@
       ],
       "text": "#FFFFFF",
       "accent": "#76FF03"
+    },
+    "CAREER": {
+      "key": "CAREER",
+      "tag": "CAREER",
+      "playlist": "Career & Jobs",
+      "gradient": [
+        "#3E2723",
+        "#E65100"
+      ],
+      "text": "#FFFFFF",
+      "accent": "#FFD180"
+    },
+    "SECURITY": {
+      "key": "SECURITY",
+      "tag": "SECURITY",
+      "playlist": "Cybersecurity",
+      "gradient": [
+        "#0B0F1A",
+        "#1A237E"
+      ],
+      "text": "#FFFFFF",
+      "accent": "#00B8D4"
+    },
+    "SPACE": {
+      "key": "SPACE",
+      "tag": "SPACE",
+      "playlist": "Space & Science",
+      "gradient": [
+        "#070B1A",
+        "#2E86AB"
+      ],
+      "text": "#FFFFFF",
+      "accent": "#F4D35E"
+    },
+    "EV": {
+      "key": "EV",
+      "tag": "EV",
+      "playlist": "EV & Auto Tech",
+      "gradient": [
+        "#0A192F",
+        "#00838F"
+      ],
+      "text": "#FFFFFF",
+      "accent": "#FF6D00"
+    },
+    "APPS": {
+      "key": "APPS",
+      "tag": "APPS",
+      "playlist": "Apps & Social Media",
+      "gradient": [
+        "#AD1457",
+        "#FF6F00"
+      ],
+      "text": "#FFFFFF",
+      "accent": "#40C4FF"
+    },
+    "UPCOMING": {
+      "key": "UPCOMING",
+      "tag": "UPCOMING",
+      "playlist": "Upcoming Launches",
+      "gradient": [
+        "#140A2E",
+        "#F9A825"
+      ],
+      "text": "#FFFFFF",
+      "accent": "#FFF59D"
     }
   }
 }

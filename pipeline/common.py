@@ -24,7 +24,22 @@ OUT_DIR = ROOT / "out"
 
 POSTED_FIELDS = ["date", "headline", "source_url", "video_url", "music_track", "topic"]
 
-THEME_ORDER = ["TECH", "AI", "MOBILE", "QUICK", "GAMING"]
+THEME_ORDER = [
+    "TECH",
+    "CAREER",
+    "AI",
+    "SECURITY",
+    "MOBILE",
+    "SPACE",
+    "QUICK",
+    "EV",
+    "GAMING",
+    "APPS",
+    "UPCOMING",
+]
+PLAYLISTS_PATH = ROOT / "data" / "playlists.json"
+# Personal bike vlogs — never auto-post news here.
+EXCLUDED_PLAYLISTS = {"Ride Diaries"}
 
 
 def load_themes() -> dict:
@@ -86,13 +101,33 @@ def already_posted(rows: list[dict], source_url: str, headline: str) -> bool:
     return False
 
 
+def load_playlist_ids() -> dict[str, str]:
+    """Map playlist title -> YouTube playlist ID for news playlists."""
+    if not PLAYLISTS_PATH.exists():
+        return {}
+    data = json.loads(PLAYLISTS_PATH.read_text(encoding="utf-8"))
+    news = data.get("news") if isinstance(data, dict) else None
+    if isinstance(news, dict):
+        return {k: v for k, v in news.items() if isinstance(v, str)}
+    return {k: v for k, v in data.items() if isinstance(v, str)}
+
+
 def next_theme(rows: list[dict], day: str | None = None) -> str:
-    """Rotate themes; never repeat the last topic; prefer the least-used today."""
+    """Round-robin all news themes.
+
+    Never repeats the last posted topic. Prefers the least-used theme today,
+    then the least-used overall so every playlist gets Shorts across days.
+    """
     day = day or today_ist()
     last = (rows[-1].get("topic") or "").strip().upper() if rows else ""
-    counts = Counter((r.get("topic") or "").strip().upper() for r in posted_today(rows, day))
+    today_counts = Counter(
+        (r.get("topic") or "").strip().upper() for r in posted_today(rows, day)
+    )
+    all_counts = Counter((r.get("topic") or "").strip().upper() for r in rows)
     candidates = [t for t in THEME_ORDER if t != last] or list(THEME_ORDER)
-    candidates.sort(key=lambda t: (counts[t], THEME_ORDER.index(t)))
+    candidates.sort(
+        key=lambda t: (today_counts[t], all_counts[t], THEME_ORDER.index(t))
+    )
     return candidates[0]
 
 

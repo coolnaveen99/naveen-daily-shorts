@@ -14,7 +14,7 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
-from pipeline.common import append_posted, today_ist
+from pipeline.common import append_posted, load_playlist_ids, today_ist
 
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
@@ -49,6 +49,14 @@ def youtube_credentials() -> Credentials:
 
 def youtube_client():
     return build("youtube", "v3", credentials=youtube_credentials(), cache_discovery=False)
+
+
+def resolve_playlist_id(youtube, name: str) -> str | None:
+    """Prefer the stored ID in data/playlists.json, then look up by title."""
+    stored = load_playlist_ids().get((name or "").strip())
+    if stored:
+        return stored
+    return find_playlist_id(youtube, name)
 
 
 def find_playlist_id(youtube, name: str) -> str | None:
@@ -116,7 +124,7 @@ def upload_short(youtube, mp4: Path, script: dict) -> dict:
 
     playlist = script.get("playlist") or ""
     if playlist:
-        playlist_id = find_playlist_id(youtube, playlist)
+        playlist_id = resolve_playlist_id(youtube, playlist)
         if playlist_id:
             try:
                 add_to_playlist(youtube, playlist_id, video_id)

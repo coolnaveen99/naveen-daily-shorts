@@ -38,12 +38,14 @@ USER_AGENT = (
     "NaveenDailyBot/1.0 (+https://www.youtube.com/@naveendailyofficial)"
 )
 
-# Verified live on 2026-11-18. Dead URLs were dropped.
+# Verified live on 2026-11-18. Dead URLs were dropped (see comments).
 FEEDS: dict[str, list[str]] = {
     "AI": [
         "https://blog.google/technology/ai/rss/",
         "https://openai.com/news/rss.xml",
         "https://blogs.nvidia.com/feed/",
+        "https://huggingface.co/blog/feed.xml",
+        "https://github.blog/ai-and-ml/feed/",
     ],
     "TECH": [
         "https://www.theverge.com/rss/index.xml",
@@ -54,16 +56,126 @@ FEEDS: dict[str, list[str]] = {
         "https://www.gsmarena.com/rss-news-reviews.php3",
         "https://9to5google.com/feed/",
         "https://9to5mac.com/feed/",
+        # Wearables, laptops, audio, smart home and other gadgets — not just phones.
+        "https://9to5toys.com/feed/",
+        "https://www.theverge.com/rss/gadgets/index.xml",
+        "https://www.engadget.com/rss.xml",
+        "https://www.soundguys.com/feed/",
     ],
     "GAMING": [
         "https://news.xbox.com/en-us/feed/",
         "https://blog.playstation.com/feed/",
         "https://www.ign.com/rss/articles/feed",
     ],
+    "CAREER": [
+        "https://techcrunch.com/category/startups/feed/",
+        "https://techcrunch.com/tag/layoffs/feed/",
+        "https://www.livemint.com/rss/technology",
+        "https://www.livemint.com/rss/industry",
+        "https://inc42.com/feed/",  # /buzz/feed/ is intermittently 404
+        # economictimes jobs RSS URLs were live but empty (0 items); dropped.
+    ],
+    "SECURITY": [
+        "https://krebsonsecurity.com/feed/",  # trailing slash required
+        "https://www.bleepingcomputer.com/feed/",
+        "https://thehackernews.com/feeds/posts/default",
+    ],
+    "SPACE": [
+        "https://www.nasa.gov/news-release/feed/",
+        "https://www.space.com/feeds.xml",  # /feeds/all redirects here; the short URL can 500
+    ],
+    "EV": [
+        "https://electrek.co/feed/",
+        "https://insideevs.com/feed/",  # insideevs.com/rss/news/ returned 404
+    ],
+    "APPS": [
+        "https://techcrunch.com/category/apps/feed/",
+        "https://www.socialmediatoday.com/feeds/news",
+    ],
+    "UPCOMING": [
+        "https://www.gsmarena.com/rss-news-reviews.php3",
+        "https://feeds.feedburner.com/gadgets360-latest",  # gadgets360.com/rss/news was 403
+        "https://9to5google.com/feed/",
+        "https://9to5mac.com/feed/",
+        "https://www.theverge.com/rss/index.xml",
+        "https://9to5toys.com/feed/",
+        "https://electrek.co/feed/",  # upcoming cars / EVs
+        # smartprix, bgr.in and 91mobiles feeds were dead; dropped.
+    ],
 }
-FEEDS["QUICK"] = [
-    url for urls in FEEDS.values() for url in urls
-]
+# Quick Takes stays a mix of the broad tech/mobile/AI/gaming feeds so a
+# single run does not have to fetch every niche feed.
+_quick: list[str] = []
+_seen: set[str] = set()
+for _key in ("AI", "TECH", "MOBILE", "GAMING"):
+    for _url in FEEDS[_key]:
+        if _url not in _seen:
+            _seen.add(_url)
+            _quick.append(_url)
+FEEDS["QUICK"] = _quick
+
+# Upcoming Launches: only items about launches, teasers, dates or leaks.
+_UPCOMING_RE = re.compile(
+    r"\b("
+    r"launch(?:es|ed|ing)?|"
+    r"teasers?|"
+    r"teas(?:e|es|ed|ing)|"
+    r"upcoming|"
+    r"coming\s+soon|"
+    r"leaks?|leaked|leaking|"
+    r"release\s+dates?|"
+    r"unveils?|unveiled|unveiling|"
+    r"pre-?orders?|"
+    r"debuts?|debuted|"
+    r"rumou?rs?|rumou?red|"
+    r"reportedly|"
+    r"launch\s+window|"
+    r"release\s+window|"
+    r"goes\s+on\s+sale|"
+    r"set\s+to\s+(?:launch|arrive|debut|release)|"
+    r"first\s+look|"
+    r"official(?:ly)?\s+announced"
+    r")\b",
+    re.I,
+)
+# Career & Jobs feeds also carry general startup news; keep hiring/layoff stories.
+_CAREER_RE = re.compile(
+    r"\b("
+    r"hir(?:e|es|ed|ing)|"
+    r"layoffs?|"
+    r"laid\s+off|"
+    r"jobs?|"
+    r"workforce|"
+    r"recruit(?:ing|ment|er|ers)?|"
+    r"employment|unemployment|"
+    r"headcount|"
+    r"staff(?:ing|ed)?|"
+    r"careers?|"
+    r"intern(?:s|ship|ships)?|"
+    r"job\s+cuts?|"
+    r"cutting\s+jobs|"
+    r"employees?|"
+    r"workers?|"
+    r"talent|"
+    r"h-?1b|"
+    r"severance|"
+    r"attrition|"
+    r"return[\s-]to[\s-]office|"
+    r"\brto\b|"
+    r"work\s+from\s+home|"
+    r"redundan(?:cy|cies)|"
+    r"resign(?:s|ed|ation)|"
+    r"pay\s+cut|"
+    r"salar(?:y|ies)|"
+    r"wages?"
+    r")\b",
+    re.I,
+)
+THEME_ITEM_FILTERS: dict[str, re.Pattern[str]] = {
+    "UPCOMING": _UPCOMING_RE,
+    "CAREER": _CAREER_RE,
+}
+
 
 _feed_cache: dict[str, list[dict]] = {}
 
@@ -145,6 +257,18 @@ def fetch_feed(url: str) -> list[dict]:
     return items
 
 
+def _passes_theme_filter(theme_key: str, item: dict) -> bool:
+    pattern = THEME_ITEM_FILTERS.get(theme_key)
+    if not pattern:
+        return True
+    # Upcoming: match the title only. Summaries cause false hits such as
+    # "made its debut last month" or "Black Friday deals launched".
+    if theme_key == "UPCOMING":
+        return bool(pattern.search(item.get("title") or ""))
+    blob = f"{item.get('title') or ''} {item.get('summary') or ''}"
+    return bool(pattern.search(blob))
+
+
 def _theme_candidates(theme_key: str, rows: list[dict]) -> list[dict]:
     seen: set[str] = set()
     candidates: list[dict] = []
@@ -155,6 +279,8 @@ def _theme_candidates(theme_key: str, rows: list[dict]) -> list[dict]:
                 continue
             seen.add(key)
             if already_posted(rows, item["link"], item["title"]):
+                continue
+            if not _passes_theme_filter(theme_key, item):
                 continue
             item = dict(item)
             item["theme"] = theme_key
@@ -369,6 +495,21 @@ def _validate(story: dict, rows: list[dict], themes: dict, source_url: str) -> d
     }
 
 
+def _upcoming_rules(theme_key: str) -> str:
+    if theme_key != "UPCOMING":
+        return ""
+    return (
+        "\nUpcoming Launches rules:\n"
+        "- Cover launch dates, official teasers and confirmed specs for phones, "
+        "gadgets, laptops, wearables, consoles or cars/EVs.\n"
+        "- If the source presents the item as a leak, rumour, unofficial report "
+        "or unconfirmed claim, you MUST use the word \"reportedly\" in both the "
+        "title and the script. Never state a leak or rumour as fact.\n"
+        "- Official teasers, confirmed launch dates and confirmed specs may be "
+        "stated as fact.\n"
+    )
+
+
 def build_prompt(item: dict, theme_key: str, themes: dict) -> str:
     theme = themes[theme_key]
     return f"""You are the script writer for the YouTube Shorts channel Naveen Daily
@@ -387,7 +528,7 @@ Title: {item['title']}
 Summary: {item['summary'] or '(no summary; use the title only)'}
 Source URL: {item['link']}
 Source name: {item.get('source_name') or ''}
-
+{_upcoming_rules(theme_key)}
 Write in clear Indian English (natural, spoken, no slang, no hype, no clickbait).
 The voiceover is an Indian female presenter. This channel is text-led graphics
 only — do not mention footage, trailers or logos.
@@ -576,7 +717,7 @@ def pick_story(api_key: str | None = None, theme: str | None = None) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Pick one fresh official-source Shorts story from RSS feeds.")
-    parser.add_argument("--theme", default=None, help="Force a theme key (AI, TECH, MOBILE, QUICK, GAMING)")
+    parser.add_argument("--theme", default=None, help="Force a theme key (TECH, CAREER, AI, SECURITY, MOBILE, SPACE, QUICK, EV, GAMING, APPS, UPCOMING)")
     parser.add_argument("--out", type=Path, default=None, help="Write the script JSON here")
     args = parser.parse_args(argv)
     try:

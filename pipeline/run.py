@@ -52,7 +52,7 @@ def upload_short(mp4: Path, script_path: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the Naveen Daily Shorts pipeline once.")
-    parser.add_argument("--theme", default=None)
+    parser.add_argument("--theme", default=None, help="Force a theme key (see themes.json)")
     parser.add_argument("--skip-upload", action="store_true", help="Render only; do not call YouTube")
     parser.add_argument("--script", type=Path, default=None, help="Use an existing script JSON instead of Gemini")
     args = parser.parse_args(argv)

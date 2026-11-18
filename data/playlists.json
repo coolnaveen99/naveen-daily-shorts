@@ -1,0 +1,18 @@
+{
+  "news": {
+    "Tech & AI News": "PLDDOTeDxun4c",
+    "Career & Jobs": "PLTzTj3EAhLx4",
+    "AI Builds & Tools": "PLTUUqCGSkg9c",
+    "Cybersecurity": "PLa9gj5LEy70E",
+    "Mobile & Gadgets": "PLWlPVBy5g-Lw",
+    "Space & Science": "PLJ-NImU-nKrU",
+    "Quick Takes": "PLQtMh5Qpg9mo",
+    "EV & Auto Tech": "PLQHX-5aQA1Fs",
+    "Gaming News": "PLMAAj3ekzzQk",
+    "Apps & Social Media": "PLRNFYK6e1l_c",
+    "Upcoming Launches": "PLNU2sz1Z-Qsk"
+  },
+  "excluded": {
+    "Ride Diaries": "PLM6fIRTIdeTg"
+  }
+}
