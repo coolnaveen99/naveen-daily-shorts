@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+out/
+work/
+client_secret.json
+client_secrets.json
+token.json
+*.mp4
+*.wav
+.DS_Store

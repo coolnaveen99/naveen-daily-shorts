@@ -1,0 +1,64 @@
+{
+  "slug": "pipeline-test",
+  "topic": "TECH",
+  "title": "Pipeline test: Naveen Daily Shorts format #Shorts",
+  "headline": "Pipeline test: Naveen Daily Shorts format",
+  "description": "This is a local test Short used to check the renderer, voice and safe-zone layout.\nIt is not a news story and must not be uploaded to YouTube.\nFollow Naveen Daily for daily tech & AI news: https://www.youtube.com/@naveendailyofficial\n#naveendaily #Shorts",
+  "tags": ["Naveen Daily", "test", "Shorts"],
+  "playlist": "Tech & AI News",
+  "source_urls": ["https://www.youtube.com/@naveendailyofficial"],
+  "script": "Can a small scheduled job post a Short without a bot? This is a test of the Naveen Daily pipeline. A script is written first, then spoken in Indian English, then turned into a vertical video with safe typography. There is no music and no footage, only text-led graphics. Why it matters: A simple, official-source workflow keeps the channel consistent even when token limits are tight. Follow Naveen Daily for daily tech news.",
+  "tts": {
+    "engine": "edge-tts",
+    "voice": "en-IN-NeerjaExpressiveNeural",
+    "rate": "+15%"
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "narration": "Can a small scheduled job post a Short without a bot?",
+      "headline": "Can a small scheduled job post a Short without a bot?",
+      "visual": "hook",
+      "motion": "zoom_in"
+    },
+    {
+      "id": "announce",
+      "narration": "This is a test of the Naveen Daily pipeline.",
+      "headline": "A test of the Naveen Daily pipeline",
+      "kicker": "TEST ONLY",
+      "visual": "typography",
+      "motion": "slide_up"
+    },
+    {
+      "id": "steps",
+      "narration": "A script is written first, then spoken in Indian English, then turned into a vertical video with safe typography.",
+      "headline": "Script, voice, then a vertical video",
+      "subhead": "Indian English voice, safe typography",
+      "visual": "typography",
+      "motion": "slide_up"
+    },
+    {
+      "id": "style",
+      "narration": "There is no music and no footage, only text-led graphics.",
+      "headline": "No music, no footage",
+      "subhead": "Text-led graphics only",
+      "visual": "typography",
+      "motion": "slide_left"
+    },
+    {
+      "id": "why",
+      "narration": "Why it matters: A simple, official-source workflow keeps the channel consistent even when token limits are tight.",
+      "headline": "A simple workflow keeps the channel consistent",
+      "kicker": "WHY IT MATTERS",
+      "visual": "statement",
+      "motion": "slide_up"
+    },
+    {
+      "id": "end",
+      "narration": "Follow Naveen Daily for daily tech news.",
+      "headline": "Follow Naveen Daily for daily tech news",
+      "visual": "endcard",
+      "motion": "zoom_in"
+    }
+  ]
+}

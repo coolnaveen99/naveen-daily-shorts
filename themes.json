@@ -1,0 +1,66 @@
+{
+  "voice": {
+    "engine": "edge-tts",
+    "name": "en-IN-NeerjaExpressiveNeural",
+    "fallback": "en-IN-NeerjaNeural",
+    "rate": "+15%"
+  },
+  "themes": {
+    "AI": {
+      "key": "AI",
+      "tag": "AI",
+      "playlist": "AI Builds & Tools",
+      "gradient": [
+        "#4A148C",
+        "#C2185B"
+      ],
+      "text": "#FFFFFF",
+      "accent": "#00E5FF"
+    },
+    "TECH": {
+      "key": "TECH",
+      "tag": "TECH",
+      "playlist": "Tech & AI News",
+      "gradient": [
+        "#0A1F44",
+        "#1565C0"
+      ],
+      "text": "#FFFFFF",
+      "accent": "#FF8F00",
+      "default": true
+    },
+    "MOBILE": {
+      "key": "MOBILE",
+      "tag": "MOBILE",
+      "playlist": "Mobile & Gadgets",
+      "gradient": [
+        "#004D40",
+        "#00C853"
+      ],
+      "text": "#FFFFFF",
+      "accent": "#FFD600"
+    },
+    "QUICK": {
+      "key": "QUICK",
+      "tag": "QUICK TAKE",
+      "playlist": "Quick Takes",
+      "gradient": [
+        "#111111",
+        "#37474F"
+      ],
+      "text": "#FFFFFF",
+      "accent": "#FF1744"
+    },
+    "GAMING": {
+      "key": "GAMING",
+      "tag": "GAMING",
+      "playlist": "Gaming News",
+      "gradient": [
+        "#B71C1C",
+        "#311B92"
+      ],
+      "text": "#FFFFFF",
+      "accent": "#76FF03"
+    }
+  }
+}

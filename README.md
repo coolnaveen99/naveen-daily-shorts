@@ -1,0 +1,146 @@
+# Naveen Daily Shorts
+
+A free, scheduled pipeline that posts one YouTube Short at a time to
+[Naveen Daily](https://www.youtube.com/@naveendailyofficial)
+(`UCi6N4zCZHPny7yLd3TnGTag`).
+
+It runs on GitHub Actions, not on a bot. Every 30 minutes between
+**7:00 AM and 10:00 PM IST** it tries to publish one Short, up to **10 per
+IST day**. Each run picks a fresh official-source story, writes a script,
+speaks it with an Indian English voice, renders the branded video, uploads
+it, and adds it to the matching playlist.
+
+Themes rotate so the same playlist is never used twice in a row:
+
+| Theme  | Playlist            | Colours                          |
+|--------|---------------------|----------------------------------|
+| AI     | AI Builds & Tools   | Purple `#4A148C` → `#C2185B`, accent `#00E5FF` |
+| TECH   | Tech & AI News      | Navy `#0A1F44` → `#1565C0`, accent `#FF8F00` |
+| MOBILE | Mobile & Gadgets    | Teal `#004D40` → `#00C853`, accent `#FFD600` |
+| QUICK  | Quick Takes         | `#111111` → `#37474F`, accent `#FF1744` |
+| GAMING | Gaming News         | `#B71C1C` → `#311B92`, accent `#76FF03` |
+
+Videos are 1080×1920, 30 fps, H.264, about 25–45 seconds (max 60). There is
+no music, no logos from other brands, and no game or trailer footage — only
+text-led graphics. On-screen text stays out of YouTube's overlays (top 8%,
+right 15%, bottom 25%).
+
+This repository is private. Do not put API keys or tokens in the code.
+
+## One-time setup (about 20 minutes)
+
+Do these steps on your computer. You only need to do them once.
+
+### 1. Get a free Gemini key
+
+1. Open [Google AI Studio](https://aistudio.google.com/apikey).
+2. Create an API key and copy it. You will save it as `GEMINI_API_KEY`.
+
+### 2. Create a Google Cloud project and turn on the YouTube API
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and sign
+   in with `tnavkum@gmail.com`.
+2. Create a project, for example `naveen-daily-shorts`.
+3. Go to **APIs & Services → Library**, search for **YouTube Data API v3**,
+   and click **Enable**.
+
+### 3. Set up the OAuth consent screen
+
+1. Go to **APIs & Services → OAuth consent screen**.
+2. Choose **External** and continue.
+3. App name: `Naveen Daily Shorts`. Add your email as the support and
+   developer contact.
+4. You can skip optional scopes and branding for now.
+5. Under **Test users**, add `tnavkum@gmail.com`.
+6. Save and go back to the dashboard.
+
+Until Google verifies the app (not required for your own test user), only
+test users can sign in.
+
+### 4. Create a Desktop OAuth client
+
+1. Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**.
+2. Application type: **Desktop app**. Name it `Naveen Daily Shorts desktop`.
+3. Download the JSON file. Keep it on your computer; never commit it.
+
+### 5. Get a refresh token
+
+On your computer, in a clone of this repo:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python tools/get_refresh_token.py /path/to/client_secret.json
+```
+
+A browser window opens. Sign in with the Google account that owns the
+**Naveen Daily** channel and click **Allow**. The script prints three
+values: `YT_CLIENT_ID`, `YT_CLIENT_SECRET` and `YT_REFRESH_TOKEN`.
+
+If no refresh token is printed, go to
+[Google Account permissions](https://myaccount.google.com/permissions),
+remove "Naveen Daily Shorts", and run the script again.
+
+### 6. Add four GitHub secrets
+
+In this repo open **Settings → Secrets and variables → Actions → New
+repository secret**, and add:
+
+| Secret             | Value                                      |
+|--------------------|--------------------------------------------|
+| `GEMINI_API_KEY`   | The key from step 1                        |
+| `YT_CLIENT_ID`     | Printed by `get_refresh_token.py`          |
+| `YT_CLIENT_SECRET` | Printed by `get_refresh_token.py`          |
+| `YT_REFRESH_TOKEN` | Printed by `get_refresh_token.py`          |
+
+### 7. Turn the workflow on
+
+Open the **Actions** tab and enable workflows if GitHub asks you to. Click
+**Naveen Daily Shorts → Run workflow** to try one Short by hand. After that,
+the schedule takes over (every 30 minutes, 7:00 AM–10:00 PM IST).
+
+Each successful upload is appended to `data/posted.csv` and committed back
+to this repo so the same story is not used twice.
+
+## Limits you should know
+
+- **Default YouTube API quota is 10,000 units a day.** Each upload costs
+  1,600 units, so you get about **6 uploads a day** until Google raises the
+  quota. The workflow will still try up to 10, but later ones will fail once
+  the quota is used. Request a higher quota with the
+  [YouTube API Services form](https://support.google.com/youtube/contact/yt_api_form)
+  (choose a quota increase for YouTube Data API v3). Approval can take days
+  or weeks, and is not guaranteed.
+- **Unaudited API projects often upload as private.** Until Google completes
+  a compliance audit of the project, new videos may be locked as private
+  even if the pipeline asked for public. Use the same
+  [YouTube API Services form](https://support.google.com/youtube/contact/yt_api_form)
+  to request an audit. Until then, open YouTube Studio after a run and set
+  the new Short to Public yourself if it landed as private.
+
+## How a run works
+
+1. `pipeline/pick_story.py` asks Gemini (`gemini-2.5-flash`, with Google
+   Search grounding) for one official-source story that is not already in
+   `data/posted.csv`. If nothing new is found, the run stops cleanly.
+2. `make_short.py` speaks the script with the Edge voice
+   `en-IN-NeerjaExpressiveNeural` and renders the video (text-led graphics,
+   no music).
+3. `pipeline/upload.py` uploads it with category "Science & Technology",
+   marks it as not made for kids, looks up the playlist by name, and
+   appends a row to `data/posted.csv`.
+
+To render a sample on your computer without uploading:
+
+```bash
+python -m pipeline.run --script tests/sample_short.json --skip-upload
+```
+
+## If something breaks
+
+- A run is skipped when the day's cap of 10 is already in `posted.csv`, or
+  when Gemini finds no fresh official story.
+- Two runs never overlap: the workflow uses a concurrency group.
+- If YouTube returns a quota, permission, or sign-in error, check the
+  Actions log, the four secrets, and the API quota in Google Cloud Console.
