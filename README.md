@@ -121,7 +121,7 @@ to this repo so the same story is not used twice.
 
 ## How a run works
 
-1. `pipeline/pick_story.py` asks Gemini (`gemini-2.5-flash`, with Google
+1. `pipeline/pick_story.py` asks Gemini (`gemini-3.8-flash`, with Google
    Search grounding) for one official-source story that is not already in
    `data/posted.csv`. If nothing new is found, the run stops cleanly.
 2. `make_short.py` speaks the script with the Edge voice

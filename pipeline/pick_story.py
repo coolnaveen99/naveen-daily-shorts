@@ -21,7 +21,7 @@ from pipeline.common import (
     today_ist,
 )
 
-MODEL = "gemini-2.5-flash"
+MODEL = "gemini-3.8-flash"
 
 ALLOWED_SOURCE_HINTS = """
 Prefer only official or clearly reputable primary sources, for example:
