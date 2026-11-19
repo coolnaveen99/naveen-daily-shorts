@@ -20,9 +20,9 @@
         "#LocalAI",
         "#OpenSourceAI"
       ],
-      "used": false,
-      "used_date": null,
-      "video_url": null
+      "used": true,
+      "used_date": "2026-11-19",
+      "video_url": "https://youtube.com/shorts/rlB41NEhL1c"
     },
     {
       "id": "ollama-windows",
