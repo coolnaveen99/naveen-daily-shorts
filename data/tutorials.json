@@ -955,6 +955,606 @@
       "used": false,
       "used_date": null,
       "video_url": null
+    },
+    {
+      "id": "ollama-vision",
+      "title": "Ask AI About Images Locally in 60s (Ollama)",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://docs.ollama.com/capabilities/vision"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Ollama",
+        "#VisionAI",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "ollama-embeddings",
+      "title": "Make Text Embeddings Locally in 60s (Ollama)",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://docs.ollama.com/capabilities/embeddings"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Ollama",
+        "#Embeddings",
+        "#RAG"
+      ],
+      "used": false
+    },
+    {
+      "id": "ollama-tool-calling",
+      "title": "Tool Calling with a Local LLM in 60s (Ollama)",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://docs.ollama.com/capabilities/tool-calling"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Ollama",
+        "#AIAgents",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "ollama-structured",
+      "title": "Get JSON from a Local LLM in 60s (Ollama)",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://docs.ollama.com/capabilities/structured-outputs"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Ollama",
+        "#JSON",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "ollama-linux",
+      "title": "Install Ollama on Linux in 60s",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://docs.ollama.com/linux"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Ollama",
+        "#Linux",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "ollama-macos",
+      "title": "Install Ollama on Mac in 60s",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://docs.ollama.com/macos"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Ollama",
+        "#Mac",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "ollama-python",
+      "title": "Use Ollama from Python in 60s",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://raw.githubusercontent.com/ollama/ollama-python/main/README.md"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Ollama",
+        "#Python",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "hf-cli-download",
+      "title": "Download AI Models with the Hugging Face CLI",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://huggingface.co/docs/huggingface_hub/en/guides/cli"
+      ],
+      "brand": "Hugging Face",
+      "logo_file": "assets/logos/huggingface.png",
+      "logo_url": "https://github.com/huggingface.png",
+      "image_urls": [],
+      "hashtags": [
+        "#HuggingFace",
+        "#AIModels",
+        "#CLI"
+      ],
+      "used": false
+    },
+    {
+      "id": "hf-spaces",
+      "title": "Host a Free AI Demo on Hugging Face Spaces",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://huggingface.co/docs/hub/en/spaces-overview"
+      ],
+      "brand": "Hugging Face",
+      "logo_file": "assets/logos/huggingface.png",
+      "logo_url": "https://github.com/huggingface.png",
+      "image_urls": [],
+      "hashtags": [
+        "#HuggingFace",
+        "#Spaces",
+        "#Gradio"
+      ],
+      "used": false
+    },
+    {
+      "id": "gemini-api-key",
+      "title": "Get a Free Gemini API Key in 60s",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://ai.google.dev/gemini-api/docs/api-key"
+      ],
+      "brand": "Google Gemini",
+      "logo_file": "assets/logos/google-gemini.png",
+      "logo_url": "https://github.com/google-gemini.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Gemini",
+        "#APIKey",
+        "#GoogleAI"
+      ],
+      "used": false
+    },
+    {
+      "id": "gemini-api-curl",
+      "title": "Call the Gemini API with curl in 60s",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://ai.google.dev/gemini-api/docs/quickstart"
+      ],
+      "brand": "Google Gemini",
+      "logo_file": "assets/logos/google-gemini.png",
+      "logo_url": "https://github.com/google-gemini.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Gemini",
+        "#curl",
+        "#GoogleAI"
+      ],
+      "used": false
+    },
+    {
+      "id": "gemini-structured",
+      "title": "Get JSON Output from Gemini in 60s",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://ai.google.dev/gemini-api/docs/structured-output"
+      ],
+      "brand": "Google Gemini",
+      "logo_file": "assets/logos/google-gemini.png",
+      "logo_url": "https://github.com/google-gemini.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Gemini",
+        "#JSON",
+        "#GoogleAI"
+      ],
+      "used": false
+    },
+    {
+      "id": "lmstudio-cli",
+      "title": "Run Models from Terminal with LM Studio CLI",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://lmstudio.ai/docs/cli"
+      ],
+      "brand": "LM Studio",
+      "logo_file": "assets/logos/lmstudio-ai.png",
+      "logo_url": "https://github.com/lmstudio-ai.png",
+      "image_urls": [],
+      "hashtags": [
+        "#LMStudio",
+        "#LocalLLM",
+        "#CLI"
+      ],
+      "used": false
+    },
+    {
+      "id": "git-branch",
+      "title": "Create and Switch Git Branches in 60s",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://git-scm.com/docs/git-switch"
+      ],
+      "brand": "Git",
+      "logo_file": "assets/logos/git.png",
+      "logo_url": "https://github.com/git.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Git",
+        "#GitBranch",
+        "#VersionControl"
+      ],
+      "used": false
+    },
+    {
+      "id": "git-rebase-squash",
+      "title": "Squash Commits with Git Rebase in 60s",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://git-scm.com/docs/git-rebase"
+      ],
+      "brand": "Git",
+      "logo_file": "assets/logos/git.png",
+      "logo_url": "https://github.com/git.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Git",
+        "#GitRebase",
+        "#VersionControl"
+      ],
+      "used": false
+    },
+    {
+      "id": "github-actions-first",
+      "title": "Your First GitHub Actions Workflow",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://docs.github.com/en/actions/writing-workflows/quickstart"
+      ],
+      "brand": "GitHub",
+      "logo_file": "assets/logos/github.png",
+      "logo_url": "https://github.com/github.png",
+      "image_urls": [],
+      "hashtags": [
+        "#GitHubActions",
+        "#CICD",
+        "#DevOps"
+      ],
+      "used": false
+    },
+    {
+      "id": "github-cli",
+      "title": "Install and Use GitHub CLI in 60s",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://cli.github.com/manual/"
+      ],
+      "brand": "GitHub",
+      "logo_file": "assets/logos/github.png",
+      "logo_url": "https://github.com/github.png",
+      "image_urls": [],
+      "hashtags": [
+        "#GitHubCLI",
+        "#GitHub",
+        "#Terminal"
+      ],
+      "used": false
+    },
+    {
+      "id": "github-2fa",
+      "title": "Turn On GitHub Two-Factor Auth",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "series": "Stay Safe in 60s",
+      "sources": [
+        "https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication"
+      ],
+      "brand": "GitHub",
+      "logo_file": "assets/logos/github.png",
+      "logo_url": "https://github.com/github.png",
+      "image_urls": [],
+      "hashtags": [
+        "#GitHub",
+        "#2FA",
+        "#Security"
+      ],
+      "used": false
+    },
+    {
+      "id": "docker-compose",
+      "title": "Docker Compose Quickstart in 60s",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://docs.docker.com/compose/gettingstarted/"
+      ],
+      "brand": "Docker",
+      "logo_file": "assets/logos/docker.png",
+      "logo_url": "https://github.com/docker.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Docker",
+        "#DockerCompose",
+        "#DevOps"
+      ],
+      "used": false
+    },
+    {
+      "id": "dockerfile-python",
+      "title": "Dockerize a Python App in 60s",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://docs.docker.com/guides/python/"
+      ],
+      "brand": "Docker",
+      "logo_file": "assets/logos/docker.png",
+      "logo_url": "https://github.com/docker.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Docker",
+        "#Python",
+        "#Containers"
+      ],
+      "used": false
+    },
+    {
+      "id": "vscode-remote-wsl",
+      "title": "Code in Linux from Windows with VS Code WSL",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://code.visualstudio.com/docs/remote/wsl"
+      ],
+      "brand": "Visual Studio Code",
+      "logo_file": "assets/logos/vscode.png",
+      "logo_url": "https://github.com/microsoft.png",
+      "image_urls": [],
+      "hashtags": [
+        "#VSCode",
+        "#WSL",
+        "#Linux"
+      ],
+      "used": false
+    },
+    {
+      "id": "vscode-debug-python",
+      "title": "Debug Python in VS Code in 60s",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://code.visualstudio.com/docs/python/debugging"
+      ],
+      "brand": "Visual Studio Code",
+      "logo_file": "assets/logos/vscode.png",
+      "logo_url": "https://github.com/microsoft.png",
+      "image_urls": [],
+      "hashtags": [
+        "#VSCode",
+        "#Python",
+        "#Debugging"
+      ],
+      "used": false
+    },
+    {
+      "id": "vscode-shortcuts",
+      "title": "VS Code Shortcuts That Save Hours",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://code.visualstudio.com/docs/getstarted/tips-and-tricks"
+      ],
+      "brand": "Visual Studio Code",
+      "logo_file": "assets/logos/vscode.png",
+      "logo_url": "https://github.com/microsoft.png",
+      "image_urls": [],
+      "hashtags": [
+        "#VSCode",
+        "#Shortcuts",
+        "#Productivity"
+      ],
+      "used": false
+    },
+    {
+      "id": "python-requests",
+      "title": "Call Any API with Python Requests",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://requests.readthedocs.io/en/latest/user/quickstart/"
+      ],
+      "brand": "Python",
+      "logo_file": "assets/logos/python.png",
+      "logo_url": "https://github.com/python.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Python",
+        "#API",
+        "#Requests"
+      ],
+      "used": false
+    },
+    {
+      "id": "uv-scripts",
+      "title": "Run Python Scripts with uv in 60s",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://docs.astral.sh/uv/guides/scripts/"
+      ],
+      "brand": "Astral (uv)",
+      "logo_file": "assets/logos/astral-sh.png",
+      "logo_url": "https://github.com/astral-sh.png",
+      "image_urls": [],
+      "hashtags": [
+        "#uv",
+        "#Python",
+        "#DevTools"
+      ],
+      "used": false
+    },
+    {
+      "id": "windows-terminal",
+      "title": "Set Up Windows Terminal in 60s",
+      "category": "pc",
+      "playlist": "Quick Takes",
+      "series": "PC Tips in 60s",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/terminal/install"
+      ],
+      "brand": "Microsoft",
+      "logo_file": "assets/logos/microsoft.png",
+      "logo_url": "https://github.com/microsoft.png",
+      "image_urls": [],
+      "hashtags": [
+        "#WindowsTerminal",
+        "#Windows",
+        "#PCTips"
+      ],
+      "used": false
+    },
+    {
+      "id": "powertoys-run",
+      "title": "Launch Anything Fast with PowerToys Run",
+      "category": "pc",
+      "playlist": "Quick Takes",
+      "series": "PC Tips in 60s",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/powertoys/run"
+      ],
+      "brand": "Microsoft",
+      "logo_file": "assets/logos/microsoft.png",
+      "logo_url": "https://github.com/microsoft.png",
+      "image_urls": [],
+      "hashtags": [
+        "#PowerToys",
+        "#Windows",
+        "#Productivity"
+      ],
+      "used": false
+    },
+    {
+      "id": "windows-snap",
+      "title": "Snap Windows Like a Pro in 60s",
+      "category": "pc",
+      "playlist": "Quick Takes",
+      "series": "PC Tips in 60s",
+      "sources": [
+        "https://support.microsoft.com/en-us/windows/snap-your-windows-885a9b1e-a983-a3b1-16cd-c531795e6241"
+      ],
+      "brand": "Microsoft",
+      "logo_file": "assets/logos/microsoft.png",
+      "logo_url": "https://github.com/microsoft.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Windows11",
+        "#SnapLayouts",
+        "#PCTips"
+      ],
+      "used": false
+    },
+    {
+      "id": "google-password-checkup",
+      "title": "Check If Your Passwords Leaked (Google)",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "series": "Stay Safe in 60s",
+      "sources": [
+        "https://support.google.com/accounts/answer/9457609"
+      ],
+      "brand": "Google",
+      "logo_file": "assets/logos/google.png",
+      "logo_url": "https://github.com/google.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Google",
+        "#PasswordSafety",
+        "#CyberSecurity"
+      ],
+      "used": false
+    },
+    {
+      "id": "android-find-hub",
+      "title": "Find Your Lost Android Phone in 60s",
+      "category": "phone",
+      "playlist": "Mobile & Gadgets",
+      "series": "Phone Tips in 60s",
+      "sources": [
+        "https://support.google.com/android/answer/6160491"
+      ],
+      "brand": "Android",
+      "logo_file": "assets/logos/android.png",
+      "logo_url": "https://github.com/android.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Android",
+        "#FindMyDevice",
+        "#PhoneTips"
+      ],
+      "used": false
     }
   ]
 }
