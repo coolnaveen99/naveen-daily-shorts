@@ -330,9 +330,9 @@
         "#Python",
         "#GenAI"
       ],
-      "used": false,
-      "used_date": null,
-      "video_url": null
+      "used": true,
+      "used_date": "2026-11-19",
+      "video_url": "https://youtube.com/shorts/VifLlD1mv6w"
     },
     {
       "id": "grok-api-first-call",
