@@ -1,3 +1,6 @@
 {
-  "last_posted_at": "2026-11-19T14:15:15.688802+00:00"
+  "last_posted_at": "2026-11-19T14:15:15.688802+00:00",
+  "upload_blocked_until": "2026-11-20T02:46:15.614121+00:00",
+  "upload_block_reason": "uploadLimitExceeded",
+  "upload_blocked_at": "2026-11-19T14:46:15.614121+00:00"
 }
