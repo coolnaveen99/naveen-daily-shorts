@@ -6,15 +6,28 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
+from google.auth.exceptions import RefreshError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
-from pipeline.common import append_posted, load_playlist_ids, today_ist
+from pipeline.common import (
+    STATE_PATH,
+    append_posted,
+    format_utc_ist,
+    load_playlist_ids,
+    record_last_post,
+    set_upload_blocked,
+    today_ist,
+)
 
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
@@ -22,6 +35,110 @@ SCOPES = [
 ]
 CATEGORY_SCIENCE_TECH = "28"
 PRIVACY_STATUS = "public"  # unaudited API projects are forced to private by YouTube
+TOKEN_EXPIRED_MSG = "YouTube refresh token expired - re-run tools/get_refresh_token.py"
+BLOCKED_REASONS = {"uploadLimitExceeded", "quotaExceeded", "dailyLimitExceeded"}
+RETRIABLE_STATUS_CODES = {500, 502, 503, 504}
+MAX_UPLOAD_RETRIES = 8
+
+
+class UploadTemporarilyBlocked(Exception):
+    """Channel daily upload cap or API quota is exhausted; try later."""
+
+    def __init__(self, reason: str, until: datetime):
+        self.reason = reason
+        self.until = until
+        super().__init__(
+            f"YouTube {reason}; uploads blocked until {format_utc_ist(until)}"
+        )
+
+
+class TokenExpiredError(SystemExit):
+    """Refresh token is expired or revoked; fail loudly."""
+
+    def __init__(self, message: str = TOKEN_EXPIRED_MSG):
+        super().__init__(message)
+
+
+def _as_text(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", "replace")
+    return str(value)
+
+
+def http_error_reasons(exc: BaseException) -> list[str]:
+    reasons: list[str] = []
+    details = getattr(exc, "error_details", None) or []
+    if isinstance(details, list):
+        for item in details:
+            if isinstance(item, dict) and item.get("reason"):
+                reasons.append(str(item["reason"]))
+    content = _as_text(getattr(exc, "content", "") or "")
+    if content:
+        try:
+            data = json.loads(content)
+            err = data.get("error") if isinstance(data, dict) else None
+            if isinstance(err, dict):
+                for item in err.get("errors") or []:
+                    if isinstance(item, dict) and item.get("reason"):
+                        reasons.append(str(item["reason"]))
+                status = err.get("status")
+                if status:
+                    reasons.append(str(status))
+        except (json.JSONDecodeError, TypeError, ValueError):
+            pass
+    blob = f"{content} {exc}".lower()
+    for token in (*BLOCKED_REASONS, "invalid_grant"):
+        if token.lower() in blob:
+            reasons.append(token)
+    seen: set[str] = set()
+    unique: list[str] = []
+    for reason in reasons:
+        key = reason.strip()
+        if key and key not in seen:
+            seen.add(key)
+            unique.append(key)
+    return unique
+
+
+def is_invalid_grant(exc: BaseException) -> bool:
+    text = str(exc).lower()
+    if "invalid_grant" in text:
+        return True
+    if "token has been expired" in text or "token has been revoked" in text:
+        return True
+    return any(r.lower() == "invalid_grant" for r in http_error_reasons(exc))
+
+
+def blocked_reason(exc: BaseException) -> str | None:
+    reasons = http_error_reasons(exc)
+    lowered = {r.lower(): r for r in reasons}
+    for name in BLOCKED_REASONS:
+        if name.lower() in lowered:
+            return name
+    text = _as_text(getattr(exc, "content", "") or "") + " " + str(exc)
+    low = text.lower()
+    if "upload limit" in low or "uploadlimitexceeded" in low:
+        return "uploadLimitExceeded"
+    if "quota exceeded" in low or "quotaexceeded" in low:
+        return "quotaExceeded"
+    return None
+
+
+def raise_for_youtube_error(exc: BaseException, state_path: Path = STATE_PATH) -> None:
+    """Re-raise token errors loudly, or turn cap/quota errors into a soft block."""
+    if is_invalid_grant(exc):
+        raise TokenExpiredError() from exc
+    reason = blocked_reason(exc)
+    if reason:
+        until = set_upload_blocked(reason, path=state_path)
+        print(
+            f"SKIP: YouTube {reason}. Later runs will skip until {format_utc_ist(until)}.",
+            flush=True,
+        )
+        raise UploadTemporarilyBlocked(reason, until) from exc
+    raise exc
 
 
 def youtube_credentials() -> Credentials:
@@ -43,7 +160,12 @@ def youtube_credentials() -> Credentials:
         client_secret=client_secret,
         scopes=SCOPES,
     )
-    creds.refresh(Request())
+    try:
+        creds.refresh(Request())
+    except RefreshError as exc:
+        if is_invalid_grant(exc):
+            raise TokenExpiredError() from exc
+        raise
     return creds
 
 
@@ -92,7 +214,52 @@ def add_to_playlist(youtube, playlist_id: str, video_id: str) -> None:
     ).execute()
 
 
-def upload_short(youtube, mp4: Path, script: dict) -> dict:
+def _resumable_upload(request, state_path: Path = STATE_PATH) -> dict:
+    """Resume-safe upload with backoff on 5xx/network errors.
+
+    Pattern from YouTube's official python/upload_video.py sample: retry
+    next_chunk() on 500/502/503/504 and socket errors. Do not retry
+    uploadLimitExceeded or quotaExceeded — those need a long wait.
+    """
+    response = None
+    retries = 0
+    while response is None:
+        try:
+            status, response = request.next_chunk()
+            if status:
+                print(f"  upload {int(status.progress() * 100)}%", flush=True)
+            retries = 0
+        except HttpError as exc:
+            status_code = getattr(getattr(exc, "resp", None), "status", None)
+            if status_code in RETRIABLE_STATUS_CODES and retries < MAX_UPLOAD_RETRIES:
+                retries += 1
+                delay = min(2 ** retries, 60) + random.random()
+                print(
+                    f"Transient upload error HTTP {status_code}; "
+                    f"retry {retries}/{MAX_UPLOAD_RETRIES} in {delay:.1f}s",
+                    flush=True,
+                )
+                time.sleep(delay)
+                continue
+            raise_for_youtube_error(exc, state_path=state_path)
+        except (OSError, ConnectionError, TimeoutError) as exc:
+            if retries < MAX_UPLOAD_RETRIES:
+                retries += 1
+                delay = min(2 ** retries, 60) + random.random()
+                print(
+                    f"Transient network error ({exc}); "
+                    f"retry {retries}/{MAX_UPLOAD_RETRIES} in {delay:.1f}s",
+                    flush=True,
+                )
+                time.sleep(delay)
+                continue
+            raise
+    if not isinstance(response, dict) or "id" not in response:
+        raise RuntimeError(f"Upload failed with an unexpected response: {response}")
+    return response
+
+
+def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH) -> dict:
     title = (script.get("title") or "")[:100]
     description = script.get("description") or ""
     tags = script.get("tags") or []
@@ -112,11 +279,11 @@ def upload_short(youtube, mp4: Path, script: dict) -> dict:
     }
     media = MediaFileUpload(str(mp4), mimetype="video/mp4", resumable=True, chunksize=8 * 1024 * 1024)
     request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
-    response = None
-    while response is None:
-        status, response = request.next_chunk()
-        if status:
-            print(f"  upload {int(status.progress() * 100)}%", flush=True)
+    try:
+        response = _resumable_upload(request, state_path=state_path)
+    except RefreshError as exc:
+        raise_for_youtube_error(exc, state_path=state_path)
+        raise  # pragma: no cover
     video_id = response["id"]
     privacy = ((response.get("status") or {}).get("privacyStatus")) or PRIVACY_STATUS
     url = f"https://youtube.com/shorts/{video_id}"
@@ -134,6 +301,7 @@ def upload_short(youtube, mp4: Path, script: dict) -> dict:
         else:
             print(f"WARNING: playlist not found on the channel: {playlist}", file=sys.stderr)
 
+    posted_at = datetime.now(timezone.utc)
     record = {
         "date": today_ist(),
         "headline": script.get("headline") or title,
@@ -141,11 +309,13 @@ def upload_short(youtube, mp4: Path, script: dict) -> dict:
         "video_url": url,
         "music_track": "none",
         "topic": script.get("topic") or "",
+        "posted_at": posted_at.isoformat(),
         "video_id": video_id,
         "privacy": privacy,
         "playlist": playlist,
     }
     append_posted(record)
+    record_last_post(posted_at, path=state_path)
     print(f"Logged to data/posted.csv ({record['date']})", flush=True)
     return record
 
@@ -158,8 +328,12 @@ def main(argv: list[str] | None = None) -> int:
     if not args.mp4.exists():
         raise SystemExit(f"MP4 not found: {args.mp4}")
     script = json.loads(args.script_json.read_text(encoding="utf-8"))
-    youtube = youtube_client()
-    record = upload_short(youtube, args.mp4, script)
+    try:
+        youtube = youtube_client()
+        record = upload_short(youtube, args.mp4, script)
+    except UploadTemporarilyBlocked as exc:
+        print(f"SKIP: {exc}", flush=True)
+        return 0
     print(json.dumps({k: record[k] for k in ("video_id", "video_url", "privacy", "playlist", "date")}, indent=2))
     return 0
 

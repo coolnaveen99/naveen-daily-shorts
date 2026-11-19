@@ -31,7 +31,15 @@ from pipeline.common import (
     today_ist,
 )
 
-MODEL = "gemini-3.8-flash"
+DEFAULT_MODELS = [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash",
+    "gemini-3.1-flash-lite",
+]
+MODEL = DEFAULT_MODELS[0]
+TRIES_PER_MODEL = 2
+# Cap each Gemini HTTP call so a stuck 503 cannot hold the job for minutes.
+GEMINI_TIMEOUT_MS = 45_000
 MAX_AGE = timedelta(hours=24)
 FEED_TIMEOUT = 15
 USER_AGENT = (
@@ -570,6 +578,29 @@ If the item is not a real news story, return: {{"skip": true, "skip_reason": "br
 """
 
 
+def configured_models() -> list[str]:
+    raw = os.environ.get("GEMINI_MODELS", "").strip()
+    if raw:
+        return [part.strip() for part in raw.split(",") if part.strip()]
+    return list(DEFAULT_MODELS)
+
+
+def _is_model_missing(exc: BaseException) -> bool:
+    status = _status_code(exc)
+    if status in (404,):
+        return True
+    text = str(exc).lower()
+    return any(
+        token in text
+        for token in (
+            "not found",
+            "is not found for",
+            "not supported",
+            "unknown model",
+        )
+    ) and status in (400, 404, None)
+
+
 def _status_code(exc: BaseException) -> int | None:
     for attr in ("status_code", "code", "status"):
         value = getattr(exc, attr, None)
@@ -601,6 +632,9 @@ def _is_retryable(exc: BaseException) -> bool:
             "overloaded",
             "try again later",
             "high demand",
+            "timeout",
+            "timed out",
+            "deadline",
         )
     )
 
@@ -653,38 +687,70 @@ def _generate(client, prompt: str, model: str):
         contents=prompt,
         config=types.GenerateContentConfig(
             temperature=0.3,
+            http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS),
         ),
     )
 
 
-def generate_script(client, prompt: str, model: str = MODEL):
-    last_exc: BaseException | None = None
-    for attempt in range(4):  # first try + up to 3 backoff retries
-        try:
-            print(f"Calling {model} (attempt {attempt + 1}/4)", flush=True)
-            return _generate(client, prompt, model), model
-        except Exception as exc:  # noqa: BLE001
-            last_exc = exc
-            if not _is_retryable(exc) or attempt == 3:
-                break
-            delay = 2 ** (attempt + 1)
-            print(
-                f"Model {model} returned a retryable error; waiting {delay}s",
-                flush=True,
-            )
-            time.sleep(delay)
+def generate_script(
+    client,
+    prompt: str,
+    models: list[str] | None = None,
+    tries_per_model: int = TRIES_PER_MODEL,
+    generate_fn=None,
+    list_fn=None,
+):
+    """Write a script, failing over quickly across free-tier flash models.
 
-    tried = {model}
-    for alt in _flash_models(client, tried):
+    Tries each configured model up to twice, then the next model, then
+    whatever flash models list_models() still returns. No Search grounding.
+    """
+    generate_fn = generate_fn or (lambda model: _generate(client, prompt, model))
+    models = list(models or configured_models())
+    if not models:
+        models = list(DEFAULT_MODELS)
+    last_exc: BaseException | None = None
+    tried: set[str] = set()
+
+    def _try_model(model: str, attempts: int) -> tuple | None:
+        nonlocal last_exc
+        tried.add(model)
+        for attempt in range(attempts):
+            try:
+                print(f"Calling {model} (attempt {attempt + 1}/{attempts})", flush=True)
+                return generate_fn(model), model
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                if _is_model_missing(exc):
+                    print(f"Model {model} is not available; trying the next one", flush=True)
+                    return None
+                if not _is_retryable(exc):
+                    raise
+                if attempt + 1 >= attempts:
+                    print(
+                        f"Model {model} still retryable after {attempts} tries; moving on",
+                        flush=True,
+                    )
+                    return None
+                delay = 2 ** attempt  # 1s, then fail over
+                print(
+                    f"Model {model} returned a retryable error; waiting {delay}s",
+                    flush=True,
+                )
+                time.sleep(delay)
+        return None
+
+    for model in models:
+        result = _try_model(model, tries_per_model)
+        if result is not None:
+            return result
+
+    list_fn = list_fn or (lambda exclude: _flash_models(client, exclude))
+    for alt in list_fn(tried):
         print(f"Falling back to {alt}", flush=True)
-        try:
-            return _generate(client, prompt, alt), alt
-        except Exception as exc:  # noqa: BLE001
-            last_exc = exc
-            if _is_retryable(exc):
-                tried.add(alt)
-                continue
-            raise
+        result = _try_model(alt, 1)
+        if result is not None:
+            return result
     if last_exc is not None:
         raise last_exc
     raise RuntimeError("Gemini returned no response")

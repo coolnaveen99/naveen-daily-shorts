@@ -30,15 +30,15 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -64,17 +64,38 @@ jobs:
           fi
           python -m pipeline.run "${ARGS[@]+"${ARGS[@]}"}"
 
-      - name: Commit posted.csv if it changed
+      - name: Commit posted.csv and state.json if they changed
         if: always()
         run: |
           set -euo pipefail
-          if git diff --quiet -- data/posted.csv; then
-            echo "No posted.csv changes"
+          if [ -f data/posted.csv ]; then
+            git add data/posted.csv
+          fi
+          if [ -f data/state.json ]; then
+            git add data/state.json
+          fi
+          if git diff --cached --quiet; then
+            echo "No posted.csv or state.json changes"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/posted.csv
-          git commit -m "Record uploaded Short"
-          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
-          git push
+          if git diff --cached --name-only | grep -qx 'data/posted.csv'; then
+            MSG="Record uploaded Short"
+          else
+            MSG="Record pipeline state"
+          fi
+          git commit -m "$MSG"
+          ok=0
+          for i in 1 2 3; do
+            if git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push; then
+              ok=1
+              break
+            fi
+            echo "Push failed (attempt ${i}/3); retrying..."
+            sleep $((i * 3))
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "ERROR: could not push after 3 attempts"
+            exit 1
+          fi

@@ -4,9 +4,10 @@ A free, scheduled pipeline that posts one YouTube Short at a time to
 [Naveen Daily](https://www.youtube.com/@naveendailyofficial)
 (`UCi6N4zCZHPny7yLd3TnGTag`).
 
-It runs on GitHub Actions, not on a bot. Every 30 minutes between
-**7:00 AM and 10:00 PM IST** it tries to publish one Short, up to **10 per
-IST day**. Each run picks a fresh official-source story, writes a script,
+It runs on GitHub Actions, not on a bot. Twice an hour between
+**7:17 AM and 10:47 PM IST** (at :17 and :47, so GitHub is less likely to
+drop the schedule) it tries to publish one Short, up to **10 per IST day**,
+with at least **25 minutes** between uploads. Each run picks a fresh official-source story, writes a script,
 speaks it with an Indian English voice, renders the branded video, uploads
 it, and adds it to the matching playlist.
 
@@ -113,10 +114,12 @@ repository secret**, and add:
 
 Open the **Actions** tab and enable workflows if GitHub asks you to. Click
 **Naveen Daily Shorts → Run workflow** to try one Short by hand. After that,
-the schedule takes over (every 30 minutes, 7:00 AM–10:00 PM IST).
+the schedule takes over (at :17 and :47 past the hour, 7:17 AM–10:47 PM IST).
 
 Each successful upload is appended to `data/posted.csv` and committed back
-to this repo so the same story is not used twice.
+to this repo so the same story is not used twice. If YouTube returns
+`uploadLimitExceeded` or `quotaExceeded`, the run exits 0 and writes
+`data/state.json` so later runs skip until the block expires (about 12 hours).
 
 ## Limits you should know
 
@@ -138,8 +141,11 @@ to this repo so the same story is not used twice.
 
 1. `pipeline/pick_story.py` reads official RSS feeds for the next theme,
    picks the freshest item from the last 24 hours that is not already in
-   `data/posted.csv`, and asks Gemini (`gemini-3.8-flash`, no search tools)
-   to write an original script from that item's title, summary and link.
+   `data/posted.csv` (same URL, including tracking-stripped URLs, or a very
+   similar title), and asks Gemini (no search tools) to write an original
+   script from that item's title, summary and link. It tries
+   `gemini-3.8-flash`, then `gemini-3.5-flash`, then `gemini-3.1-flash-lite`,
+   two attempts each, then any other free flash model from `list_models()`.
    Upcoming and Career items are keyword-filtered (launches/teasers/leaks,
    or hiring/layoffs). If a feed is empty, it rotates to the next theme.
    If nothing new is found, the run stops cleanly.
@@ -158,8 +164,16 @@ python -m pipeline.run --script tests/sample_short.json --skip-upload
 
 ## If something breaks
 
-- A run is skipped when the day's cap of 10 is already in `posted.csv`, or
-  when Gemini finds no fresh official story.
+- A run is skipped (exit 0) when the day's cap of 10 is already in
+  `posted.csv`, when a Short was posted in the last 25 minutes, when
+  `data/state.json` still has an active YouTube upload/quota block, or when
+  no fresh official story is left.
 - Two runs never overlap: the workflow uses a concurrency group.
-- If YouTube returns a quota, permission, or sign-in error, check the
-  Actions log, the four secrets, and the API quota in Google Cloud Console.
+- `uploadLimitExceeded` (the channel's own daily cap) and `quotaExceeded`
+  (API quota) are not treated as failures. Later scheduled runs skip until
+  the block in `data/state.json` expires.
+- If the log says `YouTube refresh token expired - re-run tools/get_refresh_token.py`,
+  the OAuth refresh token has lapsed (Testing apps expire after 7 days).
+  Run that script again and update the `YT_REFRESH_TOKEN` secret.
+- Other YouTube permission or sign-in errors: check the Actions log, the
+  four secrets, and the API quota in Google Cloud Console.

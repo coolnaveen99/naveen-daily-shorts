@@ -1,4 +1,4 @@
-"""Shared paths, theme table and posted.csv helpers."""
+"""Shared paths, theme table, posted.csv helpers and publish-gate state."""
 
 from __future__ import annotations
 
@@ -6,23 +6,35 @@ import csv
 import json
 import re
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 IST = ZoneInfo("Asia/Kolkata")
 DAILY_CAP = 10
+MIN_GAP_MINUTES = 25
+UPLOAD_BLOCK_HOURS = 12
 CHANNEL_ID = "UCi6N4zCZHPny7yLd3TnGTag"
 CHANNEL_HANDLE = "@naveendailyofficial"
 CHANNEL_URL = "https://www.youtube.com/@naveendailyofficial"
 
 POSTED_CSV = ROOT / "data" / "posted.csv"
+STATE_PATH = ROOT / "data" / "state.json"
 THEMES_PATH = ROOT / "themes.json"
 WORK_DIR = ROOT / "work"
 OUT_DIR = ROOT / "out"
 
-POSTED_FIELDS = ["date", "headline", "source_url", "video_url", "music_track", "topic"]
+POSTED_FIELDS = [
+    "date",
+    "headline",
+    "source_url",
+    "video_url",
+    "music_track",
+    "topic",
+    "posted_at",
+]
 
 THEME_ORDER = [
     "TECH",
@@ -41,6 +53,49 @@ PLAYLISTS_PATH = ROOT / "data" / "playlists.json"
 # Personal bike vlogs — never auto-post news here.
 EXCLUDED_PLAYLISTS = {"Ride Diaries"}
 
+_TRACKING_PARAMS = {
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_term",
+    "utm_content",
+    "utm_id",
+    "utm_cid",
+    "fbclid",
+    "gclid",
+    "gbraid",
+    "wbraid",
+    "mc_cid",
+    "mc_eid",
+    "igshid",
+    "ref",
+    "ref_src",
+    "source",
+    "rss",
+    "feature",
+    "si",
+}
+
+_TITLE_STOP = {
+    "the",
+    "a",
+    "an",
+    "to",
+    "of",
+    "and",
+    "in",
+    "on",
+    "for",
+    "with",
+    "at",
+    "is",
+    "its",
+    "as",
+    "by",
+    "from",
+    "shorts",
+}
+
 
 def load_themes() -> dict:
     data = json.loads(THEMES_PATH.read_text())
@@ -53,6 +108,163 @@ def today_ist() -> str:
 
 def now_ist_iso() -> str:
     return datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S %Z")
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def parse_iso(raw: str | None) -> datetime | None:
+    text = (raw or "").strip()
+    if not text:
+        return None
+    text = text.replace("Z", "+00:00")
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def format_utc_ist(dt: datetime) -> str:
+    dt = dt.astimezone(timezone.utc)
+    ist = dt.astimezone(IST)
+    return f"{dt.strftime('%Y-%m-%d %H:%M UTC')} ({ist.strftime('%Y-%m-%d %H:%M IST')})"
+
+
+def load_state(path: Path = STATE_PATH) -> dict:
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def save_state(updates: dict, path: Path = STATE_PATH) -> dict:
+    state = load_state(path)
+    state.update(updates)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return state
+
+
+def upload_blocked_until(path: Path = STATE_PATH, now: datetime | None = None) -> datetime | None:
+    raw = load_state(path).get("upload_blocked_until")
+    until = parse_iso(raw if isinstance(raw, str) else None)
+    if not until:
+        return None
+    if (now or now_utc()) >= until:
+        return None
+    return until
+
+
+def upload_block_reason(path: Path = STATE_PATH) -> str:
+    reason = load_state(path).get("upload_block_reason") or "upload blocked"
+    return str(reason)
+
+
+def set_upload_blocked(
+    reason: str,
+    hours: float = UPLOAD_BLOCK_HOURS,
+    path: Path = STATE_PATH,
+    now: datetime | None = None,
+) -> datetime:
+    now = now or now_utc()
+    until = now + timedelta(hours=hours)
+    save_state(
+        {
+            "upload_blocked_until": until.isoformat(),
+            "upload_block_reason": reason,
+            "upload_blocked_at": now.isoformat(),
+        },
+        path=path,
+    )
+    return until
+
+
+def record_last_post(at: datetime | None = None, path: Path = STATE_PATH) -> datetime:
+    at = at or now_utc()
+    save_state({"last_posted_at": at.isoformat()}, path=path)
+    return at
+
+
+def last_posted_at(
+    rows: list[dict] | None = None,
+    state_path: Path = STATE_PATH,
+) -> datetime | None:
+    candidates: list[datetime] = []
+    dt = parse_iso(load_state(state_path).get("last_posted_at"))
+    if dt:
+        candidates.append(dt)
+    rows = rows if rows is not None else read_posted()
+    for row in reversed(rows):
+        dt = parse_iso(row.get("posted_at") or "")
+        if dt:
+            candidates.append(dt)
+            break
+    return max(candidates) if candidates else None
+
+
+def can_publish(
+    rows: list[dict] | None = None,
+    skip_upload: bool = False,
+    now: datetime | None = None,
+    state_path: Path = STATE_PATH,
+) -> tuple[bool, str, dict]:
+    """Return whether expensive work should run.
+
+    Daily cap always applies. The YouTube block marker and the 25-minute
+    gap are skipped when --skip-upload is set, so dry runs can still render.
+    """
+    rows = rows if rows is not None else read_posted()
+    now = now or now_utc()
+    ok_cap, count, day = under_daily_cap(rows)
+    info = {"count": count, "day": day, "cap": DAILY_CAP}
+    if not ok_cap:
+        return False, f"daily cap of {DAILY_CAP} already reached", info
+    if skip_upload:
+        return True, "skip_upload", info
+    blocked = upload_blocked_until(path=state_path, now=now)
+    if blocked:
+        reason = upload_block_reason(path=state_path)
+        return (
+            False,
+            f"YouTube {reason}; uploads blocked until {format_utc_ist(blocked)}",
+            {**info, "blocked_until": blocked.isoformat(), "reason": reason},
+        )
+    posted = last_posted_at(rows, state_path=state_path)
+    if posted is not None:
+        elapsed = (now - posted).total_seconds()
+        info["seconds_since_last_post"] = elapsed
+        min_seconds = MIN_GAP_MINUTES * 60
+        if elapsed < min_seconds:
+            waited = max(0, int(elapsed // 60))
+            return (
+                False,
+                f"only {waited} min since last Short; need a {MIN_GAP_MINUTES}-minute gap",
+                info,
+            )
+    return True, "ok", info
+
+
+def _migrate_posted_rows(path: Path) -> None:
+    if not path.exists():
+        return
+    with path.open(newline="", encoding="utf-8") as fh:
+        reader = csv.DictReader(fh)
+        fields = list(reader.fieldnames or [])
+        rows = list(reader)
+    if fields == POSTED_FIELDS:
+        return
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=POSTED_FIELDS, lineterminator="\n")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({k: row.get(k, "") for k in POSTED_FIELDS})
 
 
 def read_posted(path: Path = POSTED_CSV) -> list[dict]:
@@ -76,7 +288,13 @@ def under_daily_cap(rows: list[dict] | None = None) -> tuple[bool, int, str]:
 
 def append_posted(row: dict, path: Path = POSTED_CSV) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    new_file = not path.exists()
+    if path.exists():
+        _migrate_posted_rows(path)
+        new_file = False
+    else:
+        new_file = True
+    if not row.get("posted_at"):
+        row = {**row, "posted_at": now_utc().isoformat()}
     with path.open("a", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=POSTED_FIELDS, lineterminator="\n")
         if new_file:
@@ -85,18 +303,70 @@ def append_posted(row: dict, path: Path = POSTED_CSV) -> None:
 
 
 def normalize_url(url: str) -> str:
-    url = (url or "").strip().split("#")[0].rstrip("/")
-    return url.lower()
+    url = (url or "").strip()
+    if not url:
+        return ""
+    url = url.split("#")[0]
+    try:
+        parts = urlparse(url)
+    except ValueError:
+        return url.rstrip("/").lower()
+    scheme = (parts.scheme or "https").lower()
+    host = (parts.netloc or "").lower()
+    if host.startswith("www."):
+        host = host[4:]
+    if host.endswith(":80") and scheme == "http":
+        host = host[:-3]
+    elif host.endswith(":443") and scheme == "https":
+        host = host[:-4]
+    path = parts.path.rstrip("/")
+    query_pairs = [
+        (k, v)
+        for k, v in parse_qsl(parts.query, keep_blank_values=True)
+        if k.lower() not in _TRACKING_PARAMS
+    ]
+    query = urlencode(query_pairs)
+    return urlunparse((scheme, host, path, "", query, "")).lower()
+
+
+def _plain_title(text: str) -> str:
+    text = re.sub(r"\s+", " ", (text or "").strip().lower())
+    text = re.sub(r"\s*#\s*shorts\s*$", "", text, flags=re.I).strip()
+    return text
+
+
+def _title_tokens(text: str) -> set[str]:
+    text = re.sub(r"#\s*shorts\b", " ", text or "", flags=re.I)
+    text = re.sub(r"[^a-z0-9\s]", " ", text.lower())
+    return {w for w in text.split() if len(w) > 1 and w not in _TITLE_STOP}
+
+
+def titles_similar(left: str, right: str, threshold: float = 0.75) -> bool:
+    a = _plain_title(left)
+    b = _plain_title(right)
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    shorter, longer = (a, b) if len(a) <= len(b) else (b, a)
+    if shorter in longer and (len(shorter) >= 24 or len(shorter.split()) >= 4):
+        return True
+    ta, tb = _title_tokens(a), _title_tokens(b)
+    if not ta or not tb:
+        return False
+    inter = len(ta & tb)
+    union = len(ta | tb)
+    if not union:
+        return False
+    return (inter / union) >= threshold and inter >= 4
 
 
 def already_posted(rows: list[dict], source_url: str, headline: str) -> bool:
     url = normalize_url(source_url)
-    head = re.sub(r"\s+", " ", (headline or "").strip().lower())
     for row in rows:
         if url and normalize_url(row.get("source_url") or "") == url:
             return True
-        existing = re.sub(r"\s+", " ", (row.get("headline") or "").strip().lower())
-        if head and existing and (head == existing or head in existing or existing in head):
+        if titles_similar(headline, row.get("headline") or ""):
             return True
     return False
 

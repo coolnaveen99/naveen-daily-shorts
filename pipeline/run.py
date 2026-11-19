@@ -17,8 +17,8 @@ from pipeline.common import (
     OUT_DIR,
     ROOT,
     WORK_DIR,
+    can_publish,
     now_ist_iso,
-    under_daily_cap,
 )
 from pipeline.pick_story import SkipStory, pick_story
 
@@ -58,11 +58,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     print(f"Naveen Daily Shorts run at {now_ist_iso()}", flush=True)
-    ok, count, day = under_daily_cap()
-    print(f"Today ({day} IST): {count}/{DAILY_CAP} Shorts already logged", flush=True)
+    ok, reason, info = can_publish(skip_upload=args.skip_upload)
+    print(
+        f"Today ({info['day']} IST): {info['count']}/{DAILY_CAP} Shorts already logged",
+        flush=True,
+    )
     if not ok:
-        print(f"SKIP: daily cap of {DAILY_CAP} already reached")
+        print(f"SKIP: {reason}")
         return 0
+    if args.skip_upload:
+        print("Upload checks skipped (--skip-upload); will render only", flush=True)
 
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -90,7 +95,13 @@ def main(argv: list[str] | None = None) -> int:
         print("Skipping upload (--skip-upload)")
         return 0
 
-    upload_short(mp4, script_path)
+    from pipeline.upload import UploadTemporarilyBlocked
+
+    try:
+        upload_short(mp4, script_path)
+    except UploadTemporarilyBlocked as exc:
+        print(f"SKIP: {exc}")
+        return 0
     return 0
 
 
