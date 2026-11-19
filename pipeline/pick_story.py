@@ -34,6 +34,9 @@ from pipeline.common import (
     slugify,
     today_ist,
 )
+from pipeline.growth import finalize_script, series_line
+from pipeline.images import attach_backgrounds
+
 
 DEFAULT_MODELS = [
     "gemini-3.8-flash",
@@ -428,22 +431,11 @@ def _validate(story: dict, rows: list[dict], themes: dict, source_url: str) -> d
     title = re.sub(r"\s+", " ", title)
     if not title:
         raise ValueError("Missing title")
-    if "#shorts" not in title.lower():
-        if len(title) <= 80:
-            title = f"{title} #Shorts"
-    if len(title) > 90:
-        title = title[:90].rstrip()
-        if title.lower().endswith("#short"):
-            title = title[: title.lower().rfind("#")].rstrip()
-            if len(title) <= 80:
-                title = f"{title} #Shorts"
 
     script = re.sub(r"\s+", " ", (story.get("script") or "").strip())
     words = _word_count(script)
-    if words < 55 or words > 130:
-        raise ValueError(f"Script word count {words} is outside 55–130")
-    if "follow naveen daily" not in script.lower():
-        script = script.rstrip() + " Follow Naveen Daily for daily tech news."
+    if words < 50 or words > 140:
+        raise ValueError(f"Script word count {words} is outside 50–140")
 
     source_url = (story.get("source_url") or source_url or "").strip()
     if not re.match(r"^https?://", source_url):
@@ -464,10 +456,12 @@ def _validate(story: dict, rows: list[dict], themes: dict, source_url: str) -> d
     slug = slugify(story.get("slug") or headline)
     kicker = (story.get("kicker") or today_ist())
     scenes = _build_scenes(script, headline, kicker, story.get("scenes"))
+    playlist = theme["playlist"]
     description = build_news_description(
-        (story.get("description") or "").strip(), scenes, source_url, norm_hash
+        (story.get("description") or "").strip(), scenes, source_url, norm_hash,
+        playlist=playlist,
     )
-    return {
+    result = {
         "slug": slug,
         "topic": topic,
         "title": title,
@@ -475,20 +469,20 @@ def _validate(story: dict, rows: list[dict], themes: dict, source_url: str) -> d
         "description": description,
         "tags": fit_tags([str(t).strip() for t in tags] + [h.lstrip("#") for h in norm_hash]),
         "hashtags": norm_hash,
-        "playlist": theme["playlist"],
+        "playlist": playlist,
         "source_url": source_url,
         "source_urls": [source_url],
         "script": script,
-        "tts": {
-            "engine": "edge-tts",
-            "voice": "en-IN-NeerjaExpressiveNeural",
-            "rate": "+15%",
-        },
         "scenes": scenes,
     }
+    result = finalize_script(result, tutorial=False, seed=slug or source_url, max_words=130)
+    words = _word_count(result["script"])
+    if words < 55 or words > 130:
+        raise ValueError(f"Script word count {words} is outside 55–130")
+    return result
 
 
-def build_news_description(intro: str, scenes: list[dict], source_url: str, hashtags: list[str]) -> str:
+def build_news_description(intro: str, scenes: list[dict], source_url: str, hashtags: list[str], playlist: str | None = None) -> str:
     """Intro, numbered key points, official source, follow line, hashtags."""
     intro_lines = [
         ln for ln in intro.splitlines()
@@ -506,6 +500,9 @@ def build_news_description(intro: str, scenes: list[dict], source_url: str, hash
     if points:
         parts.append("Key points:\n" + "\n".join(f"{i}. {p}" for i, p in enumerate(points, 1)))
     parts.append(f"Official source: {source_url}")
+    more = series_line(playlist)
+    if more:
+        parts.append(more)
     parts.append(f"Follow Naveen Daily for daily tech & AI news: {CHANNEL_URL}")
     parts.append(" ".join(hashtags))
     return clamp_description("\n\n".join(p for p in parts if p))
@@ -546,7 +543,7 @@ Source URL: {item['link']}
 Source name: {item.get('source_name') or ''}
 {_upcoming_rules(theme_key)}
 Write in clear Indian English (natural, spoken, no slang, no hype, no clickbait).
-The voiceover is an Indian female presenter. This channel is text-led graphics
+The voiceover is a clear Indian English presenter. This channel is text-led graphics
 only — do not mention footage, trailers or logos.
 
 Return ONLY a JSON object with this shape:
@@ -554,11 +551,11 @@ Return ONLY a JSON object with this shape:
   "skip": false,
   "skip_reason": null,
   "topic": "{theme_key}",
-  "title": "headline, max 90 characters including the #Shorts suffix",
+  "title": "keyword-first headline, max 60 characters, no hashtags, with a short curiosity hook",
   "headline": "plain headline without hashtags, for our log",
   "kicker": "short date or label such as 18 NOV 2026",
   "slug": "kebab-case-slug",
-  "script": "70 to 110 words. Start with a one-sentence hook as a question or surprise. Then the fact, one or two supporting details, a 'Why it matters:' sentence, and end with: Follow Naveen Daily for daily tech news.",
+  "script": "70 to 110 words. Start with a punchy one-sentence hook as a question or bold promise (no 'hey guys' or 'in this video'). Then the fact, one or two supporting details, and a 'Why it matters:' sentence. Do not write a subscribe line; one is added automatically so the ending loops back to the hook.",
   "description": "2-3 short plain lines summarising the story (no links, no hashtags; key points and the source are added automatically)",
   "source_url": "{item['link']}",
   "source_name": "publisher name",
@@ -566,16 +563,16 @@ Return ONLY a JSON object with this shape:
   "tags": ["10-15 YouTube search tags without hashes"],
   "playlist": "{theme['playlist']}",
   "scenes": [
-    {{"id": "hook", "narration": "first sentence of the script", "headline": "hook line", "visual": "hook", "motion": "zoom_in"}},
+    {{"id": "hook", "narration": "first sentence of the script", "headline": "the hook line, shown large on screen", "visual": "hook", "motion": "zoom_in"}},
     {{"id": "announce", "narration": "announcement sentence", "headline": "short fact", "subhead": "optional", "kicker": "DATE", "visual": "typography", "motion": "slide_up"}},
     {{"id": "detail", "narration": "supporting detail", "headline": "short detail", "visual": "typography", "motion": "slide_up"}},
     {{"id": "why", "narration": "Why it matters: ...", "headline": "the implication", "kicker": "WHY IT MATTERS", "visual": "statement", "motion": "slide_up"}},
-    {{"id": "end", "narration": "Follow Naveen Daily for daily tech news.", "headline": "Follow Naveen Daily for daily tech news", "visual": "endcard", "motion": "zoom_in"}}
+    {{"id": "end", "narration": "short subscribe CTA", "headline": "short subscribe CTA", "visual": "endcard", "motion": "zoom_in"}}
   ]
 }}
 
 Rules for the JSON:
-- title must be 90 characters or fewer, including #Shorts.
+- title must be 60 characters or fewer, keyword first, no hashtags. #Shorts goes in the description only.
 - script must be 70 to 110 words, original wording, no copying from the summary.
 - description must include the source link.
 - The narrations, concatenated, must match the script almost word for word.
@@ -786,7 +783,8 @@ def pick_story(api_key: str | None = None, theme: str | None = None) -> dict:
         story["topic"] = theme_key
     if not story.get("source_url"):
         story["source_url"] = item["link"]
-    return _validate(story, rows, themes, item["link"])
+    script = _validate(story, rows, themes, item["link"])
+    return attach_backgrounds(script)
 
 
 def main(argv: list[str] | None = None) -> int:

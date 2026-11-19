@@ -149,12 +149,19 @@ to this repo so the same story is not used twice. If YouTube returns
    Upcoming and Career items are keyword-filtered (launches/teasers/leaks,
    or hiring/layoffs). If a feed is empty, it rotates to the next theme.
    If nothing new is found, the run stops cleanly.
-2. `make_short.py` speaks the script with the Edge voice
-   `en-IN-NeerjaExpressiveNeural` and renders the video (text-led graphics,
-   no music).
+2. `make_short.py` speaks the script with a rotating Edge TTS voice
+   (Indian or US English) and renders a vertical Short. The first line is a
+   punchy hook shown large for the first 2 seconds, with word-synced captions.
+   Backgrounds are full-screen photos with a slow Ken Burns move and a dark
+   scrim for text; official page images first, then Wikimedia Commons or
+   Openverse (license credited). If no photo is found, the colour template is
+   used. There is no music.
 3. `pipeline/upload.py` uploads it with category "Science & Technology",
-   marks it as not made for kids, adds it to the matching playlist (using
-   the IDs in `data/playlists.json`), and appends a row to `data/posted.csv`.
+   language `en`, not made for kids, a keyword-first title under 60 characters,
+   `#Shorts` in the description, the matching playlist, and a top-level comment
+   with a question plus the playlist link (pinning is manual). Comments need
+   the `youtube.force-ssl` scope; until the next re-auth they soft-skip with
+   `needs force-ssl scope`. Then it appends a row to `data/posted.csv`.
 
 To render a sample on your computer without uploading:
 
@@ -192,9 +199,12 @@ News still rotates themes and never repeats the last news theme.
   and is the only text Gemini sees. Every on-screen command must appear in that
   text or it is dropped; two invented commands reject the script. If no source
   can be fetched the topic is skipped (up to 3 tried), then the run falls back to news.
-- Render: TUTORIAL theme (green "HOW-TO"), hook card with the official logo,
-  numbered steps with the exact command in a monospace terminal card, a small
-  logo badge and "Logo: <Brand>" credit, and a "Save this + follow for more" end card.
+- Render: TUTORIAL theme (green "HOW-TO"), a large hook line in the first 2 seconds,
+  full-screen official or CC-licensed photos (2-4, changing with each beat) with a
+  Ken Burns pan and a dark text scrim, numbered steps with the exact command in a
+  monospace terminal card, a small official-logo badge, an on-screen and description
+  `Image: <source>` credit, and a short spoken subscribe CTA that loops back to the hook.
+  If no photo is found, the colour template is used.
 - Logos: unmodified official logos in `assets/logos/` (sources in
   `assets/logos/ATTRIBUTION.md`); `logo_url` is downloaded only if the file is
   missing; on any failure the Short renders without a logo. `image_urls` may list

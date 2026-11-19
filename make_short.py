@@ -26,6 +26,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from pipeline.images import prepare_cover
+
 ROOT = Path(__file__).resolve().parent
 DEFAULT_THEMES = ROOT / "themes.json"
 DEFAULT_OUT = ROOT / "out"
@@ -37,6 +39,7 @@ PIPER_BIN = VENV_BIN / "piper"
 WHISPER_DIR = ROOT / "work" / "whisper"
 
 WIDTH, HEIGHT = 1080, 1920
+OVERSIZE = 1.18
 FPS = 30
 
 # YouTube Shorts on-screen overlay. Keep ALL text and branding out of:
@@ -682,8 +685,9 @@ class Chrome:
     brand_logo: Image.Image | None = None    # official tool logo, unaltered, for the title card
     brand_badge: Image.Image | None = None   # same logo, small corner badge
     brand_credit: str = ""                    # e.g. "Logo: Ollama"
-    shot: Image.Image | None = None           # optional official product screenshot
+    shot: Image.Image | None = None           # optional official product screenshot (template fallback only)
     shot_credit: str = ""
+    backgrounds: dict = field(default_factory=dict)  # path -> oversized cover photo
 
 
 def load_brand_logo(path: Path, box: int) -> Image.Image | None:
@@ -700,6 +704,62 @@ def load_brand_logo(path: Path, box: int) -> Image.Image | None:
     return im
 
 
+
+def load_backgrounds(data: dict) -> dict:
+    """Prepare full-screen, slightly oversized cover photos for Ken Burns crops."""
+    over_w, over_h = int(WIDTH * OVERSIZE), int(HEIGHT * OVERSIZE)
+    out: dict[str, Image.Image] = {}
+    paths: list[Path] = []
+    for img in data.get("images") or []:
+        path = Path(img.get("path") or "")
+        if path.exists():
+            paths.append(path)
+    for scene in data.get("scenes") or []:
+        path = Path(scene.get("background") or "")
+        if path.exists():
+            paths.append(path)
+    for path in paths:
+        key = str(path)
+        if key in out:
+            continue
+        try:
+            out[key] = prepare_cover(Image.open(path), over_w, over_h)
+        except Exception as exc:  # noqa: BLE001
+            print(f"NOTE: could not open background {path}: {exc}")
+    return out
+
+
+def apply_text_scrim(im: Image.Image, strength: float = 0.5) -> Image.Image:
+    """Darken a photo so bold white captions and hook text stay readable."""
+    arr = np.asarray(im.convert("RGB")).astype(np.float32)
+    h = arr.shape[0]
+    y = np.linspace(0, 1, h, dtype=np.float32)[:, None, None]
+    top = np.clip(1.0 - y / 0.38, 0.0, 1.0)
+    bot = np.clip((y - 0.52) / 0.48, 0.0, 1.0)
+    factor = 1.0 - strength * (0.55 + 0.30 * top + 0.25 * bot)
+    out = (arr * factor).clip(0, 255).astype(np.uint8)
+    return Image.fromarray(out, "RGB")
+
+
+def draw_hook_promise(im: Image.Image, text: str, theme: dict, y: int, t_local: float) -> int:
+    """Large first-2-seconds hook line with a shadow, inside the safe content band."""
+    dy, alpha = appear(t_local, 0.28)
+    fnt, lines, size = fit_wrapped(text, "extrabold", SAFE_W, 110, 56, 4)
+    overlay = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(overlay)
+    dummy_h = text_size(d, "Ag", fnt)[1]
+    line_gap = int(size * 0.18)
+    y_cursor = int(y + dy)
+    bar_w = int(220 * ease_out_cubic(min(1.0, t_local / 0.4)))
+    d.rectangle((SAFE_X0, y_cursor - 24, SAFE_X0 + bar_w, y_cursor - 10), fill=rgba(theme["accent"], alpha))
+    for line in lines:
+        d.text((SAFE_X0 + 3, y_cursor + 3), line, font=fnt, fill=(0, 0, 0, int(alpha * 0.55)))
+        d.text((SAFE_X0, y_cursor), line, font=fnt, fill=(*theme["text_rgb"], alpha))
+        y_cursor += dummy_h + line_gap
+    im.paste(Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB"))
+    return y_cursor
+
+
 def attach_brand(chrome: "Chrome", data: dict) -> None:
     logo_path = data.get("logo_path")
     if logo_path and Path(logo_path).exists():
@@ -707,17 +767,19 @@ def attach_brand(chrome: "Chrome", data: dict) -> None:
         chrome.brand_badge = load_brand_logo(Path(logo_path), 92)
         if chrome.brand_logo is not None:
             chrome.brand_credit = data.get("logo_credit") or ""
-    for img in data.get("images") or []:
-        p = Path(img.get("path") or "")
-        if p.exists():
-            try:
-                shot = Image.open(p).convert("RGB")
-                shot.thumbnail((SAFE_W, 420), Image.Resampling.LANCZOS)
-                chrome.shot = shot
-                chrome.shot_credit = f"Image: {img.get('credit')}" if img.get("credit") else ""
-                break
-            except Exception as exc:  # noqa: BLE001
-                print(f"NOTE: could not open product image {p}: {exc}")
+    chrome.backgrounds = load_backgrounds(data)
+    if not chrome.backgrounds:
+        for img in data.get("images") or []:
+            p = Path(img.get("path") or "")
+            if p.exists():
+                try:
+                    shot = Image.open(p).convert("RGB")
+                    shot.thumbnail((SAFE_W, 420), Image.Resampling.LANCZOS)
+                    chrome.shot = shot
+                    chrome.shot_credit = f"Image: {img.get('credit')}" if img.get("credit") else ""
+                    break
+                except Exception as exc:  # noqa: BLE001
+                    print(f"NOTE: could not open product image {p}: {exc}")
 
 
 def prepare_chrome(theme: dict, logo_path: Path | None, logo_missing_note: list[str]) -> Chrome:
@@ -1066,24 +1128,44 @@ def draw_small_credit(im: Image.Image, text: str, y: int) -> None:
     im.paste(Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB"))
 
 
+def _scene_photo(scene: dict, chrome: Chrome) -> Image.Image | None:
+    key = scene.get("background") or ""
+    if key and key in chrome.backgrounds:
+        return chrome.backgrounds[key]
+    if key:
+        for stored, im in chrome.backgrounds.items():
+            if Path(stored) == Path(key) or Path(stored).name == Path(key).name:
+                return im
+    return None
+
+
 def render_scene_frame(scene: dict, t_local: float, duration: float, theme: dict, chrome: Chrome) -> Image.Image:
     motion = scene.get("motion") or "zoom_in"
-    im = crop_kenburns(chrome.gradient_large, t_local, duration, motion)
-    draw_orbs(im, theme, t_local + hash(scene.get("id") or "") % 20, seed=11 + (hash(scene.get("id") or "x") % 50))
+    photo = _scene_photo(scene, chrome)
+    if photo is None and chrome.backgrounds:
+        photo = next(iter(chrome.backgrounds.values()))
+    if photo is not None:
+        im = apply_text_scrim(crop_kenburns(photo, t_local, duration, motion))
+    else:
+        im = crop_kenburns(chrome.gradient_large, t_local, duration, motion)
+        draw_orbs(im, theme, t_local + hash(scene.get("id") or "") % 20, seed=11 + (hash(scene.get("id") or "x") % 50))
 
     visual = (scene.get("visual") or "typography").lower()
     include_lt = True
 
     if visual == "hook":
         y = CONTENT_Y0 + 20
-        if chrome.brand_logo is not None:
+        hook_text = scene.get("hook_text") or scene.get("headline") or scene.get("narration") or ""
+        # On photo backgrounds the official logo stays a small corner badge, not a hero mark.
+        if chrome.brand_logo is not None and not chrome.backgrounds:
             k = ease_out_cubic(min(1.0, t_local / 0.4))
             paste_logo(im, chrome.brand_logo, SAFE_X0 + 6, y + 6, k)
             y += chrome.brand_logo.size[1] + 60
-        if scene.get("kicker") and chrome.brand_logo is not None:
+        if scene.get("kicker"):
             y = draw_kicker(im, scene["kicker"], theme, y, t_local) + 14
-        draw_headline_block(im, scene.get("headline") or "", theme, y, t_local, max_size=86, min_size=52,
-                            max_lines=4 if chrome.brand_logo is not None else 5)
+        y = draw_hook_promise(im, hook_text, theme, y, t_local)
+        if scene.get("subhead"):
+            draw_subhead(im, scene["subhead"], theme, y + 16, max(0.0, t_local - 0.12))
     elif visual == "terminal":
         y = CONTENT_Y0 + 10
         if scene.get("kicker"):
@@ -1132,12 +1214,12 @@ def render_scene_frame(scene: dict, t_local: float, duration: float, theme: dict
         overlay = Image.new("RGBA", im.size, (0, 0, 0, 0))
         d = ImageDraw.Draw(overlay)
         cf = font("regular", 22)
-        label = f"Image: {credit}"
+        label = credit if str(credit).lower().startswith("image:") else f"Image: {credit}"
         d.text((SAFE_X0, CONTENT_Y1 - 36), label, font=cf, fill=(255, 255, 255, 180))
         im.paste(Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB"))
 
     draw_chrome(im, theme, chrome, include_lower_third=include_lt)
-    if chrome.brand_badge is not None and visual not in {"hook", "endcard"}:
+    if chrome.brand_badge is not None and visual != "endcard":
         # Small corner badge right of the ND logo (top band, inside safe area).
         paste_logo(im, chrome.brand_badge, SAFE_X0 + 150 + 26, SAFE_Y0 + 6 + (150 - chrome.brand_badge.size[1]) // 2)
     if chrome.brand_credit and visual != "endcard":

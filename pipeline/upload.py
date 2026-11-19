@@ -20,6 +20,7 @@ from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
 from pipeline.common import (
+    CHANNEL_ID,
     STATE_PATH,
     append_posted,
     clamp_description,
@@ -29,6 +30,11 @@ from pipeline.common import (
     record_last_post,
     set_upload_blocked,
     today_ist,
+)
+from pipeline.growth import (
+    COMMENT_SCOPE_HINT,
+    build_engagement_comment,
+    needs_force_ssl_scope,
 )
 
 SCOPES = [
@@ -261,6 +267,33 @@ def _resumable_upload(request, state_path: Path = STATE_PATH) -> dict:
     return response
 
 
+
+def post_engagement_comment(youtube, video_id: str, script: dict) -> str | None:
+    """Post a top-level question + playlist link. Soft-skips if the token lacks force-ssl."""
+    text = (script.get("comment") or "").strip() or build_engagement_comment(script)
+    if not text or not video_id:
+        return None
+    try:
+        youtube.commentThreads().insert(
+            part="snippet",
+            body={
+                "snippet": {
+                    "channelId": CHANNEL_ID,
+                    "videoId": video_id,
+                    "topLevelComment": {"snippet": {"textOriginal": text}},
+                }
+            },
+        ).execute()
+        print("Posted a top-level comment (pin it manually in YouTube Studio).", flush=True)
+        return text
+    except Exception as exc:  # noqa: BLE001
+        if needs_force_ssl_scope(exc):
+            print(f"SKIP comment: {COMMENT_SCOPE_HINT}", flush=True)
+        else:
+            print(f"WARNING: could not post comment: {exc}", file=sys.stderr)
+        return None
+
+
 def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH) -> dict:
     title = (script.get("title") or "").replace("<", "").replace(">", "")[:100]
     description = clamp_description(script.get("description") or "")
@@ -272,7 +305,7 @@ def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH
             "tags": tags,
             "categoryId": CATEGORY_SCIENCE_TECH,
             "defaultLanguage": "en",
-            "defaultAudioLanguage": "en-IN",
+            "defaultAudioLanguage": script.get("defaultAudioLanguage") or "en-IN",
         },
         "status": {
             "privacyStatus": PRIVACY_STATUS,
@@ -304,6 +337,8 @@ def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH
                 print(f"WARNING: could not add to playlist {name}: {exc}", file=sys.stderr)
         else:
             print(f"WARNING: playlist not found on the channel: {name}", file=sys.stderr)
+
+    post_engagement_comment(youtube, video_id, script)
 
     posted_at = datetime.now(timezone.utc)
     record = {

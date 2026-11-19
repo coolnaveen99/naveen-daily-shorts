@@ -32,6 +32,8 @@ from pipeline.common import (
     slugify,
     today_ist,
 )
+from pipeline.growth import finalize_script, normalize_hook, series_line
+from pipeline.images import attach_backgrounds
 from pipeline.docfetch import DocFetchError, fetch_doc_text
 
 LOW_BACKLOG = 5
@@ -230,9 +232,11 @@ Rules:
 - "say": what the narrator says for that step, max 22 words, Indian English,
   simple words. Do NOT read long commands aloud; say what they do.
 - "label": on-screen step text, max 7 words.
-- "hook": a spoken first line of max 12 words that promises the result
-  (e.g. "Run ChatGPT-style AI on your own laptop, free and offline.").
-- Total spoken words (hook + all steps) between 55 and 110.
+- "hook": a punchy spoken first line of max 12 words — a question or a bold
+  promise of the result, no intro ("hey guys", "in this video"). Example:
+  "Run ChatGPT-style AI on your own laptop, free and offline."
+- Total spoken words (hook + all steps) between 55 and 110. Do not write an ending
+  or subscribe line; one is added automatically so the last line loops back to the hook.
 - No hype, no prices, no claims that are not in the documentation.
 
 Return ONLY this JSON:
@@ -270,7 +274,7 @@ def validate_tutorial(raw: dict, topic: dict, doc_text: str, backlog: dict) -> d
     """Turn Gemini's JSON into a renderable script; drop any unverified command."""
     if raw.get("skip"):
         raise SkipTutorial(raw.get("skip_reason") or "Gemini said the doc was not enough")
-    hook = re.sub(r"\s+", " ", str(raw.get("hook") or "")).strip()
+    hook = normalize_hook(str(raw.get("hook") or ""))
     if not hook:
         raise ValueError("Tutorial is missing a hook")
     steps = []
@@ -295,19 +299,13 @@ def validate_tutorial(raw: dict, topic: dict, doc_text: str, backlog: dict) -> d
     if dropped > 1:
         raise ValueError(f"{dropped} commands were not in the official source")
 
-    script = " ".join([hook] + [s["say"] for s in steps] + [END_NARRATION])
-    script = re.sub(r"\s+", " ", script).strip()
-    words = _words(script)
-    if words < 45 or words > 140:
-        raise ValueError(f"Tutorial word count {words} is outside 45-140")
+    script = re.sub(r"\s+", " ", " ".join([hook] + [s["say"] for s in steps])).strip()
 
     series = topic.get("series") or "Tech in 60s"
     number = series_number(backlog, series)
     brand = topic.get("brand") or ""
     sources = topic.get("sources") or []
-    title = f"{topic['title']} #Shorts"
-    if len(title) > 100:
-        title = topic["title"][:91].rstrip() + " #Shorts"
+    title = topic["title"]
 
     hashtags = build_hashtags(
         BROAD_HASHTAGS[1:5], topic.get("hashtags") or [], raw.get("hashtags") or [], BROAD_HASHTAGS[5:]
@@ -337,6 +335,13 @@ def validate_tutorial(raw: dict, topic: dict, doc_text: str, backlog: dict) -> d
             "Naveen Daily is not affiliated with or endorsed by them."
         )
     lines.append(f"Series: {series} #{number}")
+
+    how_to = how_to_playlist()
+    playlist = how_to or topic.get("playlist") or "AI Builds & Tools"
+    extra = [topic["playlist"]] if how_to and topic.get("playlist") and topic["playlist"] != how_to else []
+    more = series_line(playlist)
+    if more:
+        lines.append(more)
     lines.append(f"Follow Naveen Daily for daily tech tutorials & AI news: {CHANNEL_URL}")
     lines.append("")
     lines.append(" ".join(hashtags))
@@ -346,8 +351,10 @@ def validate_tutorial(raw: dict, topic: dict, doc_text: str, backlog: dict) -> d
     scenes = [{
         "id": "hook",
         "narration": hook,
-        "headline": topic["title"],
+        "headline": hook,
+        "hook_text": hook,
         "kicker": kicker,
+        "subhead": topic["title"],
         "visual": "hook",
         "motion": "zoom_in",
     }]
@@ -369,11 +376,7 @@ def validate_tutorial(raw: dict, topic: dict, doc_text: str, backlog: dict) -> d
         "motion": "zoom_in",
     })
 
-    how_to = how_to_playlist()
-    playlist = how_to or topic.get("playlist") or "AI Builds & Tools"
-    extra = [topic["playlist"]] if how_to and topic.get("playlist") and topic["playlist"] != how_to else []
-
-    return {
+    result = {
         "slug": slugify(f"how-to-{topic['id']}"),
         "mode": "tutorial",
         "tutorial_id": topic["id"],
@@ -391,9 +394,13 @@ def validate_tutorial(raw: dict, topic: dict, doc_text: str, backlog: dict) -> d
         "logo_credit": f"Logo: {brand}" if brand else "",
         "steps": steps,
         "script": script,
-        "tts": {"engine": "edge-tts", "voice": "en-IN-NeerjaExpressiveNeural", "rate": "+12%"},
         "scenes": scenes,
     }
+    result = finalize_script(result, tutorial=True, seed=topic["id"], max_words=140)
+    words = _words(result["script"])
+    if words < 45 or words > 140:
+        raise ValueError(f"Tutorial word count {words} is outside 45-140")
+    return result
 
 
 def pick_tutorial(api_key: str | None = None, topic_id: str | None = None,
@@ -439,9 +446,10 @@ def pick_tutorial(api_key: str | None = None, topic_id: str | None = None,
             script["logo_path"] = logo
         else:
             script["logo_credit"] = ""
-        images = resolve_images(topic)
-        if images:
-            script["images"] = images
+        # Official screenshots listed on the topic, then og:image / in-page
+        # photos from the doc, then CC-licensed fallbacks. Logo stays a badge.
+        script["image_urls"] = list(topic.get("image_urls") or [])
+        script = attach_backgrounds(script)
         return script
     raise SkipTutorial("No tutorial topic had a reachable official source this run")
 

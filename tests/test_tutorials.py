@@ -131,12 +131,19 @@ class PickerTests(unittest.TestCase):
                         ], "hashtags": ["#Gemma"], "tags": ["ollama"]}
             with patch.object(tut, "read_posted", return_value=[]), \
                  patch.object(tut, "resolve_logo", return_value=None), \
-                 patch.object(tut, "how_to_playlist", return_value=None):
+                 patch.object(tut, "how_to_playlist", return_value=None), \
+                 patch.object(tut, "attach_backgrounds", side_effect=lambda s, **k: s):
                 script = tut.pick_tutorial(path=path, fetch=fetch, write_fn=write)
             self.assertEqual(script["tutorial_id"], "b")
             self.assertEqual(script["topic"], "TUTORIAL")
             self.assertEqual(script["scenes"][1]["visual"], "terminal")
-            self.assertEqual(script["scenes"][-1]["headline"], "Save this + follow for more")
+            hook = "Run AI on your own laptop, free and offline."
+            self.assertEqual(script["scenes"][0]["hook_text"], hook)
+            self.assertEqual(script["scenes"][0]["headline"], hook)
+            self.assertLessEqual(len(script["title"]), 60)
+            self.assertNotIn("#Shorts", script["title"])
+            self.assertIn("#Shorts", script["description"])
+            self.assertIn("Follow", script["scenes"][-1]["headline"])
             self.assertIn("1. Install", script["description"])
             self.assertIn("Command: ollama run gemma3", script["description"])
             self.assertIn("https://docs.example.com/b", script["description"])
