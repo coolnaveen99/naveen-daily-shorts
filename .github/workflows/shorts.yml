@@ -1,10 +1,10 @@
 name: Naveen Daily Shorts
 
 on:
-  # Every 30 minutes from 01:30 to 16:30 UTC (7:00 AM to 10:00 PM IST).
+  # Twice an hour, 7 AM to 10 PM IST. Off-peak minutes (:17/:47) because GitHub
+  # often drops schedules set at :00/:30 when its runners are busy.
   schedule:
-    - cron: "30 1-16 * * *"
-    - cron: "0 2-16 * * *"
+    - cron: "17,47 1-16 * * *"
   workflow_dispatch:
     inputs:
       theme:
