@@ -1338,12 +1338,12 @@
     },
     {
       "id": "dockerfile-python",
-      "title": "Dockerize a Python App in 60s",
+      "title": "Containerize Your First App with Docker",
       "category": "dev",
       "playlist": "AI Builds & Tools",
       "series": "Dev in 60s",
       "sources": [
-        "https://docs.docker.com/guides/python/"
+        "https://docs.docker.com/get-started/workshop/02_our_app/"
       ],
       "brand": "Docker",
       "logo_file": "assets/logos/docker.png",
@@ -1351,7 +1351,7 @@
       "image_urls": [],
       "hashtags": [
         "#Docker",
-        "#Python",
+        "#Dockerfile",
         "#Containers"
       ],
       "used": false
