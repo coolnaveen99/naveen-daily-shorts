@@ -87,6 +87,11 @@ FALLBACK_FONT = _first_existing(
     FONTS["regular"],
 ) or Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
 
+MONO_FONT = _first_existing(
+    Path("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"),
+    Path("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"),
+)
+
 TRANSITION = 0.35  # seconds of cross-fade between scenes
 END_PAD = 0.40     # seconds of hold after the last word
 DEFAULT_VOICE = {
@@ -159,6 +164,12 @@ def font(weight: str, size: int) -> ImageFont.FreeTypeFont:
     if not path.exists():
         path = FALLBACK_FONT
     return ImageFont.truetype(str(path), size=size)
+
+
+def mono_font(size: int) -> ImageFont.FreeTypeFont:
+    if MONO_FONT is None:
+        return font("semibold", size)
+    return ImageFont.truetype(str(MONO_FONT), size=size)
 
 
 def text_size(draw: ImageDraw.ImageDraw, text: str, fnt: ImageFont.FreeTypeFont) -> tuple[int, int]:
@@ -668,6 +679,45 @@ class Chrome:
     logo: Image.Image
     logo_small: Image.Image
     gradient_large: Image.Image  # oversized, for Ken Burns crops
+    brand_logo: Image.Image | None = None    # official tool logo, unaltered, for the title card
+    brand_badge: Image.Image | None = None   # same logo, small corner badge
+    brand_credit: str = ""                    # e.g. "Logo: Ollama"
+    shot: Image.Image | None = None           # optional official product screenshot
+    shot_credit: str = ""
+
+
+def load_brand_logo(path: Path, box: int) -> Image.Image | None:
+    """Scale an official logo to fit a square box. Aspect ratio and pixels are kept as-is."""
+    try:
+        im = Image.open(path).convert("RGBA")
+    except Exception as exc:  # noqa: BLE001
+        print(f"NOTE: could not open brand logo {path}: {exc}")
+        return None
+    im.thumbnail((box, box), Image.Resampling.LANCZOS)
+    if im.size[0] < box and im.size[1] < box:
+        scale = box / max(im.size)
+        im = im.resize((max(1, int(im.size[0] * scale)), max(1, int(im.size[1] * scale))), Image.Resampling.LANCZOS)
+    return im
+
+
+def attach_brand(chrome: "Chrome", data: dict) -> None:
+    logo_path = data.get("logo_path")
+    if logo_path and Path(logo_path).exists():
+        chrome.brand_logo = load_brand_logo(Path(logo_path), 230)
+        chrome.brand_badge = load_brand_logo(Path(logo_path), 92)
+        if chrome.brand_logo is not None:
+            chrome.brand_credit = data.get("logo_credit") or ""
+    for img in data.get("images") or []:
+        p = Path(img.get("path") or "")
+        if p.exists():
+            try:
+                shot = Image.open(p).convert("RGB")
+                shot.thumbnail((SAFE_W, 420), Image.Resampling.LANCZOS)
+                chrome.shot = shot
+                chrome.shot_credit = f"Image: {img.get('credit')}" if img.get("credit") else ""
+                break
+            except Exception as exc:  # noqa: BLE001
+                print(f"NOTE: could not open product image {p}: {exc}")
 
 
 def prepare_chrome(theme: dict, logo_path: Path | None, logo_missing_note: list[str]) -> Chrome:
@@ -941,6 +991,81 @@ def draw_endcard(im: Image.Image, scene: dict, theme: dict, chrome: Chrome, t_lo
     im.paste(Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB"))
 
 
+def paste_logo(im: Image.Image, logo: Image.Image, x: int, y: int, alpha_k: float = 1.0) -> None:
+    """Paste a logo on a soft shadow; the logo pixels themselves are not changed."""
+    overlay = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(overlay)
+    w, h = logo.size
+    d.rounded_rectangle((x - 6, y - 6, x + w + 6, y + h + 6), radius=18, fill=(0, 0, 0, int(70 * alpha_k)))
+    lg = logo
+    if alpha_k < 1.0:
+        lg = logo.copy()
+        lg.putalpha(Image.eval(lg.getchannel("A"), lambda a: int(a * alpha_k)))
+    overlay.paste(lg, (x, y), lg)
+    im.paste(Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB"))
+
+
+def wrap_mono(text: str, fnt: ImageFont.FreeTypeFont, max_width: int) -> list[str]:
+    """Wrap a command by characters (commands have long tokens), keeping explicit newlines."""
+    d = ImageDraw.Draw(Image.new("RGB", (4, 4)))
+    out: list[str] = []
+    for raw in text.split("\n"):
+        line = ""
+        for ch in raw:
+            if text_size(d, line + ch, fnt)[0] > max_width and line:
+                out.append(line)
+                line = "  " + ch if ch != " " else "  "
+            else:
+                line += ch
+        out.append(line)
+    return out
+
+
+def draw_terminal(im: Image.Image, command: str, theme: dict, y: int, t_local: float, max_bottom: int) -> int:
+    """Monospace 'terminal' card showing the exact command from the official doc."""
+    k = ease_out_cubic(max(0.0, t_local - 0.12) / 0.45)
+    alpha = int(255 * k)
+    pad = 30
+    inner_w = SAFE_W - pad * 2
+    size = 44
+    lines: list[str] = []
+    for size in (44, 40, 36, 32, 28):
+        fnt = mono_font(size)
+        lines = wrap_mono(command, fnt, inner_w - 40)
+        line_h = int(size * 1.35)
+        if 70 + line_h * len(lines) + pad <= max_bottom - y and len(lines) <= 6:
+            break
+    fnt = mono_font(size)
+    line_h = int(size * 1.35)
+    lines = lines[:7]
+    box_h = 64 + line_h * len(lines) + pad
+    dy = int((1 - k) * 40)
+    top = y + dy
+    overlay = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(overlay)
+    d.rounded_rectangle((SAFE_X0, top, SAFE_X1, top + box_h), radius=26, fill=(8, 12, 16, int(235 * k)))
+    d.rounded_rectangle((SAFE_X0, top, SAFE_X1, top + box_h), radius=26, outline=rgba(theme["accent"], int(160 * k)), width=3)
+    for i, col in enumerate(((255, 95, 86), (255, 189, 46), (39, 201, 63))):
+        cx = SAFE_X0 + 34 + i * 34
+        d.ellipse((cx - 10, top + 22, cx + 10, top + 42), fill=(*col, alpha))
+    ty = top + 64
+    for i, line in enumerate(lines):
+        prefix = "> " if i == 0 else "  "
+        d.text((SAFE_X0 + pad, ty), prefix, font=fnt, fill=(*theme["accent_rgb"], alpha))
+        pw = text_size(d, "> ", fnt)[0]
+        d.text((SAFE_X0 + pad + pw, ty), line, font=fnt, fill=(235, 255, 240, alpha))
+        ty += line_h
+    im.paste(Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB"))
+    return top + box_h
+
+
+def draw_small_credit(im: Image.Image, text: str, y: int) -> None:
+    overlay = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(overlay)
+    d.text((SAFE_X0, y), text, font=font("regular", 22), fill=(255, 255, 255, 185))
+    im.paste(Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB"))
+
+
 def render_scene_frame(scene: dict, t_local: float, duration: float, theme: dict, chrome: Chrome) -> Image.Image:
     motion = scene.get("motion") or "zoom_in"
     im = crop_kenburns(chrome.gradient_large, t_local, duration, motion)
@@ -951,7 +1076,27 @@ def render_scene_frame(scene: dict, t_local: float, duration: float, theme: dict
 
     if visual == "hook":
         y = CONTENT_Y0 + 20
-        draw_headline_block(im, scene.get("headline") or "", theme, y, t_local, max_size=86, min_size=52, max_lines=5)
+        if chrome.brand_logo is not None:
+            k = ease_out_cubic(min(1.0, t_local / 0.4))
+            paste_logo(im, chrome.brand_logo, SAFE_X0 + 6, y + 6, k)
+            y += chrome.brand_logo.size[1] + 60
+        if scene.get("kicker") and chrome.brand_logo is not None:
+            y = draw_kicker(im, scene["kicker"], theme, y, t_local) + 14
+        draw_headline_block(im, scene.get("headline") or "", theme, y, t_local, max_size=86, min_size=52,
+                            max_lines=4 if chrome.brand_logo is not None else 5)
+    elif visual == "terminal":
+        y = CONTENT_Y0 + 10
+        if scene.get("kicker"):
+            y = draw_kicker(im, scene["kicker"], theme, y, t_local) + 10
+        y = draw_headline_block(im, scene.get("headline") or "", theme, y, t_local, max_size=76, min_size=46, max_lines=3)
+        y += 24
+        if scene.get("command"):
+            draw_terminal(im, scene["command"], theme, y, t_local, CONTENT_Y1 - 50)
+        elif chrome.shot is not None:
+            shot = chrome.shot
+            im.paste(shot, (SAFE_X0, min(y, CONTENT_Y1 - 50 - shot.size[1])))
+            if chrome.shot_credit:
+                draw_small_credit(im, chrome.shot_credit, CONTENT_Y1 - 66)
     elif visual == "statement":
         y = CONTENT_Y0 + 20
         if scene.get("kicker"):
@@ -992,6 +1137,11 @@ def render_scene_frame(scene: dict, t_local: float, duration: float, theme: dict
         im.paste(Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB"))
 
     draw_chrome(im, theme, chrome, include_lower_third=include_lt)
+    if chrome.brand_badge is not None and visual not in {"hook", "endcard"}:
+        # Small corner badge right of the ND logo (top band, inside safe area).
+        paste_logo(im, chrome.brand_badge, SAFE_X0 + 150 + 26, SAFE_Y0 + 6 + (150 - chrome.brand_badge.size[1]) // 2)
+    if chrome.brand_credit and visual != "endcard":
+        draw_small_credit(im, chrome.brand_credit, CONTENT_Y1 - 36)
     return im
 
 
@@ -1492,6 +1642,7 @@ def main(argv: list[str] | None = None) -> int:
 
     logo_notes: list[str] = []
     chrome = prepare_chrome(theme, args.logo, logo_notes)
+    attach_brand(chrome, data)
     for note in logo_notes:
         print("NOTE:", note)
 

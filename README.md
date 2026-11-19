@@ -177,3 +177,36 @@ python -m pipeline.run --script tests/sample_short.json --skip-upload
   Run that script again and update the `YT_REFRESH_TOKEN` secret.
 - Other YouTube permission or sign-in errors: check the Actions log, the
   four secrets, and the API quota in Google Cloud Console.
+
+## Tutorial mode (added 2026-11-19)
+
+Each IST day the scheduler now alternates **T, T, N, T, T, N, ...** (about 70%
+evergreen how-to tutorials, 30% news), based on what was actually posted today.
+News still rotates themes and never repeats the last news theme.
+
+- Backlog: `data/tutorials.json` (topic, playlist, official source URL(s),
+  series, brand logo, `used`/`used_date`). Topics are taken in order, never the
+  same category twice in a row, and marked used only after a real upload.
+  A warning is logged when fewer than 5 remain. Add new topics at the end.
+- Grounding: the official source is fetched during the run (`pipeline/docfetch.py`)
+  and is the only text Gemini sees. Every on-screen command must appear in that
+  text or it is dropped; two invented commands reject the script. If no source
+  can be fetched the topic is skipped (up to 3 tried), then the run falls back to news.
+- Render: TUTORIAL theme (green "HOW-TO"), hook card with the official logo,
+  numbered steps with the exact command in a monospace terminal card, a small
+  logo badge and "Logo: <Brand>" credit, and a "Save this + follow for more" end card.
+- Logos: unmodified official logos in `assets/logos/` (sources in
+  `assets/logos/ATTRIBUTION.md`); `logo_url` is downloaded only if the file is
+  missing; on any failure the Short renders without a logo. `image_urls` may list
+  official product screenshots only.
+- Description (tutorials and news): numbered steps/key points, exact commands in
+  plain text, official source link(s), logo credit + no-affiliation note,
+  10-15 hashtags with `#Shorts` first. Clamped to 4900 chars; tags to 480 chars.
+- Playlist: put the ID of a new "How-To Tutorials" playlist under `how_to` in
+  `data/playlists.json`. Until then tutorials go to their topic playlist
+  (AI Builds & Tools for AI/dev, Quick Takes for Windows, Mobile & Gadgets,
+  Cybersecurity, Career & Jobs). Once set, tutorials go to How-To Tutorials and
+  also their topic playlist.
+
+Manual runs: `python -m pipeline.run --skip-upload --mode tutorial` or
+`--tutorial ollama-quickstart`; the workflow has `mode` and `tutorial` inputs.

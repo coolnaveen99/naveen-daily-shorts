@@ -127,6 +127,17 @@
       ],
       "text": "#FFFFFF",
       "accent": "#FFF59D"
+    },
+    "TUTORIAL": {
+      "key": "TUTORIAL",
+      "tag": "HOW-TO",
+      "playlist": "AI Builds & Tools",
+      "gradient": [
+        "#06140D",
+        "#0E3B2C"
+      ],
+      "text": "#FFFFFF",
+      "accent": "#39FF88"
     }
   }
 }

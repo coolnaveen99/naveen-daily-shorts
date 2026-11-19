@@ -18,9 +18,12 @@ from pipeline.common import (
     ROOT,
     WORK_DIR,
     can_publish,
+    next_mode,
     now_ist_iso,
+    read_posted,
 )
 from pipeline.pick_story import SkipStory, pick_story
+from pipeline.tutorials import SkipTutorial, mark_used, pick_tutorial, tutorials_left
 
 
 def render_short(script_path: Path, slug: str) -> Path:
@@ -42,12 +45,33 @@ def render_short(script_path: Path, slug: str) -> Path:
     return mp4
 
 
-def upload_short(mp4: Path, script_path: Path) -> None:
+def upload_short(mp4: Path, script_path: Path) -> dict:
     from pipeline.upload import upload_short as do_upload, youtube_client
 
     script = json.loads(script_path.read_text(encoding="utf-8"))
     record = do_upload(youtube_client(), mp4, script)
     print("UPLOAD_OK", record.get("video_url"), flush=True)
+    return record
+
+
+def choose_script(mode: str, theme: str | None, tutorial_id: str | None) -> dict:
+    """Pick a tutorial or a news story. Auto mode runs ~70% tutorials (T,T,N,...)."""
+    if theme and mode == "auto":
+        mode = "news"
+    if tutorial_id:
+        mode = "tutorial"
+    if mode == "auto":
+        rows = read_posted()
+        mode = next_mode(rows, tutorials_left=tutorials_left(rows=rows)).lower()
+        print(f"Auto mix picked: {mode.upper()}", flush=True)
+    if mode == "tutorial":
+        try:
+            return pick_tutorial(topic_id=tutorial_id)
+        except SkipTutorial as exc:
+            if tutorial_id:
+                raise SkipStory(str(exc)) from exc
+            print(f"No tutorial this run ({exc}); falling back to news", flush=True)
+    return pick_story(theme=theme)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -55,6 +79,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--theme", default=None, help="Force a theme key (see themes.json)")
     parser.add_argument("--skip-upload", action="store_true", help="Render only; do not call YouTube")
     parser.add_argument("--script", type=Path, default=None, help="Use an existing script JSON instead of Gemini")
+    parser.add_argument("--mode", choices=["auto", "tutorial", "news"], default="auto",
+                        help="auto = ~70%% tutorials / 30%% news across the day")
+    parser.add_argument("--tutorial", default=None, help="Force a tutorial id from data/tutorials.json")
     args = parser.parse_args(argv)
 
     print(f"Naveen Daily Shorts run at {now_ist_iso()}", flush=True)
@@ -78,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Using existing script {script_path}", flush=True)
     else:
         try:
-            script = pick_story(theme=args.theme)
+            script = choose_script(args.mode, args.theme, args.tutorial)
         except SkipStory as exc:
             print(f"SKIP: {exc}")
             return 0
@@ -86,6 +113,7 @@ def main(argv: list[str] | None = None) -> int:
         script_path.write_text(json.dumps(script, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"Picked {script['topic']}: {script['title']}", flush=True)
         print(f"Source: {script['source_url']}", flush=True)
+        print(f"Playlist: {script.get('playlist')}", flush=True)
 
     slug = script.get("slug") or script_path.stem
     mp4 = render_short(script_path, slug)
@@ -98,10 +126,13 @@ def main(argv: list[str] | None = None) -> int:
     from pipeline.upload import UploadTemporarilyBlocked
 
     try:
-        upload_short(mp4, script_path)
+        record = upload_short(mp4, script_path)
     except UploadTemporarilyBlocked as exc:
         print(f"SKIP: {exc}")
         return 0
+    if script.get("tutorial_id"):
+        left = mark_used(script["tutorial_id"], record.get("video_url"))
+        print(f"Marked tutorial {script['tutorial_id']} used; {left} left in backlog", flush=True)
     return 0
 
 

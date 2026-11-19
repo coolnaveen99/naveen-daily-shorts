@@ -50,6 +50,13 @@ THEME_ORDER = [
     "UPCOMING",
 ]
 PLAYLISTS_PATH = ROOT / "data" / "playlists.json"
+TUTORIALS_PATH = ROOT / "data" / "tutorials.json"
+TUTORIAL_TOPIC = "TUTORIAL"
+MAX_DESCRIPTION = 4900   # YouTube limit is 5000 characters
+MAX_TAGS_CHARS = 480     # YouTube limit is 500 characters
+MAX_HASHTAGS = 15        # YouTube ignores every hashtag if there are more than 15
+BROAD_HASHTAGS = ["#Shorts", "#Tech", "#TechTips", "#Tutorial", "#HowTo", "#AI"]
+NEWS_HASHTAGS = ["#Shorts", "#Tech", "#TechNews", "#AI", "#Technology", "#TechUpdate", "#TechNewsIndia"]
 # Personal bike vlogs — never auto-post news here.
 EXCLUDED_PLAYLISTS = {"Ride Diaries"}
 
@@ -371,15 +378,55 @@ def already_posted(rows: list[dict], source_url: str, headline: str) -> bool:
     return False
 
 
-def load_playlist_ids() -> dict[str, str]:
-    """Map playlist title -> YouTube playlist ID for news playlists."""
-    if not PLAYLISTS_PATH.exists():
+def load_playlist_ids(path: Path | None = None) -> dict[str, str]:
+    """Map playlist title -> YouTube playlist ID (news + how_to sections).
+
+    Empty IDs are ignored, so a placeholder like "How-To Tutorials": "" is safe.
+    """
+    path = path or PLAYLISTS_PATH
+    if not path.exists():
         return {}
-    data = json.loads(PLAYLISTS_PATH.read_text(encoding="utf-8"))
-    news = data.get("news") if isinstance(data, dict) else None
-    if isinstance(news, dict):
-        return {k: v for k, v in news.items() if isinstance(v, str)}
-    return {k: v for k, v in data.items() if isinstance(v, str)}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        return {}
+    out: dict[str, str] = {}
+    sections = [data.get("news"), data.get("how_to")]
+    if not any(isinstance(sec, dict) for sec in sections):
+        sections = [data]
+    for sec in sections:
+        if isinstance(sec, dict):
+            out.update({k: v.strip() for k, v in sec.items() if isinstance(v, str) and v.strip()})
+    return out
+
+
+def how_to_playlist(path: Path | None = None) -> str | None:
+    """Title of the dedicated tutorials playlist, once its ID is filled in."""
+    ids = load_playlist_ids(path)
+    data_path = path or PLAYLISTS_PATH
+    if not data_path.exists():
+        return None
+    data = json.loads(data_path.read_text(encoding="utf-8"))
+    section = data.get("how_to") if isinstance(data, dict) else None
+    if not isinstance(section, dict):
+        return None
+    for title in section:
+        if ids.get(title):
+            return title
+    return None
+
+
+def next_mode(rows: list[dict], day: str | None = None, tutorials_left: int = 1) -> str:
+    """Return "TUTORIAL" or "NEWS" so each day runs T,T,N,T,T,N,... (~70/30).
+
+    Based on what was actually posted today, so a skipped run never shifts
+    the mix for long. Falls back to news when the tutorial backlog is empty.
+    """
+    if tutorials_left <= 0:
+        return "NEWS"
+    today = posted_today(rows, day or today_ist())
+    tut = sum(1 for r in today if (r.get("topic") or "").strip().upper() == TUTORIAL_TOPIC)
+    news = len(today) - tut
+    return "NEWS" if tut >= 2 * (news + 1) else "TUTORIAL"
 
 
 def next_theme(rows: list[dict], day: str | None = None) -> str:
@@ -389,6 +436,7 @@ def next_theme(rows: list[dict], day: str | None = None) -> str:
     then the least-used overall so every playlist gets Shorts across days.
     """
     day = day or today_ist()
+    rows = [r for r in rows if (r.get("topic") or "").strip().upper() in THEME_ORDER]
     last = (rows[-1].get("topic") or "").strip().upper() if rows else ""
     today_counts = Counter(
         (r.get("topic") or "").strip().upper() for r in posted_today(rows, day)
@@ -404,3 +452,57 @@ def next_theme(rows: list[dict], day: str | None = None) -> str:
 def slugify(text: str, fallback: str = "short") -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
     return (slug[:60].strip("-") or fallback)
+
+
+def _norm_hashtag(tag: str) -> str:
+    tag = re.sub(r"[^0-9A-Za-z_]", "", str(tag or "").lstrip("#"))
+    return f"#{tag}" if tag else ""
+
+
+def build_hashtags(*groups, limit: int = MAX_HASHTAGS) -> list[str]:
+    """Merge hashtag lists: #Shorts first, deduped (case-insensitive), at most `limit`."""
+    seen: set[str] = set()
+    out: list[str] = ["#Shorts"]
+    seen.add("#shorts")
+    for group in groups:
+        if isinstance(group, str):
+            group = group.split()
+        for raw in group or []:
+            tag = _norm_hashtag(raw)
+            if not tag or tag.lower() in seen:
+                continue
+            seen.add(tag.lower())
+            out.append(tag)
+    if "#naveendaily" not in seen:
+        out.append("#naveendaily")
+    return out[:limit]
+
+
+def tags_length(tags: list[str]) -> int:
+    """Length as YouTube counts it: commas between tags, quotes around tags with spaces."""
+    return sum(len(t) + (2 if " " in t else 0) for t in tags) + max(0, len(tags) - 1)
+
+
+def fit_tags(tags, limit: int = MAX_TAGS_CHARS) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for raw in tags or []:
+        tag = re.sub(r"[<>,\"]", "", str(raw)).strip().lstrip("#")
+        if not tag or tag.lower() in seen or len(tag) > 100:
+            continue
+        if tags_length(out + [tag]) > limit:
+            continue
+        seen.add(tag.lower())
+        out.append(tag)
+    return out
+
+
+def clamp_description(text: str, limit: int = MAX_DESCRIPTION) -> str:
+    """Keep the description under YouTube's limit, preserving the hashtag line at the end."""
+    text = (text or "").replace("<", "‹").replace(">", "›").strip()
+    if len(text) <= limit:
+        return text
+    lines = text.split("\n")
+    tail = lines[-1] if lines and lines[-1].startswith("#") else ""
+    head = text[: limit - len(tail) - 2].rsplit("\n", 1)[0]
+    return (head + ("\n" + tail if tail else "")).strip()

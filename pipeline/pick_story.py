@@ -22,7 +22,11 @@ from pipeline.common import (
     CHANNEL_URL,
     ROOT,
     THEME_ORDER,
+    NEWS_HASHTAGS,
     already_posted,
+    build_hashtags,
+    clamp_description,
+    fit_tags,
     load_themes,
     next_theme,
     normalize_url,
@@ -456,39 +460,20 @@ def _validate(story: dict, rows: list[dict], themes: dict, source_url: str) -> d
     tags = story.get("tags") or []
     if isinstance(tags, str):
         tags = [t.strip() for t in tags.split(",") if t.strip()]
-    norm_hash = []
-    for h in hashtags:
-        h = str(h).strip()
-        if not h:
-            continue
-        if not h.startswith("#"):
-            h = "#" + h.lstrip("#")
-        norm_hash.append(h)
-    if "#naveendaily" not in [h.lower() for h in norm_hash]:
-        norm_hash.insert(0, "#naveendaily")
-    if "#Shorts" not in norm_hash and "#shorts" not in [h.lower() for h in norm_hash]:
-        norm_hash.append("#Shorts")
-
-    description = (story.get("description") or "").strip()
-    if source_url not in description:
-        description = (description + f"\nSource: {source_url}").strip()
-    if CHANNEL_URL not in description:
-        description += f"\nFollow Naveen Daily for daily tech & AI news: {CHANNEL_URL}"
-    hash_line = " ".join(norm_hash)
-    if "#naveendaily" not in description.lower():
-        description += "\n" + hash_line
-
+    norm_hash = build_hashtags(NEWS_HASHTAGS[1:3], hashtags, NEWS_HASHTAGS[3:])
     slug = slugify(story.get("slug") or headline)
     kicker = (story.get("kicker") or today_ist())
     scenes = _build_scenes(script, headline, kicker, story.get("scenes"))
-
+    description = build_news_description(
+        (story.get("description") or "").strip(), scenes, source_url, norm_hash
+    )
     return {
         "slug": slug,
         "topic": topic,
         "title": title,
         "headline": headline,
-        "description": description.strip(),
-        "tags": [str(t).strip() for t in tags if str(t).strip()][:15],
+        "description": description,
+        "tags": fit_tags([str(t).strip() for t in tags] + [h.lstrip("#") for h in norm_hash]),
         "hashtags": norm_hash,
         "playlist": theme["playlist"],
         "source_url": source_url,
@@ -501,6 +486,29 @@ def _validate(story: dict, rows: list[dict], themes: dict, source_url: str) -> d
         },
         "scenes": scenes,
     }
+
+
+def build_news_description(intro: str, scenes: list[dict], source_url: str, hashtags: list[str]) -> str:
+    """Intro, numbered key points, official source, follow line, hashtags."""
+    intro_lines = [
+        ln for ln in intro.splitlines()
+        if ln.strip() and not ln.strip().startswith("#") and not ln.lower().startswith("source")
+        and "youtube.com/@naveendaily" not in ln
+    ]
+    points = []
+    for scene in scenes:
+        if scene.get("visual") in {"hook", "endcard"}:
+            continue
+        text = (scene.get("narration") or scene.get("headline") or "").strip()
+        if text and text not in points:
+            points.append(text)
+    parts = ["\n".join(intro_lines).strip()]
+    if points:
+        parts.append("Key points:\n" + "\n".join(f"{i}. {p}" for i, p in enumerate(points, 1)))
+    parts.append(f"Official source: {source_url}")
+    parts.append(f"Follow Naveen Daily for daily tech & AI news: {CHANNEL_URL}")
+    parts.append(" ".join(hashtags))
+    return clamp_description("\n\n".join(p for p in parts if p))
 
 
 def _upcoming_rules(theme_key: str) -> str:
@@ -551,11 +559,11 @@ Return ONLY a JSON object with this shape:
   "kicker": "short date or label such as 18 NOV 2026",
   "slug": "kebab-case-slug",
   "script": "70 to 110 words. Start with a one-sentence hook as a question or surprise. Then the fact, one or two supporting details, a 'Why it matters:' sentence, and end with: Follow Naveen Daily for daily tech news.",
-  "description": "2-3 short lines summarising the story, then Source: {item['link']}, then a follow line, then hashtags",
+  "description": "2-3 short plain lines summarising the story (no links, no hashtags; key points and the source are added automatically)",
   "source_url": "{item['link']}",
   "source_name": "publisher name",
-  "hashtags": ["#naveendaily", "#Shorts"],
-  "tags": ["up to 12 YouTube tags without hashes"],
+  "hashtags": ["6-8 topic-specific hashtags, e.g. company, product, technology names"],
+  "tags": ["10-15 YouTube search tags without hashes"],
   "playlist": "{theme['playlist']}",
   "scenes": [
     {{"id": "hook", "narration": "first sentence of the script", "headline": "hook line", "visual": "hook", "motion": "zoom_in"}},

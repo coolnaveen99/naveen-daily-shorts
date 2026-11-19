@@ -1,0 +1,960 @@
+{
+  "_note": "Curated evergreen tutorial backlog. Steps are written ONLY from the fetched official source. Add topics at the end; set used=false to reuse. logo_file is a committed, unmodified official logo (see assets/logos/ATTRIBUTION.md); logo_url is the official source used if the file is missing. image_urls may list official product screenshots only.",
+  "topics": [
+    {
+      "id": "ollama-quickstart",
+      "title": "Run AI on Your PC Free in 60s (Ollama)",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://docs.ollama.com/quickstart"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Ollama",
+        "#LocalLLM",
+        "#LocalAI",
+        "#OpenSourceAI"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "ollama-windows",
+      "title": "Install Ollama on Windows in 60s",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://docs.ollama.com/windows"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Ollama",
+        "#Windows",
+        "#LocalLLM"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "gemma3-ollama",
+      "title": "Run Google Gemma 3 Locally with Ollama",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://ollama.com/library/gemma3"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Gemma3",
+        "#Ollama",
+        "#LocalLLM"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "qwen3-ollama",
+      "title": "Run Qwen 3 on Your Laptop (Ollama)",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://ollama.com/library/qwen3"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Qwen",
+        "#Ollama",
+        "#LocalLLM"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "llama32-ollama",
+      "title": "Run Llama 3.2 Offline on Your PC",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://ollama.com/library/llama3.2"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Llama",
+        "#Ollama",
+        "#OfflineAI"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "deepseek-r1-ollama",
+      "title": "Run DeepSeek-R1 Locally for Free",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://ollama.com/library/deepseek-r1"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#DeepSeek",
+        "#Ollama",
+        "#LocalLLM"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "ollama-api",
+      "title": "Call Your Local AI from Code (Ollama API)",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://docs.ollama.com/api"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Ollama",
+        "#API",
+        "#LocalLLM"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "ollama-docker",
+      "title": "Run Ollama in Docker in 60s",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://docs.ollama.com/docker"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Ollama",
+        "#Docker",
+        "#SelfHosted"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "ollama-modelfile",
+      "title": "Make Your Own Custom AI Model (Ollama Modelfile)",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://docs.ollama.com/modelfile"
+      ],
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Ollama",
+        "#Modelfile",
+        "#LocalLLM"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "open-webui",
+      "title": "Get a ChatGPT-Style App for Local AI (Open WebUI)",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://raw.githubusercontent.com/open-webui/open-webui/main/README.md"
+      ],
+      "anchor": "pip install open-webui",
+      "brand": "Open WebUI",
+      "logo_file": "assets/logos/open-webui.png",
+      "logo_url": "https://github.com/open-webui.png",
+      "image_urls": [],
+      "hashtags": [
+        "#OpenWebUI",
+        "#Ollama",
+        "#SelfHosted"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "lm-studio-basics",
+      "title": "Run Local AI Without Code (LM Studio)",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://lmstudio.ai/docs/app/basics"
+      ],
+      "brand": "LM Studio",
+      "logo_file": "assets/logos/lmstudio-ai.png",
+      "logo_url": "https://github.com/lmstudio-ai.png",
+      "image_urls": [],
+      "hashtags": [
+        "#LMStudio",
+        "#LocalLLM",
+        "#LocalAI"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "lm-studio-api",
+      "title": "Turn LM Studio into a Local API Server",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://lmstudio.ai/docs/app/api"
+      ],
+      "brand": "LM Studio",
+      "logo_file": "assets/logos/lmstudio-ai.png",
+      "logo_url": "https://github.com/lmstudio-ai.png",
+      "image_urls": [],
+      "hashtags": [
+        "#LMStudio",
+        "#API",
+        "#LocalLLM"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "llama-cpp",
+      "title": "Run Any GGUF Model with llama.cpp",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/README.md"
+      ],
+      "brand": "ggml-org (llama.cpp)",
+      "logo_file": "assets/logos/ggml-org.png",
+      "logo_url": "https://github.com/ggml-org.png",
+      "image_urls": [],
+      "hashtags": [
+        "#llamacpp",
+        "#GGUF",
+        "#LocalLLM"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "gemini-cli",
+      "title": "Use Gemini in Your Terminal Free (Gemini CLI)",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/README.md"
+      ],
+      "brand": "Google Gemini",
+      "logo_file": "assets/logos/google-gemini.png",
+      "logo_url": "https://github.com/google-gemini.png",
+      "image_urls": [],
+      "hashtags": [
+        "#GeminiCLI",
+        "#Gemini",
+        "#Terminal"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "gemini-api-python",
+      "title": "Your First Gemini API Call in Python",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://raw.githubusercontent.com/googleapis/python-genai/main/README.md"
+      ],
+      "anchor": "pip install google-genai",
+      "brand": "Google Gemini",
+      "logo_file": "assets/logos/google-gemini.png",
+      "logo_url": "https://github.com/google-gemini.png",
+      "image_urls": [],
+      "hashtags": [
+        "#GeminiAPI",
+        "#Python",
+        "#GenAI"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "grok-api-first-call",
+      "title": "Your First Grok API Call in 60s",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://docs.x.ai/docs/tutorial"
+      ],
+      "brand": "xAI",
+      "logo_file": "assets/logos/xai-org.png",
+      "logo_url": "https://github.com/xai-org.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Grok",
+        "#xAI",
+        "#API"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "hf-pipeline",
+      "title": "Run AI Models in 3 Lines of Python (Hugging Face)",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://huggingface.co/docs/transformers/quicktour"
+      ],
+      "anchor": "pipeline(",
+      "brand": "Hugging Face",
+      "logo_file": "assets/logos/huggingface.png",
+      "logo_url": "https://github.com/huggingface.png",
+      "image_urls": [],
+      "hashtags": [
+        "#HuggingFace",
+        "#Transformers",
+        "#Python"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "gemini-notebook",
+      "title": "Turn Your PDFs into an AI Research Notebook",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "sources": [
+        "https://support.google.com/notebooklm/answer/16164461"
+      ],
+      "brand": "Google",
+      "logo_file": "assets/logos/google.png",
+      "logo_url": "https://github.com/google.png",
+      "image_urls": [],
+      "hashtags": [
+        "#GeminiNotebook",
+        "#NotebookLM",
+        "#StudyTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "windows-clipboard",
+      "title": "Windows Clipboard History: the Win + V Trick",
+      "category": "pc",
+      "playlist": "Quick Takes",
+      "series": "PC Tips in 60s",
+      "sources": [
+        "https://support.microsoft.com/en-us/windows/clipboard-in-windows-c436501e-985d-1c8d-97ea-fe46ddf338c6"
+      ],
+      "brand": "Microsoft",
+      "logo_file": "assets/logos/microsoft.png",
+      "logo_url": "https://github.com/microsoft.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Windows11",
+        "#WindowsTips",
+        "#Productivity"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "windows-snipping",
+      "title": "Screenshot Any Part of Your Screen on Windows",
+      "category": "pc",
+      "playlist": "Quick Takes",
+      "series": "PC Tips in 60s",
+      "sources": [
+        "https://support.microsoft.com/en-us/windows/use-snipping-tool-to-capture-screenshots-00246869-1843-655f-f220-97299b865f6b"
+      ],
+      "brand": "Microsoft",
+      "logo_file": "assets/logos/microsoft.png",
+      "logo_url": "https://github.com/microsoft.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Windows11",
+        "#Screenshot",
+        "#WindowsTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "windows-storage-sense",
+      "title": "Free Up Space on Windows Automatically (Storage Sense)",
+      "category": "pc",
+      "playlist": "Quick Takes",
+      "series": "PC Tips in 60s",
+      "sources": [
+        "https://support.microsoft.com/en-us/windows/manage-drive-space-with-storage-sense-654f6ada-7bfc-45e5-966b-e24aded96ad5"
+      ],
+      "brand": "Microsoft",
+      "logo_file": "assets/logos/microsoft.png",
+      "logo_url": "https://github.com/microsoft.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Windows11",
+        "#StorageSense",
+        "#PCTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "wsl-install",
+      "title": "Install Linux on Windows with One Command (WSL)",
+      "category": "pc",
+      "playlist": "Quick Takes",
+      "series": "PC Tips in 60s",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/wsl/install"
+      ],
+      "brand": "Microsoft",
+      "logo_file": "assets/logos/microsoft.png",
+      "logo_url": "https://github.com/microsoft.png",
+      "image_urls": [],
+      "hashtags": [
+        "#WSL",
+        "#Linux",
+        "#Windows11"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "winget-install",
+      "title": "Install Apps with One Command on Windows (winget)",
+      "category": "pc",
+      "playlist": "Quick Takes",
+      "series": "PC Tips in 60s",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/package-manager/winget/"
+      ],
+      "brand": "Microsoft",
+      "logo_file": "assets/logos/microsoft.png",
+      "logo_url": "https://github.com/microsoft.png",
+      "image_urls": [],
+      "hashtags": [
+        "#winget",
+        "#Windows11",
+        "#PCTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "powertoys-install",
+      "title": "Install Microsoft PowerToys in 60s",
+      "category": "pc",
+      "playlist": "Quick Takes",
+      "series": "PC Tips in 60s",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/powertoys/install"
+      ],
+      "brand": "Microsoft",
+      "logo_file": "assets/logos/microsoft.png",
+      "logo_url": "https://github.com/microsoft.png",
+      "image_urls": [],
+      "hashtags": [
+        "#PowerToys",
+        "#Windows11",
+        "#Productivity"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "android-dev-options",
+      "title": "Unlock Hidden Developer Options on Android",
+      "category": "phone",
+      "playlist": "Mobile & Gadgets",
+      "series": "Phone Tips in 60s",
+      "sources": [
+        "https://developer.android.com/studio/debug/dev-options"
+      ],
+      "brand": "Android",
+      "logo_file": "assets/logos/android.png",
+      "logo_url": "https://github.com/android.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Android",
+        "#AndroidTips",
+        "#DeveloperOptions"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "android-permissions",
+      "title": "Check Which Apps Can Use Your Camera and Mic (Android)",
+      "category": "phone",
+      "playlist": "Mobile & Gadgets",
+      "series": "Phone Tips in 60s",
+      "sources": [
+        "https://support.google.com/android/answer/9431959"
+      ],
+      "brand": "Android",
+      "logo_file": "assets/logos/android.png",
+      "logo_url": "https://github.com/android.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Android",
+        "#Privacy",
+        "#AndroidTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "iphone-back-tap",
+      "title": "iPhone Back Tap: the Hidden Shortcut",
+      "category": "phone",
+      "playlist": "Mobile & Gadgets",
+      "series": "Phone Tips in 60s",
+      "sources": [
+        "https://support.apple.com/en-us/111772"
+      ],
+      "brand": "Apple",
+      "logo_file": "assets/logos/apple.png",
+      "logo_url": "https://github.com/apple.png",
+      "image_urls": [],
+      "hashtags": [
+        "#iPhone",
+        "#iOS",
+        "#iPhoneTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "google-2sv",
+      "title": "Turn On 2-Step Verification for Your Google Account",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "series": "Stay Safe in 60s",
+      "sources": [
+        "https://support.google.com/accounts/answer/185839"
+      ],
+      "brand": "Google",
+      "logo_file": "assets/logos/google.png",
+      "logo_url": "https://github.com/google.png",
+      "image_urls": [],
+      "hashtags": [
+        "#2FA",
+        "#CyberSecurity",
+        "#Google"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "google-passkeys",
+      "title": "Sign In Without Passwords: Google Passkeys",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "series": "Stay Safe in 60s",
+      "sources": [
+        "https://support.google.com/accounts/answer/13548313"
+      ],
+      "brand": "Google",
+      "logo_file": "assets/logos/google.png",
+      "logo_url": "https://github.com/google.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Passkeys",
+        "#CyberSecurity",
+        "#Passwordless"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "github-ssh-key",
+      "title": "Set Up a GitHub SSH Key in 60s",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent"
+      ],
+      "brand": "GitHub",
+      "logo_file": "assets/logos/github.png",
+      "logo_url": "https://github.com/github.png",
+      "image_urls": [],
+      "hashtags": [
+        "#GitHub",
+        "#SSH",
+        "#DevTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "git-undo-commit",
+      "title": "Undo Your Last Git Commit Safely",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://git-scm.com/docs/git-reset"
+      ],
+      "anchor": "Undo a commit",
+      "brand": "Git",
+      "logo_file": "assets/logos/git.png",
+      "logo_url": "https://github.com/git.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Git",
+        "#GitTips",
+        "#DevTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "git-stash",
+      "title": "Save Unfinished Work with git stash",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://git-scm.com/docs/git-stash"
+      ],
+      "anchor": "EXAMPLES",
+      "brand": "Git",
+      "logo_file": "assets/logos/git.png",
+      "logo_url": "https://github.com/git.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Git",
+        "#GitTips",
+        "#Coding"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "vscode-tips",
+      "title": "VS Code Tricks That Save Hours",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://code.visualstudio.com/docs/getstarted/tips-and-tricks"
+      ],
+      "anchor": "Command Palette",
+      "brand": "Visual Studio Code",
+      "logo_file": "assets/logos/vscode.png",
+      "logo_url": null,
+      "image_urls": [],
+      "hashtags": [
+        "#VSCode",
+        "#CodingTips",
+        "#DevTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "vscode-copilot",
+      "title": "Set Up GitHub Copilot Free in VS Code",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://code.visualstudio.com/docs/copilot/setup"
+      ],
+      "brand": "Visual Studio Code",
+      "logo_file": "assets/logos/vscode.png",
+      "logo_url": null,
+      "image_urls": [],
+      "hashtags": [
+        "#GitHubCopilot",
+        "#VSCode",
+        "#AICoding"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "python-venv",
+      "title": "Create a Python Virtual Environment in 60s",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://docs.python.org/3/library/venv.html"
+      ],
+      "anchor": "Creating virtual environments",
+      "brand": "Python",
+      "logo_file": "assets/logos/python.png",
+      "logo_url": "https://github.com/python.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Python",
+        "#venv",
+        "#PythonTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "python-http-server",
+      "title": "Share Files on Your Wi-Fi with One Python Command",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://docs.python.org/3/library/http.server.html"
+      ],
+      "anchor": "Command-line interface",
+      "brand": "Python",
+      "logo_file": "assets/logos/python.png",
+      "logo_url": "https://github.com/python.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Python",
+        "#PythonTips",
+        "#OneLiner"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "uv-install",
+      "title": "Install uv, the Super-Fast Python Tool",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://docs.astral.sh/uv/getting-started/installation/"
+      ],
+      "brand": "Astral (uv)",
+      "logo_file": "assets/logos/astral-sh.png",
+      "logo_url": "https://github.com/astral-sh.png",
+      "image_urls": [],
+      "hashtags": [
+        "#uv",
+        "#Python",
+        "#PythonTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "docker-first-container",
+      "title": "Run Your First Docker Container",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/"
+      ],
+      "brand": "Docker",
+      "logo_file": "assets/logos/docker.png",
+      "logo_url": "https://github.com/docker.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Docker",
+        "#Containers",
+        "#DevOps"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "curl-post-json",
+      "title": "Send JSON to Any API with curl",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://everything.curl.dev/http/post/json.html"
+      ],
+      "brand": "curl",
+      "logo_file": "assets/logos/curl.png",
+      "logo_url": "https://github.com/curl.png",
+      "image_urls": [],
+      "hashtags": [
+        "#curl",
+        "#API",
+        "#DevTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "postman-first-request",
+      "title": "Send Your First API Request in Postman",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://learning.postman.com/docs/getting-started/first-steps/sending-the-first-request/"
+      ],
+      "brand": "Postman",
+      "logo_file": "assets/logos/postmanlabs.png",
+      "logo_url": "https://github.com/postmanlabs.png",
+      "image_urls": [],
+      "hashtags": [
+        "#Postman",
+        "#API",
+        "#APITesting"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "github-pages",
+      "title": "Host a Free Website with GitHub Pages",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "sources": [
+        "https://docs.github.com/en/pages/quickstart"
+      ],
+      "brand": "GitHub",
+      "logo_file": "assets/logos/github.png",
+      "logo_url": "https://github.com/github.png",
+      "image_urls": [],
+      "hashtags": [
+        "#GitHubPages",
+        "#WebDev",
+        "#FreeHosting"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "linkedin-open-to-work",
+      "title": "Turn On LinkedIn Open to Work the Right Way",
+      "category": "career",
+      "playlist": "Career & Jobs",
+      "series": "Career in 60s",
+      "sources": [
+        "https://www.linkedin.com/help/linkedin/answer/a507508"
+      ],
+      "brand": "LinkedIn",
+      "logo_file": "assets/logos/linkedin.png",
+      "logo_url": "https://github.com/linkedin.png",
+      "image_urls": [],
+      "hashtags": [
+        "#LinkedIn",
+        "#OpenToWork",
+        "#JobSearch"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    },
+    {
+      "id": "linkedin-custom-url",
+      "title": "Get a Clean Custom LinkedIn Profile URL",
+      "category": "career",
+      "playlist": "Career & Jobs",
+      "series": "Career in 60s",
+      "sources": [
+        "https://www.linkedin.com/help/linkedin/answer/a542685"
+      ],
+      "brand": "LinkedIn",
+      "logo_file": "assets/logos/linkedin.png",
+      "logo_url": "https://github.com/linkedin.png",
+      "image_urls": [],
+      "hashtags": [
+        "#LinkedIn",
+        "#LinkedInTips",
+        "#CareerTips"
+      ],
+      "used": false,
+      "used_date": null,
+      "video_url": null
+    }
+  ]
+}

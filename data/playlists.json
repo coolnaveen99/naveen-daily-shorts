@@ -12,6 +12,10 @@
     "Apps & Social Media": "PLRNFYK6e1l_c",
     "Upcoming Launches": "PLNU2sz1Z-Qsk"
   },
+  "how_to": {
+    "How-To Tutorials": ""
+  },
+  "_how_to_note": "Create a 'How-To Tutorials' playlist on YouTube and paste its ID above. Until then tutorials go to their topic playlist (AI Builds & Tools for AI/dev topics).",
   "excluded": {
     "Ride Diaries": "PLM6fIRTIdeTg"
   }

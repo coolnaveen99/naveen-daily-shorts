@@ -22,6 +22,8 @@ from googleapiclient.http import MediaFileUpload
 from pipeline.common import (
     STATE_PATH,
     append_posted,
+    clamp_description,
+    fit_tags,
     format_utc_ist,
     load_playlist_ids,
     record_last_post,
@@ -260,9 +262,9 @@ def _resumable_upload(request, state_path: Path = STATE_PATH) -> dict:
 
 
 def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH) -> dict:
-    title = (script.get("title") or "")[:100]
-    description = script.get("description") or ""
-    tags = script.get("tags") or []
+    title = (script.get("title") or "").replace("<", "").replace(">", "")[:100]
+    description = clamp_description(script.get("description") or "")
+    tags = fit_tags(script.get("tags") or [])
     body = {
         "snippet": {
             "title": title,
@@ -290,16 +292,18 @@ def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH
     print(f"Uploaded {video_id} ({privacy}): {url}", flush=True)
 
     playlist = script.get("playlist") or ""
-    if playlist:
-        playlist_id = resolve_playlist_id(youtube, playlist)
+    for name in [playlist] + list(script.get("extra_playlists") or []):
+        if not name:
+            continue
+        playlist_id = resolve_playlist_id(youtube, name)
         if playlist_id:
             try:
                 add_to_playlist(youtube, playlist_id, video_id)
-                print(f"Added to playlist {playlist} ({playlist_id})", flush=True)
+                print(f"Added to playlist {name} ({playlist_id})", flush=True)
             except Exception as exc:  # noqa: BLE001
-                print(f"WARNING: could not add to playlist {playlist}: {exc}", file=sys.stderr)
+                print(f"WARNING: could not add to playlist {name}: {exc}", file=sys.stderr)
         else:
-            print(f"WARNING: playlist not found on the channel: {playlist}", file=sys.stderr)
+            print(f"WARNING: playlist not found on the channel: {name}", file=sys.stderr)
 
     posted_at = datetime.now(timezone.utc)
     record = {

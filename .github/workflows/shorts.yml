@@ -11,6 +11,16 @@ on:
         description: "Optional theme key: TECH, CAREER, AI, SECURITY, MOBILE, SPACE, QUICK, EV, GAMING, APPS, UPCOMING"
         required: false
         type: string
+      mode:
+        description: "auto (~70% tutorials / 30% news), tutorial, or news"
+        required: false
+        type: choice
+        options: [auto, tutorial, news]
+        default: auto
+      tutorial:
+        description: "Optional tutorial id from data/tutorials.json"
+        required: false
+        type: string
       skip_upload:
         description: "Render only (do not upload)"
         required: false
@@ -59,12 +69,18 @@ jobs:
           if [ -n "${{ inputs.theme }}" ]; then
             ARGS+=(--theme "${{ inputs.theme }}")
           fi
+          if [ -n "${{ inputs.mode }}" ]; then
+            ARGS+=(--mode "${{ inputs.mode }}")
+          fi
+          if [ -n "${{ inputs.tutorial }}" ]; then
+            ARGS+=(--tutorial "${{ inputs.tutorial }}")
+          fi
           if [ "${{ inputs.skip_upload }}" = "true" ]; then
             ARGS+=(--skip-upload)
           fi
           python -m pipeline.run "${ARGS[@]+"${ARGS[@]}"}"
 
-      - name: Commit posted.csv and state.json if they changed
+      - name: Commit posted.csv, state.json and tutorials.json if they changed
         if: always()
         run: |
           set -euo pipefail
@@ -74,8 +90,11 @@ jobs:
           if [ -f data/state.json ]; then
             git add data/state.json
           fi
+          if [ -f data/tutorials.json ]; then
+            git add data/tutorials.json
+          fi
           if git diff --cached --quiet; then
-            echo "No posted.csv or state.json changes"
+            echo "No posted.csv, state.json or tutorials.json changes"
             exit 0
           fi
           git config user.name "github-actions[bot]"
