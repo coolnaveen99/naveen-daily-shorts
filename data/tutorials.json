@@ -42,9 +42,9 @@
         "#Windows",
         "#LocalLLM"
       ],
-      "used": false,
-      "used_date": null,
-      "video_url": null
+      "used": true,
+      "used_date": "2026-11-19",
+      "video_url": "https://youtube.com/shorts/bYfPy6o-Wto"
     },
     {
       "id": "gemma3-ollama",
