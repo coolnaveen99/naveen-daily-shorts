@@ -130,9 +130,9 @@
         "#Ollama",
         "#LocalLLM"
       ],
-      "used": false,
-      "used_date": null,
-      "video_url": null
+      "used": true,
+      "used_date": "2026-11-21",
+      "video_url": "https://youtube.com/shorts/XJly5wiq-t4"
     },
     {
       "id": "ollama-api",
