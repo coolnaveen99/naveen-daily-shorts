@@ -104,7 +104,6 @@ From `.github/workflows/shorts.yml` `workflow_dispatch`:
 
 Scheduled runs and the Apps Script dispatcher send no inputs, so `mode` is `auto`.
 
-Note: the input **description** text in the workflow YAML may still mention an older long-video hour (“after 6 PM IST”). The code and `LONG_SLOT_HOUR_IST` are what the run uses: **7 AM IST**.
 
 ## Schedule
 

@@ -12,7 +12,7 @@ on:
         required: false
         type: string
       mode:
-        description: "auto (5 Shorts ~70% tutorials/30% news + 1 long tutorial after 6 PM IST), tutorial, news, or long"
+        description: "auto (5 Shorts ~70% tutorials/30% news + 1 long tutorial after 7 AM IST), tutorial, news, or long"
         required: false
         type: choice
         options: [auto, tutorial, news, long]
