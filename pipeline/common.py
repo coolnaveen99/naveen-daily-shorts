@@ -248,6 +248,8 @@ def can_publish(
     if not ok_cap:
         label = "long video" if kind == KIND_LONG else "Shorts"
         return False, f"daily cap of {cap} {label} already reached", info
+    if info["total"] >= TOTAL_DAILY_CAP:
+        return False, f"daily total of {TOTAL_DAILY_CAP} uploads already reached", info
     if skip_upload:
         return True, "skip_upload", info
     blocked = upload_blocked_until(path=state_path, now=now)

@@ -75,6 +75,13 @@ class CapsAndScheduleTest(unittest.TestCase):
             self.assertFalse(ok)
             self.assertIn("long", reason)
 
+    def test_total_cap_blocks_long_after_a_heavy_day(self):
+        day = today_ist()
+        rows = [_row(day, f"old-cap short {i}", minutes_ago=600 - i * 30) for i in range(10)]
+        ok, reason, _ = can_publish(rows=rows, skip_upload=True, kind=KIND_LONG)
+        self.assertFalse(ok)
+        self.assertIn("total", reason)
+
     def test_gap_and_block_shared_by_both_kinds(self):
         day = today_ist()
         rows = [_row(day, "short", minutes_ago=10)]
