@@ -20,7 +20,7 @@ SHORTS_DAILY_CAP = 5
 LONG_DAILY_CAP = 1
 DAILY_CAP = SHORTS_DAILY_CAP  # Shorts cap (kept for older callers/tests)
 TOTAL_DAILY_CAP = SHORTS_DAILY_CAP + LONG_DAILY_CAP
-LONG_SLOT_HOUR_IST = 18  # the long video goes out on the first eligible run after 6 PM IST
+LONG_SLOT_HOUR_IST = 7  # the long video goes out on the first eligible run after 7 AM IST
 DEDUP_DAYS = 60
 MIN_GAP_MINUTES = 25
 UPLOAD_BLOCK_HOURS = 12
@@ -284,7 +284,7 @@ def rows_of_kind(rows: list[dict], kind: str) -> list[dict]:
 
 
 def long_due(rows: list[dict], now: datetime | None = None) -> bool:
-    """True once it is past the 6 PM IST slot and today's long video is not up yet."""
+    """True once it is past the 7 AM IST slot and today's long video is not up yet."""
     now = now or now_utc()
     ist = now.astimezone(IST)
     if ist.hour < LONG_SLOT_HOUR_IST:

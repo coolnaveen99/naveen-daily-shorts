@@ -3,7 +3,7 @@
 
 Used by GitHub Actions. Never uploads when --skip-upload is set.
 Schedule: up to 5 Shorts a day, plus 1 long 16:9 tutorial on the first
-eligible run after 6 PM IST. Both share the 25-minute gap and the
+eligible run after 7 AM IST. Both share the 25-minute gap and the
 uploadLimitExceeded/quotaExceeded block in data/state.json.
 """
 
@@ -142,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-upload", action="store_true", help="Render only; do not call YouTube")
     parser.add_argument("--script", type=Path, default=None, help="Use an existing script JSON instead of Gemini")
     parser.add_argument("--mode", choices=["auto", "tutorial", "news", "long"], default="auto",
-                        help="auto = Shorts (~70%% tutorials / 30%% news) + 1 long tutorial after 6 PM IST")
+                        help="auto = Shorts (~70%% tutorials / 30%% news) + 1 long tutorial after 7 AM IST")
     parser.add_argument("--long-topic", default=None, help="Force a long topic id from data/long_topics.json")
     parser.add_argument("--tutorial", default=None, help="Force a tutorial id from data/tutorials.json")
     args = parser.parse_args(argv)

@@ -6,7 +6,7 @@ A free, scheduled pipeline that posts one YouTube Short at a time to
 
 It runs on GitHub Actions, not on a bot. Twice an hour between
 **7:17 AM and 10:47 PM IST** (at :17 and :47, so GitHub is less likely to
-drop the schedule) it tries to publish one Short, up to **5 per IST day** plus **1 long 16:9 tutorial** (first eligible run after 6 PM IST),
+drop the schedule) it tries to publish one Short, up to **5 per IST day** plus **1 long 16:9 tutorial** (first eligible run after 7 AM IST),
 with at least **25 minutes** between uploads. Each run picks a fresh official-source story, writes a script,
 speaks it with an Indian English voice, renders the branded video, uploads
 it, and adds it to the matching playlist.
@@ -224,7 +224,7 @@ Manual runs: `python -m pipeline.run --skip-upload --mode tutorial` or
 ## Long videos (added 2026-11-22)
 
 One long-form tutorial (16:9, 1920x1080, ~8-12 min so mid-roll ads are possible
-once monetized) goes out per IST day, on the first eligible run after 6 PM IST.
+once monetized) goes out per IST day, on the first eligible run after 7 AM IST.
 Shorts are capped at 5 a day, so the channel posts about 6 videos a day (it hit
 YouTube's new-channel rolling 24h upload limit at 9-10). Both kinds share the
 25-minute gap and the `uploadLimitExceeded`/`quotaExceeded` block in `data/state.json`.

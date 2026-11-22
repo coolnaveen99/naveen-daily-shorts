@@ -97,9 +97,9 @@ class CapsAndScheduleTest(unittest.TestCase):
             self.assertFalse(ok)
             self.assertIn("uploadLimitExceeded", reason)
 
-    def test_long_due_after_6pm_ist_once(self):
-        evening = datetime(2026, 11, 23, 18, 10, tzinfo=IST)
-        morning = datetime(2026, 11, 23, 9, 0, tzinfo=IST)
+    def test_long_due_after_7am_ist_once(self):
+        evening = datetime(2026, 11, 23, 7, 10, tzinfo=IST)
+        morning = datetime(2026, 11, 23, 6, 30, tzinfo=IST)
         self.assertFalse(long_due([], now=morning))
         self.assertTrue(long_due([], now=evening))
         self.assertFalse(long_due([_row("2026-11-23", "x", kind="long")], now=evening))
