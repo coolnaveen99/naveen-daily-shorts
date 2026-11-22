@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Render a long-form 16:9 tutorial (1920x1080, 30 fps) from a long script JSON.
+
+Reuses the Shorts toolkit (make_short.py): edge-tts voices with WordBoundary
+timings, Poppins fonts, logo loading, and the real-photo backgrounds collected
+by pipeline/images.py. Each step is one slide (photo + scrim + chapter rail +
+step text + verified command); narration is synthesised per slide so chapter
+times are exact. Word-timed captions are burned in with libass, a progress bar
+is drawn by ffmpeg, and a 1280x720 thumbnail is written next to the MP4.
+
+Static slides + libx264 -tune stillimage keep a 9-minute render to a few
+minutes on a GitHub runner.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+import wave
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+
+import make_short as ms
+from pipeline.images import prepare_cover
+
+ROOT = Path(__file__).resolve().parent
+W, H = 1920, 1080
+FPS = 30
+GAP = 0.45  # silence after each slide's narration
+CAPTION_ZONE = 170  # bottom pixels kept free for burned-in captions
+FONT_DIR = ROOT / "fonts" / "Poppins"
+
+
+def hex_rgb(value: str) -> tuple[int, int, int]:
+    return ms.hex_to_rgb(value)
+
+
+# ---------------------------------------------------------------------------
+# Audio
+# ---------------------------------------------------------------------------
+
+def _scene_hash(text: str, voice: dict) -> str:
+    raw = json.dumps([text, voice.get("name"), voice.get("rate")], sort_keys=True)
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:12]
+
+
+def synth_scene(idx: int, text: str, voice: dict, work: Path) -> tuple[Path, list[dict]]:
+    h = _scene_hash(text, voice)
+    wav = work / f"scene-{idx:03d}-{h}.wav"
+    words_path = work / f"scene-{idx:03d}-{h}.json"
+    if wav.exists() and words_path.exists():
+        return wav, json.loads(words_path.read_text())
+    names = [voice.get("name") or ms.DEFAULT_VOICE["name"]]
+    if voice.get("fallback") and voice["fallback"] not in names:
+        names.append(voice["fallback"])
+    last = None
+    for attempt in range(3):
+        for name in names:
+            try:
+                mp3 = work / f"scene-{idx:03d}-{h}.mp3"
+                words = ms.synthesise_edge(text, mp3, name, voice.get("rate") or "+5%")
+                raw = work / f"scene-{idx:03d}-{h}-raw.wav"
+                ms.transcode_to_wav(mp3, raw)
+                ms.pad_wav(raw, wav, end_pad=GAP)
+                data = [{"text": w.text, "start": w.start, "end": w.end} for w in words]
+                words_path.write_text(json.dumps(data))
+                return wav, data
+            except Exception as exc:  # noqa: BLE001
+                last = exc
+                print(f"edge-tts scene {idx} with {name} failed: {exc}", file=sys.stderr, flush=True)
+    raise RuntimeError(f"TTS failed for scene {idx}: {last}")
+
+
+def concat_wavs(paths: list[Path], dest: Path) -> float:
+    chunks = []
+    sr = None
+    for p in paths:
+        audio, rate = ms.load_wav(p)
+        sr = sr or rate
+        if rate != sr:
+            audio = ms.resample(audio, rate, sr)
+        chunks.append(audio)
+    out = np.concatenate(chunks) if chunks else np.zeros(1, dtype=np.float32)
+    pcm = np.clip(out * 32767, -32768, 32767).astype(np.int16)
+    with wave.open(str(dest), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr or 24000)
+        w.writeframes(pcm.tobytes())
+    return len(out) / float(sr or 24000)
+
+
+# ---------------------------------------------------------------------------
+# Captions (ASS)
+# ---------------------------------------------------------------------------
+
+def _ass_time(t: float) -> str:
+    t = max(0.0, t)
+    h = int(t // 3600)
+    m = int((t % 3600) // 60)
+    s = t % 60
+    return f"{h}:{m:02d}:{s:05.2f}"
+
+
+def _ass_escape(text: str) -> str:
+    return text.replace("\\", "/").replace("{", "(").replace("}", ")").replace("\n", " ")
+
+
+def caption_events(scenes: list[dict], max_words: int = 8) -> list[tuple[float, float, str]]:
+    events = []
+    for sc in scenes:
+        words = sc.get("words") or []
+        offset = sc["start"]
+        group: list[dict] = []
+        for i, w in enumerate(words):
+            group.append(w)
+            end_sentence = i + 1 < len(words) and words[i + 1]["start"] - w["end"] > 0.35
+            if len(group) >= max_words or end_sentence or i == len(words) - 1:
+                start = offset + group[0]["start"]
+                nxt = words[i + 1]["start"] + offset if i + 1 < len(words) else offset + group[-1]["end"] + 0.3
+                end = min(nxt, offset + group[-1]["end"] + 0.6)
+                events.append((start, max(end, start + 0.4), " ".join(x["text"] for x in group)))
+                group = []
+    return events
+
+
+def write_ass(path: Path, events: list[tuple[float, float, str]], accent: str) -> None:
+    r, g, b = hex_rgb(accent)
+    header = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {W}
+PlayResY: {H}
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Poppins SemiBold,50,&H00FFFFFF,&H00{b:02X}{g:02X}{r:02X},&H00000000,&H64000000,0,0,0,0,100,100,0,0,3,14,0,2,160,160,48,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    lines = [f"Dialogue: 0,{_ass_time(s)},{_ass_time(e)},Cap,,0,0,0,,{_ass_escape(t)}" for s, e, t in events]
+    path.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# Slides
+# ---------------------------------------------------------------------------
+
+def background(scene: dict, palette: dict, cache: dict) -> Image.Image:
+    path = scene.get("background") or ""
+    if path and Path(path).exists():
+        if path not in cache:
+            try:
+                im = prepare_cover(Image.open(path), W, H)
+                im = im.filter(ImageFilter.GaussianBlur(5))
+                im = ImageEnhance.Brightness(im).enhance(0.36)
+                cache[path] = im
+            except Exception as exc:  # noqa: BLE001
+                print(f"Background {path} unusable: {exc}", flush=True)
+                cache[path] = None
+        if cache.get(path) is not None:
+            return cache[path].copy()
+    c1 = hex_rgb(palette["bg"])
+    c2 = tuple(min(255, int(v * 1.8) + 20) for v in c1)
+    return ms.build_gradient(W, H, c1, c2)
+
+
+def _panel(im: Image.Image, box: tuple[int, int, int, int], color: str, alpha: int, radius: int = 28) -> None:
+    layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(layer).rounded_rectangle(box, radius=radius, fill=(*hex_rgb(color), alpha))
+    im.alpha_composite(layer)
+
+
+def draw_text_block(draw, x, y, text, weight, max_w, max_size, min_size, color, max_lines=4, spacing=1.15):
+    fnt, lines, size = ms.fit_wrapped(text, weight, max_w, max_size, min_size, max_lines=max_lines)
+    for line in lines[:max_lines]:
+        draw.text((x, y), line, font=fnt, fill=color)
+        y += int(size * spacing)
+    return y
+
+
+def draw_command(im: Image.Image, x: int, y: int, w: int, command: str, accent: str) -> int:
+    fnt = ms.mono_font(40)
+    lines = ms.wrap_mono(command, fnt, w - 80)[:5]
+    h = 70 + 52 * len(lines)
+    _panel(im, (x, y, x + w, y + h), "#0D1117", 235, radius=18)
+    draw = ImageDraw.Draw(im)
+    draw.rounded_rectangle((x, y, x + w, y + h), radius=18, outline=hex_rgb(accent), width=3)
+    for i, c in enumerate(("#FF5F56", "#FFBD2E", "#27C93F")):
+        draw.ellipse((x + 24 + i * 30, y + 18, x + 42 + i * 30, y + 36), fill=hex_rgb(c))
+    ty = y + 52
+    for line in lines:
+        draw.text((x + 40, ty), line, font=fnt, fill=(230, 237, 243))
+        ty += 52
+    return y + h
+
+
+def render_slide(scene: dict, script: dict, chapters: list[str], logo: Image.Image | None, cache: dict) -> Image.Image:
+    pres = script.get("presentation") or {}
+    palette = pres.get("palette") or {"bg": "#0A1F44", "accent": "#FFB300", "accent2": "#4FC3F7"}
+    layout = pres.get("layout") or "sidebar-left"
+    accent, accent2 = palette["accent"], palette["accent2"]
+    im = background(scene, palette, cache).convert("RGBA")
+
+    def finish(img: Image.Image) -> Image.Image:
+        d = ImageDraw.Draw(img)
+        d.text((60, 40), "NAVEEN DAILY", font=ms.font("black", 34), fill=hex_rgb(accent))
+        if logo is not None:
+            img.alpha_composite(logo, (W - logo.size[0] - 60, 36))
+        return img.convert("RGB")
+
+    visual = scene.get("visual")
+
+    if visual == "title":
+        _panel(im, (120, 260, W - 120, 820), palette["bg"], 190, radius=36)
+        draw = ImageDraw.Draw(im)
+        draw.text((180, 310), "FULL STEP-BY-STEP TUTORIAL", font=ms.font("bold", 40), fill=hex_rgb(accent))
+        draw_text_block(draw, 180, 380, scene.get("headline") or "", "black", W - 360, 96, 56, (255, 255, 255), max_lines=3)
+        draw.text((180, 730), f"{len(chapters)} chapters  ·  official docs only", font=ms.font("semibold", 36), fill=hex_rgb(accent2))
+        return finish(im)
+
+    if visual == "recap":
+        _panel(im, (120, 150, W - 120, H - CAPTION_ZONE - 20), palette["bg"], 200, radius=36)
+        draw = ImageDraw.Draw(im)
+        draw.text((180, 190), "RECAP", font=ms.font("bold", 40), fill=hex_rgb(accent))
+        y = 260
+        bullets = scene.get("bullets") or chapters
+        size = 46 if len(bullets) <= 7 else 38
+        for i, b in enumerate(bullets[:9], 1):
+            draw.text((180, y), f"•  {i}. {b}", font=ms.font("semibold", size), fill=(255, 255, 255))
+            y += int(size * 1.45)
+        return finish(im)
+
+    current = scene.get("chapter") or ""
+    if layout in ("sidebar-left", "sidebar-right"):
+        rail_w = 560
+        rx = 0 if layout == "sidebar-left" else W - rail_w
+        _panel(im, (rx, 0, rx + rail_w, H), palette["bg"], 215, radius=0)
+        draw = ImageDraw.Draw(im)
+        draw.text((rx + 50, 120), "CHAPTERS", font=ms.font("bold", 30), fill=hex_rgb(accent2))
+        y = 175
+        names = chapters + ["Common mistakes", "Recap"]
+        size = 32 if len(names) <= 10 else 27
+        for i, name in enumerate(names, 1):
+            active = name == current
+            col = hex_rgb(accent) if active else (200, 205, 215)
+            fnt = ms.font("bold" if active else "regular", size)
+            label = name if len(name) <= 26 else name[:25] + "…"
+            draw.text((rx + 50, y), ("> " if active else "   ") + label, font=fnt, fill=col)
+            y += int(size * 1.75)
+        cx = (rail_w + 90) if layout == "sidebar-left" else 90
+        cw = W - rail_w - 180
+    else:
+        cx, cw = 140, W - 280
+        _panel(im, (100, 110, W - 100, 180), palette["bg"], 200, radius=20)
+        draw = ImageDraw.Draw(im)
+        idx = (chapters.index(current) + 1) if current in chapters else None
+        label = f"Chapter {idx}/{len(chapters)} · {current}" if idx else current
+        draw.text((140, 122), label, font=ms.font("semibold", 36), fill=hex_rgb(accent2))
+
+    y = 260 if layout != "card-bottom" else 250
+    draw.text((cx, y), scene.get("kicker") or "", font=ms.font("bold", 38), fill=hex_rgb(accent))
+    y += 70
+    y = draw_text_block(draw, cx, y, scene.get("headline") or "", "extrabold", cw, 84, 52, (255, 255, 255), max_lines=3)
+    y += 30
+    if scene.get("command"):
+        draw_command(im, cx, y, min(cw, 1300), scene["command"], accent)
+    elif visual == "mistake":
+        draw = ImageDraw.Draw(im)
+        draw.text((cx, y), "Avoid this - here is the fix", font=ms.font("semibold", 40), fill=hex_rgb(accent2))
+    credit = scene.get("image_credit") or ""
+    if credit and scene.get("background"):
+        draw = ImageDraw.Draw(im)
+        draw.text((W - 20 - min(900, len(credit) * 11), H - 30), credit[:80], font=ms.font("regular", 20), fill=(190, 190, 190))
+    return finish(im)
+
+
+def render_thumbnail(script: dict, scenes: list[dict], logo_path: str | None, dest: Path) -> Path:
+    pres = script.get("presentation") or {}
+    palette = pres.get("palette") or {"bg": "#0A1F44", "accent": "#FFB300", "accent2": "#4FC3F7"}
+    bg_path = next((s.get("background") for s in scenes if s.get("background") and Path(s["background"]).exists()), None)
+    if bg_path:
+        im = prepare_cover(Image.open(bg_path), 1280, 720)
+        im = ImageEnhance.Brightness(im).enhance(0.55)
+    else:
+        im = ms.build_gradient(1280, 720, hex_rgb(palette["bg"]), hex_rgb(palette["accent2"]))
+    im = im.convert("RGBA")
+    shade = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shade)
+    for x in range(1280):
+        a = int(max(0, 220 - x * 0.22))
+        sd.line([(x, 0), (x, 720)], fill=(0, 0, 0, a))
+    im.alpha_composite(shade)
+    draw = ImageDraw.Draw(im)
+    text = (script.get("thumb_text") or script.get("brand") or "Tutorial").upper()
+    fnt, lines, size = ms.fit_wrapped(text, "black", 820, 150, 80, max_lines=3)
+    y = 360 - (len(lines) * int(size * 1.05)) // 2
+    for i, line in enumerate(lines):
+        col = hex_rgb(palette["accent"]) if i == len(lines) - 1 else (255, 255, 255)
+        for dx, dy in ((4, 4), (0, 0)):
+            draw.text((60 + dx, y + dy), line, font=fnt, fill=(0, 0, 0) if dx else col)
+        y += int(size * 1.05)
+    draw.rounded_rectangle((60, 40, 420, 110), radius=18, fill=hex_rgb(palette["accent"]))
+    draw.text((84, 50), "FULL GUIDE", font=ms.font("black", 44), fill=(10, 10, 10))
+    if logo_path:
+        logo = ms.load_brand_logo(Path(logo_path), 200)
+        if logo is not None:
+            im.alpha_composite(logo, (1280 - logo.size[0] - 60, 60))
+    im.convert("RGB").save(dest, "JPEG", quality=88, optimize=True)
+    return dest
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+def render_long(script: dict, out_dir: Path, work_dir: Path, name: str) -> dict:
+    work = work_dir / name
+    work.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    scenes = [dict(s) for s in script.get("scenes") or []]
+    voice = script.get("tts") or (script.get("presentation") or {}).get("voice") or ms.DEFAULT_VOICE
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda iv: synth_scene(iv[0], iv[1]["narration"], voice, work), enumerate(scenes)))
+    t = 0.0
+    wavs = []
+    for sc, (wav, words) in zip(scenes, results):
+        dur = ms.wav_duration(wav)
+        sc["start"], sc["end"], sc["words"] = round(t, 3), round(t + dur, 3), words
+        t += dur
+        wavs.append(wav)
+    voice_wav = work / "voice.wav"
+    total = concat_wavs(wavs, voice_wav)
+    print(f"Narration: {len(scenes)} slides, {total / 60:.1f} min", flush=True)
+
+    chapters = []
+    for sc in scenes:
+        c = sc.get("chapter")
+        if c and c not in chapters and c not in ("Intro", "Common mistakes", "Recap"):
+            chapters.append(c)
+    logo = ms.load_brand_logo(Path(script["logo_path"]), 110) if script.get("logo_path") else None
+    cache: dict = {}
+    concat = []
+    for i, sc in enumerate(scenes):
+        png = work / f"slide-{i:03d}.png"
+        render_slide(sc, script, chapters, logo, cache).save(png)
+        concat.append(f"file '{png.name}'\nduration {sc['end'] - sc['start']:.3f}")
+    concat.append(f"file 'slide-{len(scenes) - 1:03d}.png'")
+    (work / "slides.txt").write_text("\n".join(concat) + "\n")
+
+    accent = ((script.get("presentation") or {}).get("palette") or {}).get("accent", "#FFB300")
+    write_ass(work / "captions.ass", caption_events(scenes), accent)
+    mp4 = out_dir / f"{name}.mp4"
+    acc = accent.lstrip("#")
+    graph = (
+        f"[0:v]fps={FPS},format=yuv420p[base];"
+        f"color=c=0x{acc}:s={W}x10:r={FPS}[bar];"
+        f"[base][bar]overlay=x='-W+W*t/{total:.3f}':y=H-10:shortest=1[pb];"
+        f"[pb]subtitles=captions.ass:fontsdir={FONT_DIR}[v]"
+    )
+    cmd = [
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+        "-f", "concat", "-safe", "0", "-i", "slides.txt",
+        "-i", "voice.wav",
+        "-filter_complex", graph, "-map", "[v]", "-map", "1:a",
+        "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "22",
+        "-r", str(FPS), "-g", str(FPS * 4), "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+        "-shortest", "-movflags", "+faststart", str(mp4.resolve()),
+    ]
+    proc = subprocess.run(cmd, cwd=str(work), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if proc.returncode != 0:
+        raise RuntimeError(f"ffmpeg failed: {proc.stderr.decode('utf-8', 'replace')[-2000:]}")
+    thumb = render_thumbnail(script, scenes, script.get("logo_path"), out_dir / f"{name}-thumb.jpg")
+    info = {
+        "mp4": str(mp4),
+        "thumbnail": str(thumb),
+        "duration": round(total, 2),
+        "size_mb": round(mp4.stat().st_size / 1e6, 1),
+        "scenes": [{k: v for k, v in sc.items() if k != "words"} for sc in scenes],
+    }
+    (out_dir / f"{name}.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n")
+    return info
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="Render a long 16:9 tutorial.")
+    p.add_argument("script", type=Path)
+    p.add_argument("--out-dir", type=Path, default=ROOT / "out")
+    p.add_argument("--work-dir", type=Path, default=ROOT / "work")
+    p.add_argument("--output-name", default=None)
+    a = p.parse_args(argv)
+    script = json.loads(a.script.read_text(encoding="utf-8"))
+    name = a.output_name or script.get("slug") or a.script.stem
+    info = render_long(script, a.out_dir, a.work_dir, name)
+    print(json.dumps({k: info[k] for k in ("mp4", "thumbnail", "duration", "size_mb")}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

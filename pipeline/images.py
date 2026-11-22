@@ -546,7 +546,8 @@ def assign_backgrounds(scenes: list[dict], images: list[dict]) -> list[dict]:
     return scenes
 
 
-def attach_backgrounds(script: dict, *, cache_dir: Path | None = None, get_fn=_request) -> dict:
+def attach_backgrounds(script: dict, *, cache_dir: Path | None = None, get_fn=_request,
+                       min_count: int = MIN_BACKGROUNDS, max_count: int = MAX_BACKGROUNDS) -> dict:
     """Collect photos for a finished script and stamp credits into the description."""
     page_urls = list(script.get("source_urls") or [])
     if script.get("source_url") and script["source_url"] not in page_urls:
@@ -574,7 +575,7 @@ def attach_backgrounds(script: dict, *, cache_dir: Path | None = None, get_fn=_r
     )
     existing = [img for img in (script.get("images") or []) if img.get("path") and Path(img["path"]).exists()]
     images = existing[:] if existing else []
-    if len(images) < MIN_BACKGROUNDS:
+    if len(images) < min_count:
         fetched = collect_backgrounds(
             page_urls=page_urls,
             explicit_urls=explicit if not existing else [e for e in explicit if e.get("url")],
@@ -582,15 +583,17 @@ def attach_backgrounds(script: dict, *, cache_dir: Path | None = None, get_fn=_r
             cache_dir=cache_dir,
             slug=script.get("slug") or script.get("tutorial_id") or "bg",
             get_fn=get_fn,
+            min_count=min_count,
+            max_count=max_count,
         )
         seen = {img.get("path") for img in images}
         for img in fetched:
             if img.get("path") not in seen:
                 images.append(img)
                 seen.add(img.get("path"))
-            if len(images) >= MAX_BACKGROUNDS:
+            if len(images) >= max_count:
                 break
-    images = images[:MAX_BACKGROUNDS]
+    images = images[:max_count]
     if images:
         script["images"] = images
         assign_backgrounds(script.get("scenes") or [], images)

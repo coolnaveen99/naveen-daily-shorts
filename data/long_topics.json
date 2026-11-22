@@ -1,0 +1,391 @@
+{
+  "topics": [
+    {
+      "id": "long-ollama-complete",
+      "title": "Ollama Full Beginner Guide: Run AI Locally on Your PC",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "keywords": [
+        "ollama",
+        "local ai",
+        "llm"
+      ],
+      "sources": [
+        "https://docs.ollama.com/quickstart",
+        "https://docs.ollama.com/windows",
+        "https://docs.ollama.com/api",
+        "https://docs.ollama.com/modelfile"
+      ],
+      "hashtags": [
+        "#Ollama",
+        "#LocalAI",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-lm-studio",
+      "title": "LM Studio Complete Tutorial: Offline AI, Local API and CLI",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "LM Studio",
+      "keywords": [
+        "lm studio",
+        "local ai"
+      ],
+      "sources": [
+        "https://lmstudio.ai/docs/app/basics",
+        "https://lmstudio.ai/docs/app/api",
+        "https://lmstudio.ai/docs/cli"
+      ],
+      "hashtags": [
+        "#LMStudio",
+        "#LocalAI"
+      ],
+      "logo_file": "assets/logos/lmstudio-ai.png",
+      "used": false
+    },
+    {
+      "id": "long-git-essentials",
+      "title": "Git Essentials for Beginners: Branch, Stash, Undo and Rebase",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "Git",
+      "keywords": [
+        "git",
+        "branch",
+        "stash",
+        "rebase"
+      ],
+      "sources": [
+        "https://git-scm.com/docs/git-switch",
+        "https://git-scm.com/docs/git-stash",
+        "https://git-scm.com/docs/git-reset",
+        "https://git-scm.com/docs/git-rebase"
+      ],
+      "hashtags": [
+        "#Git",
+        "#Coding",
+        "#Programming"
+      ],
+      "logo_file": "assets/logos/git.png",
+      "used": false
+    },
+    {
+      "id": "long-docker-beginners",
+      "title": "Docker for Beginners: Containers, Dockerfile and Compose",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "Docker",
+      "keywords": [
+        "docker",
+        "container",
+        "compose"
+      ],
+      "sources": [
+        "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/",
+        "https://docs.docker.com/get-started/workshop/02_our_app/",
+        "https://docs.docker.com/compose/gettingstarted/"
+      ],
+      "hashtags": [
+        "#Docker",
+        "#DevOps"
+      ],
+      "logo_file": "assets/logos/docker.png",
+      "used": false
+    },
+    {
+      "id": "long-python-setup",
+      "title": "Python Setup Done Right: venv, uv and Your First API Call",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "Python",
+      "keywords": [
+        "python",
+        "venv",
+        "uv",
+        "requests"
+      ],
+      "sources": [
+        "https://docs.python.org/3/library/venv.html",
+        "https://docs.astral.sh/uv/getting-started/installation/",
+        "https://docs.astral.sh/uv/guides/scripts/",
+        "https://requests.readthedocs.io/en/latest/user/quickstart/"
+      ],
+      "hashtags": [
+        "#Python",
+        "#Coding"
+      ],
+      "logo_file": "assets/logos/python.png",
+      "used": false
+    },
+    {
+      "id": "long-gemini-api",
+      "title": "Gemini for Developers: Python SDK and Gemini CLI Tutorial",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "brand": "Gemini",
+      "keywords": [
+        "gemini api",
+        "gemini cli",
+        "python"
+      ],
+      "sources": [
+        "https://raw.githubusercontent.com/googleapis/python-genai/main/README.md",
+        "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/README.md"
+      ],
+      "hashtags": [
+        "#Gemini",
+        "#GeminiAPI",
+        "#AI"
+      ],
+      "logo_file": "assets/logos/google-gemini.png",
+      "used": false
+    },
+    {
+      "id": "long-vscode-productivity",
+      "title": "VS Code Productivity Guide: Shortcuts, Copilot and Python Debugging",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "VS Code",
+      "keywords": [
+        "vs code",
+        "copilot",
+        "debugging"
+      ],
+      "sources": [
+        "https://code.visualstudio.com/docs/getstarted/tips-and-tricks",
+        "https://code.visualstudio.com/docs/copilot/setup",
+        "https://code.visualstudio.com/docs/python/debugging"
+      ],
+      "hashtags": [
+        "#VSCode",
+        "#Copilot",
+        "#Coding"
+      ],
+      "logo_file": "assets/logos/vscode.png",
+      "used": false
+    },
+    {
+      "id": "long-github-beginners",
+      "title": "GitHub for Beginners: SSH Key, GitHub Pages, Actions and CLI",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "GitHub",
+      "keywords": [
+        "github",
+        "ssh",
+        "pages",
+        "actions"
+      ],
+      "sources": [
+        "https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent",
+        "https://docs.github.com/en/pages/quickstart",
+        "https://docs.github.com/en/actions/writing-workflows/quickstart"
+      ],
+      "hashtags": [
+        "#GitHub",
+        "#Coding"
+      ],
+      "logo_file": "assets/logos/github.png",
+      "used": false
+    },
+    {
+      "id": "long-wsl-dev-setup",
+      "title": "Windows Developer Setup: WSL, Windows Terminal, winget and VS Code",
+      "category": "pc",
+      "playlist": "AI Builds & Tools",
+      "brand": "Windows",
+      "keywords": [
+        "wsl",
+        "windows terminal",
+        "winget"
+      ],
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/wsl/install",
+        "https://learn.microsoft.com/en-us/windows/terminal/install",
+        "https://learn.microsoft.com/en-us/windows/package-manager/winget/",
+        "https://code.visualstudio.com/docs/remote/wsl"
+      ],
+      "hashtags": [
+        "#WSL",
+        "#Windows11",
+        "#Developer"
+      ],
+      "logo_file": "assets/logos/microsoft.png",
+      "used": false
+    },
+    {
+      "id": "long-windows-power-user",
+      "title": "Windows 11 Power User Tips: Clipboard, Snipping Tool, Snap, Storage Sense",
+      "category": "pc",
+      "playlist": "AI Builds & Tools",
+      "brand": "Windows",
+      "keywords": [
+        "windows 11",
+        "clipboard",
+        "snipping tool",
+        "snap"
+      ],
+      "sources": [
+        "https://support.microsoft.com/en-us/windows/clipboard-in-windows-c436501e-985d-1c8d-97ea-fe46ddf338c6",
+        "https://support.microsoft.com/en-us/windows/use-snipping-tool-to-capture-screenshots-00246869-1843-655f-f220-97299b865f6b",
+        "https://support.microsoft.com/en-us/windows/snap-your-windows-885a9b1e-a983-a3b1-16cd-c531795e6241",
+        "https://support.microsoft.com/en-us/windows/manage-drive-space-with-storage-sense-654f6ada-7bfc-45e5-966b-e24aded96ad5"
+      ],
+      "hashtags": [
+        "#Windows11",
+        "#PCTips"
+      ],
+      "logo_file": "assets/logos/microsoft.png",
+      "used": false
+    },
+    {
+      "id": "long-account-security",
+      "title": "Secure Your Accounts: 2-Step Verification, Passkeys and Password Checkup",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "brand": "Google",
+      "keywords": [
+        "2-step verification",
+        "passkeys",
+        "password"
+      ],
+      "sources": [
+        "https://support.google.com/accounts/answer/185839",
+        "https://support.google.com/accounts/answer/13548313",
+        "https://support.google.com/accounts/answer/9457609",
+        "https://docs.github.com/en/authentication/securing-your-account-with-two-factor-authentication-2fa/configuring-two-factor-authentication"
+      ],
+      "hashtags": [
+        "#CyberSecurity",
+        "#Passkeys",
+        "#2FA"
+      ],
+      "logo_file": "assets/logos/google.png",
+      "used": false
+    },
+    {
+      "id": "long-ollama-advanced",
+      "title": "Ollama Advanced: Vision, Embeddings, Tool Calling and Structured Output",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "keywords": [
+        "ollama",
+        "embeddings",
+        "tool calling"
+      ],
+      "sources": [
+        "https://docs.ollama.com/capabilities/vision",
+        "https://docs.ollama.com/capabilities/embeddings",
+        "https://docs.ollama.com/capabilities/tool-calling",
+        "https://docs.ollama.com/capabilities/structured-outputs"
+      ],
+      "hashtags": [
+        "#Ollama",
+        "#LocalAI",
+        "#AIAgents"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-huggingface-beginners",
+      "title": "Hugging Face for Beginners: Transformers, Hub CLI and Spaces",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "brand": "Hugging Face",
+      "keywords": [
+        "hugging face",
+        "transformers",
+        "spaces"
+      ],
+      "sources": [
+        "https://huggingface.co/docs/transformers/quicktour",
+        "https://huggingface.co/docs/huggingface_hub/en/guides/cli",
+        "https://huggingface.co/docs/hub/en/spaces-overview"
+      ],
+      "hashtags": [
+        "#HuggingFace",
+        "#AI",
+        "#MachineLearning"
+      ],
+      "logo_file": "assets/logos/huggingface.png",
+      "used": false
+    },
+    {
+      "id": "long-android-power-tips",
+      "title": "Android Phone Guide: Developer Options, App Permissions and Find Hub",
+      "category": "phone",
+      "playlist": "Mobile & Gadgets",
+      "brand": "Android",
+      "keywords": [
+        "android",
+        "permissions",
+        "developer options"
+      ],
+      "sources": [
+        "https://developer.android.com/studio/debug/dev-options",
+        "https://support.google.com/android/answer/9431959",
+        "https://support.google.com/android/answer/6160491"
+      ],
+      "hashtags": [
+        "#Android",
+        "#PhoneTips"
+      ],
+      "logo_file": "assets/logos/android.png",
+      "used": false
+    },
+    {
+      "id": "long-excel-lookup",
+      "title": "Excel Lookup Masterclass: XLOOKUP, FILTER and Flash Fill",
+      "category": "office",
+      "playlist": "AI Builds & Tools",
+      "brand": "Excel",
+      "keywords": [
+        "excel",
+        "xlookup",
+        "filter",
+        "flash fill"
+      ],
+      "sources": [
+        "https://support.microsoft.com/en-us/office/xlookup-function-b7fd680e-6d10-43e6-84f9-88eae8bf5929",
+        "https://support.microsoft.com/en-us/office/filter-function-f4f7cb66-82eb-4767-8f7c-4877ad80c759",
+        "https://support.microsoft.com/en-us/office/using-flash-fill-in-excel-3f9bcf1e-db93-4890-94a0-1578341f73f7"
+      ],
+      "hashtags": [
+        "#Excel",
+        "#ExcelTips",
+        "#Productivity"
+      ],
+      "logo_file": "assets/logos/microsoft.png",
+      "used": false
+    },
+    {
+      "id": "long-google-sheets-basics",
+      "title": "Google Sheets Tutorial: Functions, Filters and Conditional Formatting",
+      "category": "office",
+      "playlist": "AI Builds & Tools",
+      "brand": "Google Sheets",
+      "keywords": [
+        "google sheets",
+        "functions",
+        "conditional formatting"
+      ],
+      "sources": [
+        "https://support.google.com/docs/answer/46977",
+        "https://support.google.com/docs/answer/3540681",
+        "https://support.google.com/docs/answer/78413"
+      ],
+      "hashtags": [
+        "#GoogleSheets",
+        "#Productivity"
+      ],
+      "logo_file": "assets/logos/google.png",
+      "used": false
+    }
+  ]
+}

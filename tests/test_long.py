@@ -1,0 +1,240 @@
+import json
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from pipeline.common import (
+    IST,
+    KIND_LONG,
+    SHORTS_DAILY_CAP,
+    TOTAL_DAILY_CAP,
+    can_publish,
+    long_due,
+    next_mode,
+    today_ist,
+)
+from pipeline.dedup import find_duplicate, long_conflict, long_teaser_of, short_conflict
+from pipeline.long_video import (
+    build_long_description,
+    chapter_marks,
+    long_candidates,
+    long_hashtags,
+    presentation,
+    validate_long,
+)
+from pipeline.tutorials import link_long_teaser, unused_topics
+
+DOC = "Run git switch -c topic to create a branch. Use git stash list to see stashes. " * 5
+TOPIC = {"id": "long-git", "title": "Git Essentials: Branch and Stash", "brand": "Git",
+         "sources": ["https://git-scm.com/docs/git-switch"], "playlist": "AI Builds & Tools",
+         "hashtags": ["#Git"], "category": "dev"}
+
+
+def _say(n=60):
+    return " ".join(["word"] * n)
+
+
+def _raw(chapters=6, steps=3, cmd="git switch -c"):
+    return {
+        "hook": "Master Git branches and stash in ten minutes.",
+        "thumb_text": "Git Stash",
+        "intro": "Intro text.",
+        "chapters": [{"title": f"Chapter {i}", "steps": [
+            {"label": f"Step {j}", "say": _say(), "command": cmd if j == 0 else ""} for j in range(steps)]}
+            for i in range(chapters)],
+        "mistakes": [{"label": "Oops", "say": _say(30)}],
+        "recap": _say(40),
+        "hashtags": ["#Shorts", "#GitTips"],
+        "tags": ["git"],
+    }
+
+
+def _row(day, headline, url="", kind="", video_url="", minutes_ago=None):
+    row = {"date": day, "headline": headline, "source_url": url, "video_url": video_url, "kind": kind, "topic": "TUTORIAL"}
+    if minutes_ago is not None:
+        row["posted_at"] = (datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)).isoformat()
+    return row
+
+
+class CapsAndScheduleTest(unittest.TestCase):
+    def test_caps_are_5_shorts_plus_1_long(self):
+        self.assertEqual(SHORTS_DAILY_CAP, 5)
+        self.assertEqual(TOTAL_DAILY_CAP, 6)
+        day = today_ist()
+        rows = [_row(day, f"short {i}", f"https://ex/{i}", minutes_ago=300 - i * 30) for i in range(5)]
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "state.json"
+            ok, reason, _ = can_publish(rows=rows, state_path=state)
+            self.assertFalse(ok)
+            self.assertIn("Shorts", reason)
+            ok, _, info = can_publish(rows=rows, state_path=state, kind=KIND_LONG)
+            self.assertTrue(ok, info)
+            rows.append(_row(day, "long one", kind="long", minutes_ago=40))
+            ok, reason, _ = can_publish(rows=rows, state_path=state, kind=KIND_LONG)
+            self.assertFalse(ok)
+            self.assertIn("long", reason)
+
+    def test_gap_and_block_shared_by_both_kinds(self):
+        day = today_ist()
+        rows = [_row(day, "short", minutes_ago=10)]
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "state.json"
+            ok, reason, _ = can_publish(rows=rows, state_path=state, kind=KIND_LONG)
+            self.assertFalse(ok)
+            self.assertIn("25-minute", reason)
+            state.write_text(json.dumps({
+                "upload_blocked_until": (datetime.now(timezone.utc) + timedelta(hours=3)).isoformat(),
+                "upload_block_reason": "uploadLimitExceeded"}))
+            ok, reason, _ = can_publish(rows=[], state_path=state, kind=KIND_LONG)
+            self.assertFalse(ok)
+            self.assertIn("uploadLimitExceeded", reason)
+
+    def test_long_due_after_6pm_ist_once(self):
+        evening = datetime(2026, 11, 23, 18, 10, tzinfo=IST)
+        morning = datetime(2026, 11, 23, 9, 0, tzinfo=IST)
+        self.assertFalse(long_due([], now=morning))
+        self.assertTrue(long_due([], now=evening))
+        self.assertFalse(long_due([_row("2026-11-23", "x", kind="long")], now=evening))
+        self.assertTrue(long_due([_row("2026-11-22", "x", kind="long")], now=evening))
+
+    def test_long_rows_do_not_shift_shorts_mix(self):
+        day = "2026-11-23"
+        rows = [_row(day, "a"), _row(day, "b"), _row(day, "L", kind="long")]
+        self.assertEqual(next_mode(rows, day), "NEWS")
+
+
+class DedupTest(unittest.TestCase):
+    def test_short_blocked_within_60_days_only(self):
+        today = datetime.now(IST).date()
+        recent = [_row((today - timedelta(days=10)).isoformat(), "Install Ollama on Windows in 60s")]
+        old = [_row((today - timedelta(days=90)).isoformat(), "Install Ollama on Windows in 60s")]
+        self.assertIsNotNone(short_conflict("Install Ollama on Windows Fast", [], recent))
+        self.assertIsNone(short_conflict("Install Ollama on Windows Fast", [], old))
+        self.assertIsNone(short_conflict("Free Up Space on Windows (Storage Sense)", [], recent))
+
+    def test_url_match_ignores_tracking(self):
+        rows = [_row(today_ist(), "Something", "https://www.example.com/doc/?utm_source=x")]
+        self.assertIsNotNone(find_duplicate("Other title", ["https://example.com/doc"], rows))
+
+    def test_long_videos_never_repeat(self):
+        rows = [_row("2025-01-01", "Ollama Full Beginner Guide: Run AI Locally", kind="long")]
+        self.assertIsNotNone(long_conflict("Ollama Complete Guide: Run AI Locally on Your PC", [], rows))
+        self.assertIsNone(long_conflict("Docker for Beginners: Containers and Compose", [], rows))
+        # Shorts never block a long video
+        self.assertIsNone(long_conflict("Ollama Guide Run AI Locally", [], [_row(today_ist(), "Run AI Locally with Ollama")]))
+
+    def test_short_teaser_links_long_video(self):
+        rows = [_row(today_ist(), "Git Essentials: Branch, Stash, Undo and Rebase", "https://git-scm.com/docs/git-stash",
+                     kind="long", video_url="https://www.youtube.com/watch?v=abc")]
+        topic = {"id": "git-stash", "title": "Save Work with git stash", "sources": ["https://git-scm.com/docs/git-stash"]}
+        self.assertIsNotNone(long_teaser_of(topic["title"], topic["sources"], rows))
+        # the long video's URL does not hide the tutorial Short from the backlog
+        self.assertEqual(len(unused_topics({"topics": [topic]}, rows)), 1)
+        script = link_long_teaser({"description": "Steps", "comment": "Q?"}, topic, rows)
+        self.assertTrue(script["description"].startswith("Full step-by-step video: https://www.youtube.com/watch?v=abc"))
+        self.assertIn("watch?v=abc", script["comment"])
+
+
+class LongScriptTest(unittest.TestCase):
+    def test_validate_builds_chapters_and_drops_unverified_commands(self):
+        script = validate_long(_raw(), TOPIC, DOC)
+        self.assertEqual(script["kind"], "long")
+        self.assertEqual(len(script["chapters"]), 6)
+        self.assertEqual(script["scenes"][0]["visual"], "title")
+        self.assertEqual(script["scenes"][-1]["visual"], "recap")
+        self.assertIn("git switch -c", script["commands"])
+        self.assertNotIn("#Shorts", script["hashtags"])
+        bad = _raw(cmd="git push --force-everything")
+        with self.assertRaises(ValueError):
+            validate_long(bad, TOPIC, DOC)
+
+    def test_too_short_or_too_few_chapters_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_long(_raw(chapters=3), TOPIC, DOC)
+        raw = _raw()
+        for ch in raw["chapters"]:
+            for st in ch["steps"]:
+                st["say"] = "short"
+        with self.assertRaises(ValueError):
+            validate_long(raw, TOPIC, DOC)
+
+    def test_chapter_timestamps_in_description(self):
+        script = validate_long(_raw(), TOPIC, DOC)
+        t = 0.0
+        for sc in script["scenes"]:
+            sc["start"] = t
+            t += 25.0
+        desc = build_long_description(script, script["scenes"])
+        self.assertIn("\n00:00 Intro", desc)
+        self.assertIn("Chapter 0", desc)
+        self.assertIn("https://git-scm.com/docs/git-switch", desc)
+        self.assertNotIn("#Shorts", desc)
+
+    def test_chapter_marks_merge_short_chapters(self):
+        scenes = [{"chapter": "Intro", "start": 0}, {"chapter": "A", "start": 20}, {"chapter": "B", "start": 25},
+                  {"chapter": "C", "start": 60}]
+        marks = chapter_marks(scenes)
+        self.assertEqual([m[1] for m in marks], ["Intro", "B", "C"])
+
+    def test_presentation_varies_by_topic(self):
+        seen = {(presentation(f"t{i}")["layout"], presentation(f"t{i}")["intro_line"]) for i in range(12)}
+        self.assertGreater(len(seen), 3)
+        self.assertEqual(presentation("x"), presentation("x"))
+
+    def test_long_candidates_skip_used_and_rotate_category(self):
+        data = {"topics": [
+            {"id": "a", "title": "Docker Containers for Beginners", "category": "dev", "used": True, "used_date": "2026-11-20", "sources": ["https://d/1"]},
+            {"id": "b", "title": "Python Setup Done Right", "category": "dev", "sources": ["https://p/1"]},
+            {"id": "c", "title": "Excel Lookup Masterclass", "category": "office", "sources": ["https://e/1"]},
+            {"id": "d", "title": "Docker Containers Beginner Guide", "category": "dev", "sources": ["https://d/2"]},
+        ]}
+        ids = [t["id"] for t in long_candidates(data, [])]
+        self.assertEqual(ids, ["c", "b"])
+
+    def test_long_hashtags(self):
+        tags = long_hashtags(["#Shorts", "#Git"], ["git"])
+        self.assertEqual(tags, ["#Git", "#NaveenDaily"])
+
+    def test_backlog_file_is_valid(self):
+        data = json.loads(Path("data/long_topics.json").read_text())
+        ids = [t["id"] for t in data["topics"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        for t in data["topics"]:
+            self.assertTrue(t["sources"] and all(u.startswith("https://") for u in t["sources"]))
+        titles = [t["title"] for t in data["topics"]]
+        for i, a in enumerate(titles):
+            rows = [{"headline": b, "kind": "long", "date": "2026-01-01"} for b in titles[:i]]
+            self.assertIsNone(long_conflict(a, [], rows), a)
+
+
+class RendererHelpersTest(unittest.TestCase):
+    def test_caption_events_and_ass(self):
+        import make_long
+
+        scenes = [{"start": 10.0, "words": [{"text": f"w{i}", "start": i * 0.3, "end": i * 0.3 + 0.25} for i in range(20)]}]
+        events = make_long.caption_events(scenes)
+        self.assertEqual(len(events), 3)
+        self.assertAlmostEqual(events[0][0], 10.0)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "c.ass"
+            make_long.write_ass(path, events, "#FFB300")
+            text = path.read_text()
+            self.assertIn("PlayResX: 1920", text)
+            self.assertIn("Dialogue: 0,0:00:10.00", text)
+
+    def test_thumbnail_soft_skips_on_error(self):
+        from pipeline.upload import set_custom_thumbnail
+
+        class Boom:
+            def thumbnails(self):
+                raise RuntimeError("403 forbidden")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "t.jpg"
+            p.write_bytes(b"x")
+            self.assertFalse(set_custom_thumbnail(Boom(), "vid", p))
+
+
+if __name__ == "__main__":
+    unittest.main()

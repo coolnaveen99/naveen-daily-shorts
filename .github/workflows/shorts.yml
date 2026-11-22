@@ -12,13 +12,17 @@ on:
         required: false
         type: string
       mode:
-        description: "auto (~70% tutorials / 30% news), tutorial, or news"
+        description: "auto (5 Shorts ~70% tutorials/30% news + 1 long tutorial after 6 PM IST), tutorial, news, or long"
         required: false
         type: choice
-        options: [auto, tutorial, news]
+        options: [auto, tutorial, news, long]
         default: auto
       tutorial:
         description: "Optional tutorial id from data/tutorials.json"
+        required: false
+        type: string
+      long_topic:
+        description: "Optional long-video topic id from data/long_topics.json"
         required: false
         type: string
       skip_upload:
@@ -37,7 +41,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -66,7 +70,7 @@ jobs:
       - name: Install Python packages
         run: pip install -r requirements.txt
 
-      - name: Pick, render and upload one Short
+      - name: Pick, render and upload one video
         id: run
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -82,6 +86,9 @@ jobs:
           if [ -n "${{ inputs.mode }}" ]; then
             ARGS+=(--mode "${{ inputs.mode }}")
           fi
+          if [ -n "${{ inputs.long_topic }}" ]; then
+            ARGS+=(--long-topic "${{ inputs.long_topic }}")
+          fi
           if [ -n "${{ inputs.tutorial }}" ]; then
             ARGS+=(--tutorial "${{ inputs.tutorial }}")
           fi
@@ -90,7 +97,7 @@ jobs:
           fi
           python -m pipeline.run "${ARGS[@]+"${ARGS[@]}"}"
 
-      - name: Commit posted.csv, state.json and tutorials.json if they changed
+      - name: Commit posted.csv, state.json, tutorials.json and long_topics.json if they changed
         if: always()
         run: |
           set -euo pipefail
@@ -103,14 +110,21 @@ jobs:
           if [ -f data/tutorials.json ]; then
             git add data/tutorials.json
           fi
+          if [ -f data/long_topics.json ]; then
+            git add data/long_topics.json
+          fi
           if git diff --cached --quiet; then
-            echo "No posted.csv, state.json or tutorials.json changes"
+            echo "No data changes to commit"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git diff --cached --name-only | grep -qx 'data/posted.csv'; then
-            MSG="Record uploaded Short"
+            if git diff --cached --name-only | grep -qx 'data/long_topics.json'; then
+              MSG="Record uploaded long video"
+            else
+              MSG="Record uploaded Short"
+            fi
           else
             MSG="Record pipeline state"
           fi

@@ -18,6 +18,7 @@ from pathlib import Path
 
 import feedparser
 
+from pipeline.dedup import find_duplicate
 from pipeline.common import (
     CHANNEL_URL,
     ROOT,
@@ -294,6 +295,8 @@ def _theme_candidates(theme_key: str, rows: list[dict]) -> list[dict]:
                 continue
             seen.add(key)
             if already_posted(rows, item["link"], item["title"]):
+                continue
+            if find_duplicate(item["title"], [item["link"]], rows, threshold=0.6, min_shared=3):
                 continue
             if not _passes_theme_filter(theme_key, item):
                 continue
@@ -684,7 +687,7 @@ def _flash_models(client, exclude: set[str]) -> list[str]:
     return ordered
 
 
-def _generate(client, prompt: str, model: str):
+def _generate(client, prompt: str, model: str, timeout_ms: int = GEMINI_TIMEOUT_MS):
     from google.genai import types
 
     return client.models.generate_content(
@@ -692,7 +695,7 @@ def _generate(client, prompt: str, model: str):
         contents=prompt,
         config=types.GenerateContentConfig(
             temperature=0.3,
-            http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS),
+            http_options=types.HttpOptions(timeout=timeout_ms),
         ),
     )
 
@@ -704,13 +707,14 @@ def generate_script(
     tries_per_model: int = TRIES_PER_MODEL,
     generate_fn=None,
     list_fn=None,
+    timeout_ms: int = GEMINI_TIMEOUT_MS,
 ):
     """Write a script, failing over quickly across free-tier flash models.
 
     Tries each configured model up to twice, then the next model, then
     whatever flash models list_models() still returns. No Search grounding.
     """
-    generate_fn = generate_fn or (lambda model: _generate(client, prompt, model))
+    generate_fn = generate_fn or (lambda model: _generate(client, prompt, model, timeout_ms))
     models = list(models or configured_models())
     if not models:
         models = list(DEFAULT_MODELS)

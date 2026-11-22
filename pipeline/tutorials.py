@@ -27,14 +27,17 @@ from pipeline.common import (
     clamp_description,
     fit_tags,
     how_to_playlist,
+    KIND_SHORT,
     normalize_url,
     read_posted,
+    rows_of_kind,
     slugify,
     today_ist,
 )
 from pipeline.growth import finalize_script, normalize_hook, series_line
 from pipeline.images import attach_backgrounds
 from pipeline.docfetch import DocFetchError, fetch_doc_text
+from pipeline.dedup import long_teaser_of, short_conflict
 
 LOW_BACKLOG = 5
 MAX_TOPIC_TRIES = 3
@@ -62,12 +65,20 @@ def save_backlog(data: dict, path: Path = TUTORIALS_PATH) -> None:
 
 
 def unused_topics(data: dict, rows: list[dict] | None = None) -> list[dict]:
-    posted = {normalize_url(r.get("source_url") or "") for r in (rows or [])}
+    """Unused backlog topics that no earlier Short covered (same URL forever,
+    or a near-duplicate title/keywords within DEDUP_DAYS). Long videos do not
+    block a Short: it becomes a linked teaser instead (see pick_tutorial)."""
+    shorts = rows_of_kind(rows or [], KIND_SHORT)
+    posted = {normalize_url(r.get("source_url") or "") for r in shorts}
     out = []
     for topic in data.get("topics") or []:
         if topic.get("used"):
             continue
         if any(normalize_url(u) in posted for u in topic.get("sources") or []):
+            continue
+        dup = short_conflict(topic.get("title") or "", topic.get("sources") or [], shorts)
+        if dup:
+            print(f"Dedup: skipping tutorial {topic.get('id')} (too close to '{dup.get('headline')}')", flush=True)
             continue
         out.append(topic)
     return out
@@ -403,6 +414,21 @@ def validate_tutorial(raw: dict, topic: dict, doc_text: str, backlog: dict) -> d
     return result
 
 
+def link_long_teaser(script: dict, topic: dict, rows: list[dict]) -> dict:
+    """If a long video already covers this topic, the Short becomes its teaser
+    and must link to it (first description line + pinned-comment draft)."""
+    long_row = long_teaser_of(topic.get("title") or "", topic.get("sources") or [], rows)
+    url = (long_row or {}).get("video_url") or ""
+    if not url:
+        return script
+    script["linked_long_url"] = url
+    script["description"] = clamp_description(f"Full step-by-step video: {url}\n\n" + (script.get("description") or ""))
+    if script.get("comment"):
+        script["comment"] = f"{script['comment']}\nFull tutorial: {url}"
+    print(f"Short is a teaser of long video {url}; link added", flush=True)
+    return script
+
+
 def pick_tutorial(api_key: str | None = None, topic_id: str | None = None,
                   path: Path = TUTORIALS_PATH, fetch=fetch_doc_text, write_fn=None) -> dict:
     """Pick the next topic whose official source fetches, and write its script."""
@@ -449,6 +475,7 @@ def pick_tutorial(api_key: str | None = None, topic_id: str | None = None,
         # Official screenshots listed on the topic, then og:image / in-page
         # photos from the doc, then CC-licensed fallbacks. Logo stays a badge.
         script["image_urls"] = list(topic.get("image_urls") or [])
+        link_long_teaser(script, topic, rows)
         script = attach_backgrounds(script)
         return script
     raise SkipTutorial("No tutorial topic had a reachable official source this run")

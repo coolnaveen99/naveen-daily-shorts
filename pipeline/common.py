@@ -13,7 +13,15 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 IST = ZoneInfo("Asia/Kolkata")
-DAILY_CAP = 10
+# New-channel rolling 24h upload limit was hit at 9-10/day, so stay at ~6/day:
+# 5 Shorts + 1 long tutorial. Both kinds share the 25-minute gap and the
+# uploadLimitExceeded/quotaExceeded block in data/state.json.
+SHORTS_DAILY_CAP = 5
+LONG_DAILY_CAP = 1
+DAILY_CAP = SHORTS_DAILY_CAP  # Shorts cap (kept for older callers/tests)
+TOTAL_DAILY_CAP = SHORTS_DAILY_CAP + LONG_DAILY_CAP
+LONG_SLOT_HOUR_IST = 18  # the long video goes out on the first eligible run after 6 PM IST
+DEDUP_DAYS = 60
 MIN_GAP_MINUTES = 25
 UPLOAD_BLOCK_HOURS = 12
 CHANNEL_ID = "UCi6N4zCZHPny7yLd3TnGTag"
@@ -34,7 +42,10 @@ POSTED_FIELDS = [
     "music_track",
     "topic",
     "posted_at",
+    "kind",
 ]
+KIND_SHORT = "short"
+KIND_LONG = "long"
 
 THEME_ORDER = [
     "TECH",
@@ -221,18 +232,22 @@ def can_publish(
     skip_upload: bool = False,
     now: datetime | None = None,
     state_path: Path = STATE_PATH,
+    kind: str = KIND_SHORT,
 ) -> tuple[bool, str, dict]:
-    """Return whether expensive work should run.
+    """Return whether expensive work should run for a Short or a long video.
 
-    Daily cap always applies. The YouTube block marker and the 25-minute
-    gap are skipped when --skip-upload is set, so dry runs can still render.
+    The per-kind daily cap always applies. The YouTube block marker and the
+    25-minute gap (shared by both kinds) are skipped with --skip-upload.
     """
     rows = rows if rows is not None else read_posted()
     now = now or now_utc()
-    ok_cap, count, day = under_daily_cap(rows)
-    info = {"count": count, "day": day, "cap": DAILY_CAP}
+    cap = LONG_DAILY_CAP if kind == KIND_LONG else SHORTS_DAILY_CAP
+    ok_cap, count, day = under_daily_cap(rows, kind=kind)
+    info = {"count": count, "day": day, "cap": cap, "kind": kind,
+            "total": len(posted_today(rows, day))}
     if not ok_cap:
-        return False, f"daily cap of {DAILY_CAP} already reached", info
+        label = "long video" if kind == KIND_LONG else "Shorts"
+        return False, f"daily cap of {cap} {label} already reached", info
     if skip_upload:
         return True, "skip_upload", info
     blocked = upload_blocked_until(path=state_path, now=now)
@@ -252,10 +267,28 @@ def can_publish(
             waited = max(0, int(elapsed // 60))
             return (
                 False,
-                f"only {waited} min since last Short; need a {MIN_GAP_MINUTES}-minute gap",
+                f"only {waited} min since last upload; need a {MIN_GAP_MINUTES}-minute gap",
                 info,
             )
     return True, "ok", info
+
+
+def row_kind(row: dict) -> str:
+    return KIND_LONG if (row.get("kind") or "").strip().lower() == KIND_LONG else KIND_SHORT
+
+
+def rows_of_kind(rows: list[dict], kind: str) -> list[dict]:
+    return [r for r in rows if row_kind(r) == kind]
+
+
+def long_due(rows: list[dict], now: datetime | None = None) -> bool:
+    """True once it is past the 6 PM IST slot and today's long video is not up yet."""
+    now = now or now_utc()
+    ist = now.astimezone(IST)
+    if ist.hour < LONG_SLOT_HOUR_IST:
+        return False
+    day = ist.date().isoformat()
+    return not rows_of_kind(posted_today(rows, day), KIND_LONG)
 
 
 def _migrate_posted_rows(path: Path) -> None:
@@ -286,11 +319,12 @@ def posted_today(rows: list[dict], day: str | None = None) -> list[dict]:
     return [r for r in rows if (r.get("date") or "").strip() == day]
 
 
-def under_daily_cap(rows: list[dict] | None = None) -> tuple[bool, int, str]:
+def under_daily_cap(rows: list[dict] | None = None, kind: str = KIND_SHORT) -> tuple[bool, int, str]:
     rows = rows if rows is not None else read_posted()
     day = today_ist()
-    count = len(posted_today(rows, day))
-    return count < DAILY_CAP, count, day
+    count = len(rows_of_kind(posted_today(rows, day), kind))
+    cap = LONG_DAILY_CAP if kind == KIND_LONG else SHORTS_DAILY_CAP
+    return count < cap, count, day
 
 
 def append_posted(row: dict, path: Path = POSTED_CSV) -> None:
@@ -423,7 +457,7 @@ def next_mode(rows: list[dict], day: str | None = None, tutorials_left: int = 1)
     """
     if tutorials_left <= 0:
         return "NEWS"
-    today = posted_today(rows, day or today_ist())
+    today = rows_of_kind(posted_today(rows, day or today_ist()), KIND_SHORT)
     tut = sum(1 for r in today if (r.get("topic") or "").strip().upper() == TUTORIAL_TOPIC)
     news = len(today) - tut
     return "NEWS" if tut >= 2 * (news + 1) else "TUTORIAL"

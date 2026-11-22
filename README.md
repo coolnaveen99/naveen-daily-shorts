@@ -6,7 +6,7 @@ A free, scheduled pipeline that posts one YouTube Short at a time to
 
 It runs on GitHub Actions, not on a bot. Twice an hour between
 **7:17 AM and 10:47 PM IST** (at :17 and :47, so GitHub is less likely to
-drop the schedule) it tries to publish one Short, up to **10 per IST day**,
+drop the schedule) it tries to publish one Short, up to **5 per IST day** plus **1 long 16:9 tutorial** (first eligible run after 6 PM IST),
 with at least **25 minutes** between uploads. Each run picks a fresh official-source story, writes a script,
 speaks it with an Indian English voice, renders the branded video, uploads
 it, and adds it to the matching playlist.
@@ -171,7 +171,7 @@ python -m pipeline.run --script tests/sample_short.json --skip-upload
 
 ## If something breaks
 
-- A run is skipped (exit 0) when the day's cap of 10 is already in
+- A run is skipped (exit 0) when the day's cap (5 Shorts / 1 long video) is already in
   `posted.csv`, when a Short was posted in the last 25 minutes, when
   `data/state.json` still has an active YouTube upload/quota block, or when
   no fresh official story is left.
@@ -220,3 +220,36 @@ News still rotates themes and never repeats the last news theme.
 
 Manual runs: `python -m pipeline.run --skip-upload --mode tutorial` or
 `--tutorial ollama-quickstart`; the workflow has `mode` and `tutorial` inputs.
+
+## Long videos (added 2026-11-22)
+
+One long-form tutorial (16:9, 1920x1080, ~8-12 min so mid-roll ads are possible
+once monetized) goes out per IST day, on the first eligible run after 6 PM IST.
+Shorts are capped at 5 a day, so the channel posts about 6 videos a day (it hit
+YouTube's new-channel rolling 24h upload limit at 9-10). Both kinds share the
+25-minute gap and the `uploadLimitExceeded`/`quotaExceeded` block in `data/state.json`.
+
+- Backlog: `data/long_topics.json` (title, category, 2-4 official doc URLs,
+  brand, logo, hashtags). Topics are never reused; a warning is logged when
+  fewer than 4 remain. Add new topics at the end.
+- Script: `pipeline/long_video.py` fetches all official docs and asks Gemini
+  (free flash models, same failover as Shorts) for 5-9 chapters of 2-4 steps,
+  common mistakes and a recap (900-1900 spoken words). Commands not found
+  verbatim in the docs are dropped; too many drops reject the script.
+- Render: `make_long.py` speaks each slide with edge-tts (voice, layout,
+  palette, intro and outro lines vary per topic), draws a chapter rail, step
+  text and the verified command on a real photo background, burns in
+  word-timed captions and a progress bar, and writes a 1280x720 thumbnail.
+  An 11-minute video renders in about 2-3 minutes and is ~30 MB.
+- Upload: the description gets chapter timestamps (00:00 first, >=10 s each),
+  commands, official sources, image credits and hashtags (no #Shorts). The
+  custom thumbnail is set with `thumbnails.set`; if YouTube refuses it (channel
+  not eligible, rate limit) the run carries on without it.
+- Dedup (`pipeline/dedup.py`): same source URL, near-identical title, or high
+  keyword overlap blocks a Short for 60 days and a long video forever. A
+  tutorial Short on a topic a long video already covered is allowed only as a
+  teaser: its description starts with "Full step-by-step video: <link>".
+
+Manual run: **Actions -> Naveen Daily Shorts -> Run workflow**, mode `long`
+(optionally `long_topic`), or locally
+`python -m pipeline.run --mode long --skip-upload`.

@@ -21,6 +21,8 @@ from googleapiclient.http import MediaFileUpload
 
 from pipeline.common import (
     CHANNEL_ID,
+    KIND_LONG,
+    KIND_SHORT,
     STATE_PATH,
     append_posted,
     clamp_description,
@@ -294,6 +296,21 @@ def post_engagement_comment(youtube, video_id: str, script: dict) -> str | None:
         return None
 
 
+def set_custom_thumbnail(youtube, video_id: str, path: Path) -> bool:
+    """thumbnails.set works with the youtube/youtube.upload scopes on a phone-verified
+    channel. Any failure (403 not eligible, 429 rate limit, ...) is a soft skip."""
+    if not path or not path.exists():
+        return False
+    try:
+        mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+        youtube.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(path), mimetype=mime)).execute()
+        print(f"Custom thumbnail set ({path.name})", flush=True)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"SKIP thumbnail: {exc}", flush=True)
+        return False
+
+
 def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH) -> dict:
     title = (script.get("title") or "").replace("<", "").replace(">", "")[:100]
     description = clamp_description(script.get("description") or "")
@@ -321,7 +338,11 @@ def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH
         raise  # pragma: no cover
     video_id = response["id"]
     privacy = ((response.get("status") or {}).get("privacyStatus")) or PRIVACY_STATUS
-    url = f"https://youtube.com/shorts/{video_id}"
+    kind = KIND_LONG if script.get("kind") == KIND_LONG else KIND_SHORT
+    if kind == KIND_LONG:
+        url = f"https://www.youtube.com/watch?v={video_id}"
+    else:
+        url = f"https://youtube.com/shorts/{video_id}"
     print(f"Uploaded {video_id} ({privacy}): {url}", flush=True)
 
     playlist = script.get("playlist") or ""
@@ -338,6 +359,9 @@ def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH
         else:
             print(f"WARNING: playlist not found on the channel: {name}", file=sys.stderr)
 
+    if script.get("thumbnail_path"):
+        set_custom_thumbnail(youtube, video_id, Path(script["thumbnail_path"]))
+
     post_engagement_comment(youtube, video_id, script)
 
     posted_at = datetime.now(timezone.utc)
@@ -349,6 +373,7 @@ def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH
         "music_track": "none",
         "topic": script.get("topic") or "",
         "posted_at": posted_at.isoformat(),
+        "kind": kind,
         "video_id": video_id,
         "privacy": privacy,
         "playlist": playlist,
