@@ -375,9 +375,9 @@
         "#Transformers",
         "#Python"
       ],
-      "used": false,
-      "used_date": null,
-      "video_url": null
+      "used": true,
+      "used_date": "2026-11-22",
+      "video_url": "https://youtube.com/shorts/7jMedNuJxWk"
     },
     {
       "id": "gemini-notebook",
