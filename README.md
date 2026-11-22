@@ -43,6 +43,18 @@ right 15%, bottom 25%).
 
 This repository is private. Do not put API keys or tokens in the code.
 
+## Documentation
+
+Granular, code-backed docs live in [`docs/`](docs/README.md):
+
+- [Architecture](docs/architecture.md) — end-to-end flow (timer → script → render → upload)
+- [Modules](docs/modules.md) — every file, with functions and inputs/outputs
+- [Configuration](docs/configuration.md) — caps, schedule, secret names, workflow inputs
+- [Usage](docs/usage.md) — local setup, tests, manual runs, adding topics, token refresh
+- [Data files](docs/data-files.md) — `posted.csv`, `state.json`, topic backlogs
+- [Troubleshooting](docs/troubleshooting.md) — skips, private uploads, how to read logs
+- [Changelog](docs/changelog.md) — dated history from git
+
 ## One-time setup (about 20 minutes)
 
 Do these steps on your computer. You only need to do them once.

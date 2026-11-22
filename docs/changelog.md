@@ -1,0 +1,42 @@
+# Changelog
+
+Dated history taken from `git log` on `main` (author dates in Asia/Kolkata, UTC+5:30). Routine commits titled “Record uploaded Short” or “Record pipeline state” are the Actions bot writing `data/posted.csv` / `data/state.json` after a run; they are summarised, not listed one by one.
+
+## 2026-11-22
+
+- **Move daily long video slot to first run after 7 AM IST** (`a31ef87`). `LONG_SLOT_HOUR_IST` is 7. Auto mode can publish the day's long tutorial on the first eligible morning run instead of waiting until evening.
+- **Cap total uploads at 6/day so no long video goes out after a 10-Short day** (`a1194d8`). `TOTAL_DAILY_CAP` is `SHORTS_DAILY_CAP + LONG_DAILY_CAP` (5 + 1).
+- **Add daily long-form 16:9 tutorial mode, shared upload caps (5 Shorts + 1 long) and topic dedup** (`065fbb5`). New modules: `pipeline/long_video.py`, `pipeline/dedup.py`, `make_long.py`, `data/long_topics.json`, `tests/test_long.py`. Shorts stay at 5 a day; both kinds share the 25-minute gap and the 12-hour `uploadLimitExceeded` / `quotaExceeded` block. A Short on a topic already covered by a long video is allowed only as a teaser that links to the long video.
+- The pipeline recorded ten Shorts this IST day (bot commits on `main`).
+
+## 2026-11-21
+
+- Pipeline state and one Short were recorded. An `uploadLimitExceeded` block was written to `data/state.json` during the day (see the state file's `upload_blocked_at`).
+
+## 2026-11-20
+
+- Two Shorts and a pipeline-state commit were recorded.
+
+## 2026-11-19
+
+- **Improve Shorts growth: photo backgrounds, hooks, comments** (`8176963`). Official or CC-licensed photos, punchy hooks, looping CTAs, rotating edge-tts voices, and a top-level engagement comment. New files: `pipeline/images.py`, `pipeline/growth.py`, `tests/test_growth.py`.
+- **Add 30 more tutorial topics** (`b6c04c2`) and **Fix Docker tutorial source** (`36f3f42`).
+- **Install static ffmpeg instead of apt to avoid mirror failures** (`e439d1e`).
+- **Add tutorial mode: ~70% grounded how-to Shorts, official logos, richer descriptions** (`c62e8d3`). New backlog `data/tutorials.json`, `pipeline/tutorials.py`, `pipeline/docfetch.py`, official logos under `assets/logos/`, T / T / N mix in `next_mode()`, `tests/test_tutorials.py`. Commands must appear in the fetched official docs.
+- **Raise job timeout to 40 min (slow apt runners)** (`f4ec323`). The timeout is now 50 minutes in the workflow file (raised again with long-video support).
+- **Make the Shorts pipeline skip YouTube caps and fail over Gemini faster** (`4b8d1c0`). Soft-skip on `uploadLimitExceeded` / `quotaExceeded` with a 12-hour marker in `data/state.json`. Gemini tries each flash model twice, then other free flash models.
+- **Move schedule to off-peak minutes so GitHub runs it reliably** (`b007c2e`). Cron became `17,47 1-16 * * *`.
+- Several tutorial and news Shorts were recorded through the afternoon and evening.
+
+## 2026-11-18
+
+- **Add news playlists, themes, feeds and fair Shorts rotation** (`d688fcd`). Eleven news playlists, `themes.json` colours, `data/playlists.json`, and `next_theme()` so the same playlist is not used twice in a row.
+- **Use RSS feeds instead of Google Search grounding** (`e8cf0d2`). `pipeline/pick_story.py` reads official RSS, then asks Gemini to write a script from the item's title, summary and link only.
+- **Use gemini-3.8-flash** (`f56d29f`).
+- **Ignore secrets** (`4e3403e`). `.gitignore` covers `.venv/`, `out/`, `work/`, `.env`, client secrets, and `.secrets/`.
+- **Add Naveen Daily Shorts pipeline for GitHub Actions** (`df4c3db`). First tracked version: scheduled workflow, `pipeline/run.py`, `make_short.py`, `pipeline/upload.py`, `tools/get_refresh_token.py`.
+- The first Shorts were recorded the same afternoon.
+
+## Documentation (this change)
+
+- Added the `docs/` folder: index, architecture, modules, configuration, usage, data files, troubleshooting, and this changelog. Linked from the root README.
