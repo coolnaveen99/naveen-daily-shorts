@@ -47,7 +47,9 @@
         "#LocalAI"
       ],
       "logo_file": "assets/logos/lmstudio-ai.png",
-      "used": false
+      "used": true,
+      "used_date": "2026-11-24",
+      "video_url": "https://www.youtube.com/watch?v=0qZOVLYa9Fg"
     },
     {
       "id": "long-git-essentials",
