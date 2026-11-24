@@ -47,42 +47,55 @@ FPS = 30
 #   right 15%  (x > 918)   like, comment, share, remix
 #   bottom 25% (y > 1440)  title, channel, share bar, nav
 #
-# Template (no full-bleed photo under text):
-#   navy gradient canvas
-#   one badge row     y 296–392   logo + optional name, HOW-TO tag
-#   title plate       y 408–656   max 2 lines, solid dark plate
-#   image card        y 680–1160  framed rounded photo / terminal, no text over it
-#   credit            y 1172      one grey line under the card, or omitted
-#   captions          y 1230–1420 fixed slot, 3–4 words, solid plate
-SAFE_X0 = 108
+# Layout A — split-stage command deck (Shorts only):
+#   navy canvas        #0A1128
+#   progress bar       y 298–308
+#   header             y 326–460  64px ND logo + 2-line title + step pill N/M
+#   upper photo card   y 480–902  radius 24, no text on the photo
+#   lower stage card   y 940–1228 terminal (CLI) or numbered step + 1-line action
+#   captions           y 1288–1400  2–3 word ALL CAPS, active word green
+#   credit             y 1412      one tiny grey line, or omitted
+SAFE_X0 = 54
 SAFE_X1 = 918
 SAFE_Y0 = 288
 SAFE_Y1 = 1440
-SAFE_W = SAFE_X1 - SAFE_X0  # 810
-BADGE_Y = 296
-BADGE_SIZE = 96
-TITLE_Y0 = 408
-TITLE_Y1 = 656
-CARD_Y0 = 680
-CARD_Y1 = 1160
-CREDIT_Y = 1172
-CAPTION_TOP = 1230
-CAPTION_BOTTOM = 1420
+SAFE_W = SAFE_X1 - SAFE_X0  # 864
+PROGRESS_Y0, PROGRESS_Y1 = 298, 308
+HEADER_Y0, HEADER_Y1 = 326, 460
+LOGO_SIZE = 64
+END_LOGO_SIZE = 140
+PHOTO_Y0, PHOTO_Y1 = 480, 902
+STAGE_Y0, STAGE_Y1 = 940, 1228
+CARD_RADIUS = 24
+CAPTION_TOP = 1288
+CAPTION_BOTTOM = 1400
+CREDIT_Y = 1412
 TITLE_MAX_LINES = 2
-CAPTION_MAX_WORDS = 4
+CAPTION_MAX_WORDS = 3
 MIN_TEXT_CONTRAST = 7.0
 FULLBLEED_BLUR = 40
 FULLBLEED_MAX_BRIGHTNESS = 0.25
-# Near-solid brand navy. Theme accents colour the tag, keyword and frame only.
-BRAND_NAVY = (10, 22, 48)
-BRAND_NAVY_DEEP = (5, 10, 24)
-PLATE_RGB = (8, 12, 22)
-CREDIT_RGB = (168, 176, 188)
-SAFE_ACCENT = (57, 255, 136)  # #39FF88, 7:1 on PLATE_RGB
-# Back-compat aliases used by older helpers / debug guides.
-CONTENT_Y0 = TITLE_Y0
-CONTENT_Y1 = CARD_Y1
+RESULT_FIRST_SECONDS = 2.0
+# Layout A brand colours.
+BRAND_NAVY = (10, 17, 40)       # #0A1128
+BRAND_NAVY_DEEP = (7, 12, 30)
+CARD_RGB = (19, 28, 49)         # #131C31
+BORDER_RGB = (30, 58, 138)      # #1E3A8A
+TERMINAL_RGB = (11, 17, 32)     # #0B1120
+GREEN_RGB = (34, 197, 94)       # #22C55E
+BLUE_RGB = (56, 189, 248)       # #38BDF8
+WHITE_RGB = (255, 255, 255)
+CREDIT_RGB = (148, 163, 184)    # #94A3B8
+TRACK_RGB = (30, 41, 62)
+PLATE_RGB = CARD_RGB            # caption plate; titles sit on navy
+SAFE_ACCENT = GREEN_RGB         # 7.4:1 on the caption plate, 8.2:1 on navy
+# Back-compat aliases (header = title band, photo card = CARD_*).
+TITLE_Y0, TITLE_Y1 = HEADER_Y0, HEADER_Y1
+CARD_Y0, CARD_Y1 = PHOTO_Y0, PHOTO_Y1
+CONTENT_Y0, CONTENT_Y1 = HEADER_Y0, STAGE_Y1
 LOWER_THIRD_Y = CREDIT_Y
+BADGE_Y = 361
+BADGE_SIZE = LOGO_SIZE
 
 def _first_existing(*paths: Path) -> Path | None:
     for path in paths:
@@ -116,8 +129,23 @@ FALLBACK_FONT = _first_existing(
 ) or Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
 
 MONO_FONT = _first_existing(
+    ROOT / "fonts" / "JetBrainsMono" / "JetBrainsMono-VariableFont_wght.ttf",
+    Path("/usr/share/fonts/truetype/sand-box/google/JetBrains Mono/JetBrainsMono-VariableFont_wght.ttf"),
     Path("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"),
     Path("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"),
+)
+
+MONT_PATH = _first_existing(
+    ROOT / "fonts" / "Montserrat" / "Montserrat-VariableFont_wght.ttf",
+    Path("/usr/share/fonts/truetype/sand-box/google/Montserrat/Montserrat-VariableFont_wght.ttf"),
+)
+INTER_PATH = _first_existing(
+    ROOT / "fonts" / "Inter" / "Inter-VariableFont_opsz,wght.ttf",
+    Path("/usr/share/fonts/truetype/sand-box/google/Inter/Inter-VariableFont_opsz,wght.ttf"),
+)
+JB_PATH = _first_existing(
+    ROOT / "fonts" / "JetBrainsMono" / "JetBrainsMono-VariableFont_wght.ttf",
+    Path("/usr/share/fonts/truetype/sand-box/google/JetBrains Mono/JetBrainsMono-VariableFont_wght.ttf"),
 )
 
 TRANSITION = 0.35  # seconds of cross-fade between scenes
@@ -230,7 +258,52 @@ def font(weight: str, size: int) -> ImageFont.FreeTypeFont:
 def mono_font(size: int) -> ImageFont.FreeTypeFont:
     if MONO_FONT is None:
         return font("semibold", size)
-    return ImageFont.truetype(str(MONO_FONT), size=size)
+    fnt = ImageFont.truetype(str(MONO_FONT), size=size)
+    try:
+        if JB_PATH and Path(MONO_FONT) == Path(JB_PATH):
+            fnt.set_variation_by_axes([500])
+    except Exception:
+        pass
+    return fnt
+
+
+def _var_font(path: Path | None, size: int, weight: int, fallback_weight: str = "extrabold",
+              opsz: float | None = None) -> ImageFont.FreeTypeFont:
+    if path is None or not Path(path).exists():
+        return font(fallback_weight, size)
+    fnt = ImageFont.truetype(str(path), size=size)
+    try:
+        values = []
+        for axis in fnt.get_variation_axes():
+            name = axis.get("name") or b""
+            if isinstance(name, bytes):
+                name = name.decode("utf-8", "replace")
+            name = str(name).lower()
+            if "optical" in name:
+                lo, hi = axis["minimum"], axis["maximum"]
+                val = opsz if opsz is not None else min(hi, max(lo, size * 0.4))
+                values.append(val)
+            elif "weight" in name:
+                values.append(float(weight))
+            else:
+                values.append(axis["default"])
+        if values:
+            fnt.set_variation_by_axes(values)
+    except Exception:
+        pass
+    return fnt
+
+
+def font_montserrat(size: int, weight: int = 800) -> ImageFont.FreeTypeFont:
+    return _var_font(MONT_PATH, size, weight, fallback_weight="extrabold")
+
+
+def font_inter(size: int, weight: int = 600) -> ImageFont.FreeTypeFont:
+    return _var_font(INTER_PATH, size, weight, fallback_weight="semibold")
+
+
+def font_mono(size: int, weight: int = 500) -> ImageFont.FreeTypeFont:
+    return _var_font(JB_PATH, size, weight, fallback_weight="semibold")
 
 
 def text_size(draw: ImageDraw.ImageDraw, text: str, fnt: ImageFont.FreeTypeFont) -> tuple[int, int]:
@@ -799,6 +872,8 @@ class Chrome:
     shot: Image.Image | None = None           # optional official product screenshot (template fallback only)
     shot_credit: str = ""
     backgrounds: dict = field(default_factory=dict)  # path -> oversized cover photo
+    episode_title: str = ""
+    result_line: str = ""
 
 
 def load_brand_logo(path: Path, box: int) -> Image.Image | None:
@@ -947,12 +1022,12 @@ def prepare_chrome(theme: dict, logo_path: Path | None, logo_missing_note: list[
     # Canvas is brand navy; photos are never used as the full-bleed background.
     gradient = brand_navy_canvas(WIDTH, HEIGHT)
     if logo_path and logo_path.exists():
-        logo = load_logo(logo_path, BADGE_SIZE)
-        logo_small = load_logo(logo_path, 200)
+        logo = load_logo(logo_path, LOGO_SIZE)
+        logo_small = load_logo(logo_path, END_LOGO_SIZE)
     else:
         logo_missing_note.append("ND logo file was missing; used a generated ND badge instead.")
-        logo = make_nd_badge(BADGE_SIZE, theme)
-        logo_small = make_nd_badge(200, theme)
+        logo = make_nd_badge(LOGO_SIZE, theme)
+        logo_small = make_nd_badge(END_LOGO_SIZE, theme)
     return Chrome(logo=logo, logo_small=logo_small, gradient_large=gradient)
 
 
@@ -1340,11 +1415,15 @@ def draw_endcard(im: Image.Image, scene: dict, theme: dict, chrome: Chrome, t_lo
 
 
 def paste_logo(im: Image.Image, logo: Image.Image, x: int, y: int, alpha_k: float = 1.0) -> None:
-    """Paste a logo on a soft shadow; the logo pixels themselves are not changed."""
-    overlay = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(overlay)
+    """Paste a circular ND logo with a soft elliptical shadow (never a boxed square)."""
     w, h = logo.size
-    d.rounded_rectangle((x - 6, y - 6, x + w + 6, y + h + 6), radius=18, fill=(0, 0, 0, int(70 * alpha_k)))
+    overlay = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).ellipse(
+        (x - 2, y + 4, x + w + 2, y + h + 8),
+        fill=(0, 0, 0, int(90 * alpha_k)),
+    )
+    overlay = Image.alpha_composite(overlay, sh.filter(ImageFilter.GaussianBlur(8)))
     lg = logo
     if alpha_k < 1.0:
         lg = logo.copy()
@@ -1408,14 +1487,14 @@ def draw_terminal(im: Image.Image, command: str, theme: dict, y: int, t_local: f
 
 
 def draw_small_credit(im: Image.Image, text: str, y: int = CREDIT_Y) -> None:
-    """One small grey credit line under the image card. Never overlaps; drop if too long."""
+    """One tiny grey credit line under the caption slot. Never overlaps; drop if too long."""
     label = re.sub(r"\s+", " ", (text or "").strip())
     if not label:
         return
     # Long credits belong in the description, not on screen.
     if len(label) > 70:
         return
-    fnt = font("regular", 18)
+    fnt = font_inter(18, 500)
     dummy = ImageDraw.Draw(Image.new("RGB", (4, 4)))
     max_w = SAFE_W
     original = label
@@ -1427,15 +1506,18 @@ def draw_small_credit(im: Image.Image, text: str, y: int = CREDIT_Y) -> None:
         label = label.rstrip(" ,;:./") + "…"
         if text_size(dummy, label, fnt)[0] > max_w or len(label) < 10:
             return
-    # Keep the line entirely under the card and above the caption slot.
-    th = text_size(dummy, label, fnt)[1]
-    if y < CARD_Y1 or y + th > CAPTION_TOP - 4:
-        y = CARD_Y1 + 10
-    if y + th > CAPTION_TOP - 4:
+    bbox = dummy.textbbox((0, 0), label, font=fnt)
+    th = bbox[3] - bbox[1]
+    # Sit under the caption slot and above the YouTube bottom overlay.
+    if y < CAPTION_BOTTOM:
+        y = CAPTION_BOTTOM + 8
+    if y + th > SAFE_Y1 - 4:
+        y = SAFE_Y1 - 4 - th
+    if y < CAPTION_BOTTOM or y + th > SAFE_Y1:
         return
     overlay = Image.new("RGBA", im.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(overlay)
-    d.text((SAFE_X0, y), label, font=fnt, fill=(*CREDIT_RGB, 255))
+    d.text((SAFE_X0 - bbox[0], y - bbox[1]), label, font=fnt, fill=(*CREDIT_RGB, 255))
     im.paste(Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB"))
 
 
@@ -1450,61 +1532,502 @@ def _scene_photo(scene: dict, chrome: Chrome) -> Image.Image | None:
     return None
 
 
+def _wrap_words(text: str, fnt: ImageFont.FreeTypeFont, max_w: int,
+                draw: ImageDraw.ImageDraw | None = None) -> list[str]:
+    dummy = draw or ImageDraw.Draw(Image.new("RGB", (4, 4)))
+    words = (text or "").split()
+    if not words:
+        return []
+    lines, cur = [], words[0]
+    for word in words[1:]:
+        trial = f"{cur} {word}"
+        if text_size(dummy, trial, fnt)[0] <= max_w:
+            cur = trial
+        else:
+            lines.append(cur)
+            cur = word
+    lines.append(cur)
+    return lines
+
+
+def fit_title_mont(text: str, max_width: int, max_size: int = 58, min_size: int = 36,
+                   max_lines: int = TITLE_MAX_LINES) -> tuple[ImageFont.FreeTypeFont, list[str], int]:
+    dummy = ImageDraw.Draw(Image.new("RGB", (4, 4)))
+    for size in range(max_size, min_size - 1, -1):
+        fnt = font_montserrat(size, 800)
+        lines = _wrap_words(text, fnt, max_width, dummy)
+        if len(lines) <= max_lines and all(text_size(dummy, ln, fnt)[0] <= max_width for ln in lines):
+            return fnt, lines, size
+    fnt = font_montserrat(min_size, 800)
+    lines = _wrap_words(text, fnt, max_width, dummy)[:max_lines]
+    if lines:
+        last = lines[-1]
+        while last and text_size(dummy, last + "…", fnt)[0] > max_width:
+            last = last.rsplit(" ", 1)[0] if " " in last else last[:-1]
+        if last != (lines[-1] if lines else ""):
+            lines[-1] = (last.rstrip() + "…") if last else "…"
+    return fnt, lines or [text], min_size
+
+
+def _rounded_rect(im: Image.Image, box: tuple[int, int, int, int], fill, radius: int,
+                  outline=None, width: int = 3, shadow: bool = True) -> None:
+    x0, y0, x1, y1 = box
+    if shadow:
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sh)
+        sd.rounded_rectangle((x0, y0 + 6, x1, y1 + 10), radius=radius, fill=(0, 0, 0, 90))
+        sh = sh.filter(ImageFilter.GaussianBlur(6))
+        im.paste(Image.alpha_composite(im.convert("RGBA"), sh).convert("RGB"))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((x0, y0, x1, y1), radius=radius, fill=fill,
+                        outline=outline, width=width if outline else 0)
+
+
+def draw_progress(im: Image.Image, progress: float,
+                  y0: int = PROGRESS_Y0, y1: int = PROGRESS_Y1) -> None:
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((SAFE_X0, y0, SAFE_X1, y1), radius=5, fill=TRACK_RGB)
+    fill_x = int(SAFE_X0 + (SAFE_X1 - SAFE_X0) * max(0.0, min(1.0, progress)))
+    if fill_x > SAFE_X0 + 8:
+        d.rounded_rectangle((SAFE_X0, y0, fill_x, y1), radius=5, fill=GREEN_RGB)
+
+
+def draw_pill(im: Image.Image, text: str, right: int, cy: int, fill=GREEN_RGB,
+              ink=BRAND_NAVY, fnt: ImageFont.FreeTypeFont | None = None) -> int:
+    d = ImageDraw.Draw(im)
+    fnt = fnt or font_inter(26, 700)
+    tw, th = text_size(d, text, fnt)
+    pad_x, pad_y = 16, 8
+    bw, bh = tw + pad_x * 2, th + pad_y * 2
+    x1 = right
+    x0 = x1 - bw
+    y0 = cy - bh // 2
+    d.rounded_rectangle((x0, y0, x1, y0 + bh), radius=bh // 2, fill=fill)
+    bbox = d.textbbox((0, 0), text, font=fnt)
+    tx = x0 + pad_x - bbox[0]
+    ty = y0 + (bh - (bbox[3] - bbox[1])) // 2 - bbox[1]
+    d.text((tx, ty), text, font=fnt, fill=ink)
+    return x0
+
+
+def draw_keyword_title(im: Image.Image, box: tuple[int, int, int, int], text: str,
+                       keys: set[str] | None = None, size: int = 58, min_size: int = 36,
+                       max_lines: int = TITLE_MAX_LINES,
+                       fill=WHITE_RGB, accent=GREEN_RGB) -> None:
+    x0, y0, x1, y1 = box
+    d = ImageDraw.Draw(im)
+    fnt, lines, _ = fit_title_mont(text, max(40, x1 - x0), size, min_size, max_lines)
+    line_gap = max(4, int(fnt.size * 0.12))
+    heights = []
+    for ln in lines:
+        bbox = d.textbbox((0, 0), ln, font=fnt)
+        heights.append(bbox[3] - bbox[1])
+    total = sum(heights) + line_gap * max(0, len(lines) - 1)
+    y = y0 + max(0, ((y1 - y0) - total) // 2)
+    keyset = {k.lower() for k in (keys or pick_key_words(text))}
+    bbox0 = d.textbbox((0, 0), "Ag", font=fnt)
+    space = text_size(d, " ", fnt)[0]
+    for ln, lh in zip(lines, heights):
+        x = x0
+        for word in ln.split():
+            tokens = {tok.lower() for tok in re.findall(r"[A-Za-z0-9']+", word)}
+            color = accent if (tokens & keyset) else fill
+            if not contrast_ok(color, BRAND_NAVY):
+                color = WHITE_RGB
+            bbox = d.textbbox((0, 0), word, font=fnt)
+            d.text((x - bbox[0], y - bbox0[1]), word, font=fnt, fill=color)
+            x += text_size(d, word, fnt)[0] + space
+        y += lh + line_gap
+
+
+def draw_a_header(im: Image.Image, title: str, keys: set[str] | None, pill: str | None,
+                  chrome: "Chrome | None" = None, show_logo: bool = True) -> None:
+    pill_left = SAFE_X1
+    if pill:
+        pill_left = draw_pill(im, pill, SAFE_X1, 393, fill=GREEN_RGB) - 16
+    title_x0 = SAFE_X0
+    if show_logo:
+        logo = chrome.logo if chrome is not None else None
+        if logo is None:
+            logo = make_nd_badge(LOGO_SIZE, {"accent_rgb": GREEN_RGB, "tag_ink": "#0A1128"})
+        elif logo.size[0] != LOGO_SIZE or logo.size[1] != LOGO_SIZE:
+            logo = logo.resize((LOGO_SIZE, LOGO_SIZE), Image.Resampling.LANCZOS)
+        paste_logo(im, logo, SAFE_X0, 361, 1.0)
+        title_x0 = SAFE_X0 + LOGO_SIZE + 20
+    draw_keyword_title(im, (title_x0, HEADER_Y0, pill_left, HEADER_Y1), title, keys=keys)
+
+
+def _cover_kenburns(photo: Image.Image, w: int, h: int, t_local: float,
+                    duration: float, motion: str) -> Image.Image:
+    src = photo.convert("RGB")
+    scale = max((w * 1.12) / src.size[0], (h * 1.12) / src.size[1])
+    nw, nh = max(w, int(src.size[0] * scale + 0.5)), max(h, int(src.size[1] * scale + 0.5))
+    src = src.resize((nw, nh), Image.Resampling.LANCZOS)
+    progress = 0 if duration <= 0 else max(0.0, min(1.0, t_local / duration))
+    p = ease_in_out(progress)
+    if motion == "zoom_out":
+        zoom = lerp(1.10, 1.0, p)
+        pan_x, pan_y = 0.0, -0.04 * p
+    elif motion == "slide_left":
+        zoom, pan_x, pan_y = lerp(1.02, 1.08, p), lerp(-0.06, 0.06, p), 0.0
+    elif motion == "slide_right":
+        zoom, pan_x, pan_y = lerp(1.02, 1.08, p), lerp(0.06, -0.06, p), 0.0
+    elif motion == "slide_up":
+        zoom, pan_x, pan_y = lerp(1.02, 1.08, p), 0.0, lerp(0.06, -0.04, p)
+    else:
+        zoom, pan_x, pan_y = lerp(1.0, 1.10, p), 0.0, 0.0
+    cw, ch = int(w * zoom), int(h * zoom)
+    cw, ch = min(cw, nw), min(ch, nh)
+    cx = (nw - cw) / 2 + pan_x * (nw - cw) / 2
+    cy = (nh - ch) / 2 + pan_y * (nh - ch) / 2
+    x0 = int(max(0, min(nw - cw, cx)))
+    y0 = int(max(0, min(nh - ch, cy)))
+    crop = src.crop((x0, y0, x0 + cw, y0 + ch))
+    if crop.size != (w, h):
+        crop = crop.resize((w, h), Image.Resampling.LANCZOS)
+    return crop
+
+
+def draw_photo_card(im: Image.Image, photo: Image.Image | None, t_local: float,
+                    duration: float, motion: str) -> None:
+    """Upper framed photo card. No typography is drawn on the photo."""
+    x0, y0, x1, y1 = SAFE_X0, PHOTO_Y0, SAFE_X1, PHOTO_Y1
+    w, h = x1 - x0, y1 - y0
+    _rounded_rect(im, (x0, y0, x1, y1), CARD_RGB, CARD_RADIUS, outline=BORDER_RGB, width=3)
+    if photo is None:
+        return
+    crop = _cover_kenburns(photo, w, h, t_local, duration, motion)
+    mask = Image.new("L", (w, h), 0)
+    inset = 3
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (inset, inset, w - inset - 1, h - inset - 1),
+        radius=max(0, CARD_RADIUS - inset),
+        fill=255,
+    )
+    im.paste(crop, (x0, y0), mask)
+
+
+def _draw_check(d: ImageDraw.ImageDraw, cx: int, cy: int, r: int = 12) -> None:
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=GREEN_RGB)
+    d.line((cx - 5, cy + 1, cx - 1, cy + 5), fill=BRAND_NAVY, width=3)
+    d.line((cx - 1, cy + 5, cx + 6, cy - 4), fill=BRAND_NAVY, width=3)
+
+
+def result_terminal_lines(result: str, command: str = "") -> list[tuple[str, tuple[int, int, int]]]:
+    """Build terminal lines for a known outcome. Never invents a result."""
+    lines: list[tuple[str, tuple[int, int, int]]] = []
+    command = (command or "").strip()
+    if command:
+        lines.append((f"> {command}", CREDIT_RGB))
+        lines.append(("", WHITE_RGB))
+    text = (result or "").strip()
+    if not text:
+        return lines
+    match = re.search(r"(https?://\S+)", text)
+    if match:
+        before = text[: match.start()].strip()
+        url = match.group(1).rstrip(".,);")
+        if before:
+            lines.append((f"CHECK:{before}", GREEN_RGB))
+            lines.append((f"   {url}", BLUE_RGB))
+        else:
+            lines.append((f"CHECK:{url}", BLUE_RGB))
+    else:
+        lines.append((f"CHECK:{text}", GREEN_RGB))
+    return lines
+
+
+def draw_terminal_card(im: Image.Image, lines: list[tuple[str, tuple[int, int, int]]],
+                       badge: str | None = None, cmd_size: int = 34,
+                       show_cursor: bool = False) -> None:
+    x0, y0, x1, y1 = SAFE_X0, STAGE_Y0, SAFE_X1, STAGE_Y1
+    _rounded_rect(im, (x0, y0, x1, y1), TERMINAL_RGB, CARD_RADIUS, outline=BORDER_RGB, width=3)
+    d = ImageDraw.Draw(im)
+    cy = y0 + 28
+    r = 8
+    for i, col in enumerate(((255, 95, 86), (255, 189, 46), (39, 201, 63))):
+        cx = x0 + 28 + i * 28
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=col)
+    if badge:
+        draw_pill(im, badge, x1 - 16, cy, fill=GREEN_RGB, ink=BRAND_NAVY, fnt=font_inter(20, 800))
+    d.line((x0 + 16, y0 + 52, x1 - 16, y0 + 52), fill=(30, 45, 80), width=1)
+    fnt = font_mono(cmd_size, 500)
+    y = y0 + 72
+    max_w = (x1 - x0) - 48
+    for text, color in lines:
+        check = text.startswith("CHECK:")
+        body = text[6:].lstrip() if check else text
+        indent = 36 if check else 0
+        raw_lines = _wrap_words(body, fnt, max_w - indent, d) if body else [body]
+        if not raw_lines:
+            raw_lines = [body]
+        for i, part in enumerate(raw_lines):
+            if not part and not check:
+                y += cmd_size // 2
+                continue
+            bbox = d.textbbox((0, 0), part or " ", font=fnt)
+            lh = bbox[3] - bbox[1]
+            if y + lh > y1 - 20:
+                break
+            if check and i == 0:
+                _draw_check(d, x0 + 24 + 10, y + lh // 2, r=max(10, cmd_size // 3))
+            d.text((x0 + 24 + indent - bbox[0], y - bbox[1]), part, font=fnt, fill=color)
+            y += lh + 10
+    if show_cursor and y + cmd_size < y1 - 16:
+        bbox = d.textbbox((0, 0), "█", font=fnt)
+        d.text((x0 + 24 - bbox[0], y - bbox[1]), "█", font=fnt, fill=WHITE_RGB)
+
+
+def draw_action_card(im: Image.Image, step_n: int | None, action: str) -> None:
+    """Non-CLI lower card: optional numbered step pill + one-line action."""
+    x0, y0, x1, y1 = SAFE_X0, STAGE_Y0, SAFE_X1, STAGE_Y1
+    _rounded_rect(im, (x0, y0, x1, y1), CARD_RGB, CARD_RADIUS, outline=BORDER_RGB, width=3)
+    d = ImageDraw.Draw(im)
+    text = re.sub(r"\s+", " ", (action or "").strip())
+    pad = 28
+    content_x = x0 + pad
+    if step_n:
+        label = f"STEP {int(step_n)}"
+        fnt_p = font_inter(22, 800)
+        tw, th = text_size(d, label, fnt_p)
+        bh = th + 16
+        bw = tw + 28
+        px0, py0 = x0 + pad, y0 + pad
+        d.rounded_rectangle((px0, py0, px0 + bw, py0 + bh), radius=bh // 2, fill=GREEN_RGB)
+        bbox = d.textbbox((0, 0), label, font=fnt_p)
+        d.text((px0 + 14 - bbox[0], py0 + (bh - (bbox[3] - bbox[1])) // 2 - bbox[1]),
+               label, font=fnt_p, fill=BRAND_NAVY)
+        text_top = py0 + bh + 22
+    else:
+        text_top = y0 + 36
+    if not text:
+        return
+    max_w = (x1 - pad) - content_x
+    fnt, lines, size = fit_title_mont(text, max_w, 44, 28, 2)
+    # Prefer Inter for a 1-line action when it isn't a hook question, but Montserrat
+    # ExtraBold stays readable for questions too.
+    y = text_top
+    line_gap = max(6, int(size * 0.16))
+    for ln in lines:
+        bbox = d.textbbox((0, 0), ln, font=fnt)
+        if y + (bbox[3] - bbox[1]) > y1 - 20:
+            break
+        d.text((content_x - bbox[0], y - bbox[1]), ln, font=fnt, fill=WHITE_RGB)
+        y += (bbox[3] - bbox[1]) + line_gap
+
+
+def draw_end_stage(im: Image.Image, chrome: "Chrome") -> None:
+    """Tight logo + wordmark card, matching Layout A-end."""
+    box = (SAFE_X0, 600, SAFE_X1, 1120)
+    _rounded_rect(im, box, CARD_RGB, CARD_RADIUS, outline=BORDER_RGB, width=3)
+    logo = chrome.logo_small
+    side = END_LOGO_SIZE
+    if logo.size[0] != side or logo.size[1] != side:
+        logo = logo.copy()
+        logo.thumbnail((side, side), Image.Resampling.LANCZOS)
+    d = ImageDraw.Draw(im)
+    name_f = font_montserrat(32, 800)
+    name = "NAVEEN DAILY"
+    nw, nh = text_size(d, name, name_f)
+    stack = logo.size[1] + 22 + nh
+    ly = 600 + (1120 - 600 - stack) // 2
+    lx = SAFE_X0 + (SAFE_W - logo.size[0]) // 2
+    paste_logo(im, logo, lx, ly, 1.0)
+    bbox = d.textbbox((0, 0), name, font=name_f)
+    d.text((SAFE_X0 + (SAFE_W - nw) // 2 - bbox[0], ly + logo.size[1] + 22 - bbox[1]),
+           name, font=name_f, fill=WHITE_RGB)
+
+
+def draw_static_caption(im: Image.Image, text: str, active: str | None = None, size: int = 64) -> None:
+    """Fixed-slot ALL CAPS caption (end card uses a static line)."""
+    d = ImageDraw.Draw(im)
+    words = (text or "").upper().split()
+    if not words:
+        return
+    fnt = font_montserrat(size, 800)
+    space = text_size(d, " ", fnt)[0]
+    widths = [text_size(d, w, fnt)[0] for w in words]
+    total = sum(widths) + space * (len(words) - 1)
+    while total > SAFE_W - 8 and size > 40:
+        size -= 2
+        fnt = font_montserrat(size, 800)
+        space = text_size(d, " ", fnt)[0]
+        widths = [text_size(d, w, fnt)[0] for w in words]
+        total = sum(widths) + space * (len(words) - 1)
+    pad_x, pad_y = 22, 12
+    bw = min(SAFE_W, total + pad_x * 2)
+    bbox = d.textbbox((0, 0), "Ag", font=fnt)
+    th = bbox[3] - bbox[1]
+    bh = th + pad_y * 2
+    bx = SAFE_X0 + (SAFE_W - bw) // 2
+    by = CAPTION_TOP + max(0, (CAPTION_BOTTOM - CAPTION_TOP - bh) // 2)
+    if by + bh > CAPTION_BOTTOM:
+        by = CAPTION_BOTTOM - bh
+    if by < CAPTION_TOP:
+        by = CAPTION_TOP
+    d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=22, fill=CARD_RGB)
+    x = bx + (bw - total) // 2
+    ty = by + pad_y - bbox[1]
+    active_l = (active or "").upper()
+    for word, ww in zip(words, widths):
+        color = GREEN_RGB if word == active_l or word.strip(".,?!") == active_l else WHITE_RGB
+        if not contrast_ok(color, CARD_RGB):
+            color = WHITE_RGB
+        d.text((x, ty), word, font=fnt, fill=color)
+        x += ww + space
+
+
+def _sanitize_result_line(text: str) -> str:
+    try:
+        from pipeline.growth import has_meta_phrase, sanitize_spoken_text
+    except Exception:
+        label = re.sub(r"\s+", " ", (text or "").strip())
+        return label if len(label.split()) <= 16 else ""
+    label = sanitize_spoken_text(re.sub(r"\s+", " ", (text or "").strip()))
+    if not label or has_meta_phrase(label) or len(label.split()) > 16:
+        return ""
+    return label
+
+
+def prepare_short_layout(data: dict) -> dict:
+    """Stamp Layout A fields onto each Shorts scene. Never invents a result."""
+    scenes = data.get("scenes") or []
+    title = (data.get("title") or data.get("headline") or "").strip()
+    outcome = _sanitize_result_line(str(data.get("result") or ""))
+    data["result"] = outcome
+    body = [
+        s for s in scenes
+        if (s.get("visual") or "").lower() not in {"hook", "endcard"}
+        and (s.get("id") or "") not in {"hook", "end"}
+    ]
+    step_m = len(body)
+    body_i = 0
+    for scene in scenes:
+        visual = (scene.get("visual") or "").lower()
+        sid = (scene.get("id") or "")
+        is_end = visual == "endcard" or sid == "end"
+        is_hook = visual == "hook" or sid == "hook"
+        scene_result = _sanitize_result_line(str(scene.get("result") or ""))
+        if is_end:
+            scene["layout_progress"] = 1.0
+            scene["layout_title"] = (
+                scene.get("headline") or scene.get("narration")
+                or "Follow Naveen Daily for a new tech trick every day"
+            )
+            scene["step_n"] = None
+            scene["step_m"] = step_m or None
+            scene["layout_result"] = ""
+            scene["layout_action"] = ""
+        elif is_hook:
+            scene["layout_progress"] = 0.18 if step_m else 0.12
+            scene["layout_title"] = (
+                scene.get("hook_text") or scene.get("headline") or scene.get("narration") or title
+            )
+            scene["step_n"] = None
+            scene["step_m"] = step_m or None
+            scene["layout_result"] = scene_result or outcome
+            scene["layout_action"] = scene["layout_title"]
+        else:
+            body_i += 1
+            scene["step_n"] = body_i
+            scene["step_m"] = step_m
+            scene["layout_progress"] = body_i / max(1, step_m)
+            scene["layout_title"] = title or scene.get("headline") or scene.get("narration") or ""
+            scene["layout_action"] = scene.get("headline") or scene.get("narration") or ""
+            scene["layout_result"] = scene_result
+    return data
+
+
+def _layout_fallbacks(scene: dict, chrome: "Chrome") -> dict:
+    """Fill Layout A fields when prepare_short_layout was not called (tests)."""
+    if scene.get("layout_title"):
+        return scene
+    visual = (scene.get("visual") or "").lower()
+    title = chrome.episode_title or ""
+    if visual == "hook":
+        scene = dict(scene)
+        scene.setdefault("layout_title", scene.get("hook_text") or scene.get("headline") or scene.get("narration") or title)
+        scene.setdefault("layout_progress", 0.18)
+        scene.setdefault("layout_result", scene.get("result") or chrome.result_line or "")
+        scene.setdefault("layout_action", scene["layout_title"])
+    elif visual == "endcard":
+        scene = dict(scene)
+        scene.setdefault(
+            "layout_title",
+            scene.get("headline") or scene.get("narration")
+            or "Follow Naveen Daily for a new tech trick every day",
+        )
+        scene.setdefault("layout_progress", 1.0)
+        scene.setdefault("layout_result", "")
+        scene.setdefault("layout_action", "")
+    else:
+        scene = dict(scene)
+        scene.setdefault("layout_title", title or scene.get("headline") or scene.get("narration") or "")
+        scene.setdefault("layout_action", scene.get("headline") or scene.get("narration") or "")
+        n, m = scene.get("step_n"), scene.get("step_m")
+        scene.setdefault("layout_progress", (n / m) if n and m else 0.5)
+        scene.setdefault("layout_result", scene.get("result") or "")
+    return scene
+
+
 def render_scene_frame(scene: dict, t_local: float, duration: float, theme: dict, chrome: Chrome) -> Image.Image:
-    """Template layout: navy canvas, title plate, framed image card, no text on photos."""
+    """Layout A: navy canvas, split-stage deck, result-first hook, no text on photos."""
     motion = scene.get("motion") or "zoom_in"
     visual = (scene.get("visual") or "typography").lower()
+    scene = _layout_fallbacks(scene, chrome)
     im = brand_navy_canvas()
 
-    title = ""
-    kicker = scene.get("kicker") or ""
-    if visual == "hook":
-        title = scene.get("hook_text") or scene.get("headline") or scene.get("narration") or ""
-        kicker = ""  # hook is the title; keep the plate to two lines
-    elif visual == "endcard":
-        title = scene.get("headline") or scene.get("narration") or "Follow Naveen Daily for a new tech trick every day"
-    else:
-        title = scene.get("headline") or scene.get("narration") or ""
+    title = scene.get("layout_title") or scene.get("headline") or scene.get("narration") or ""
+    keys = pick_key_words(title)
+    progress = float(scene.get("layout_progress") if scene.get("layout_progress") is not None else (1.0 if visual == "endcard" else 0.18))
+    if visual == "endcard":
+        progress = 1.0
+    draw_progress(im, progress)
 
-    draw_standard_title(im, title, theme, t_local, kicker=kicker or None)
-
-    photo = _scene_photo(scene, chrome)
-    if photo is None and chrome.backgrounds and visual not in {"endcard", "terminal"}:
-        photo = next(iter(chrome.backgrounds.values()))
+    step_n, step_m = scene.get("step_n"), scene.get("step_m")
+    pill = f"{int(step_n)}/{int(step_m)}" if step_n and step_m and visual not in {"hook", "endcard"} else None
+    draw_a_header(im, title, keys, pill, chrome=chrome, show_logo=(visual != "endcard"))
 
     if visual == "endcard":
-        # Logo lives inside the framed card; the CTA stays in the title plate.
-        draw_image_card(im, None, theme, t_local, duration, motion)
-        logo = chrome.logo_small
-        max_side = min(SAFE_W - 80, CARD_Y1 - CARD_Y0 - 80)
-        if logo.size[0] > max_side or logo.size[1] > max_side:
-            logo = logo.copy()
-            logo.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
-        lx = SAFE_X0 + (SAFE_W - logo.size[0]) // 2
-        ly = CARD_Y0 + (CARD_Y1 - CARD_Y0 - logo.size[1]) // 2
-        paste_logo(im, logo, lx, ly, ease_out_cubic(min(1.0, t_local / 0.4)))
-    elif visual == "terminal" and scene.get("command"):
-        draw_image_card(im, None, theme, t_local, duration, motion)
-        draw_terminal(im, scene["command"], theme, CARD_Y0 + 24, t_local, CARD_Y1 - 16)
-    elif visual == "stats":
-        draw_image_card(im, None, theme, t_local, duration, motion)
-        draw_stats(im, scene.get("stats") or [], theme, CARD_Y0 + 24, t_local)
-    elif visual == "cards":
-        draw_image_card(im, None, theme, t_local, duration, motion)
-        draw_cards(im, scene.get("cards") or [], theme, CARD_Y0 + 24, t_local)
-    else:
-        # hook / typography / statement / fallback: topic photo inside the card only.
-        if photo is None and chrome.shot is not None:
-            photo = chrome.shot
-        draw_image_card(im, photo, theme, t_local, duration, motion)
+        draw_end_stage(im, chrome)
+        draw_static_caption(im, "FOLLOW DAILY", "FOLLOW")
+        return im
 
-    # One grey credit line under the card. Drop it if it cannot be shortened cleanly.
+    photo = _scene_photo(scene, chrome)
+    if photo is None and chrome.backgrounds:
+        photo = next(iter(chrome.backgrounds.values()))
+    if photo is None and chrome.shot is not None:
+        photo = chrome.shot
+    draw_photo_card(im, photo, t_local, duration, motion)
+
+    command = str(scene.get("command") or "").strip()
+    outcome = str(scene.get("layout_result") or scene.get("result") or chrome.result_line or "").strip()
+    # Result-first hook: when a result line exists, the hook (including the first
+    # ~RESULT_FIRST_SECONDS) opens on that outcome with a WATCH THIS badge.
+    # The result is never invented — if none was provided, the hook question is shown.
+    if visual == "hook":
+        if outcome:
+            draw_terminal_card(im, result_terminal_lines(outcome, command), badge="WATCH THIS")
+        else:
+            draw_action_card(im, None, title)
+    elif command:
+        cursor = int(t_local * 2) % 2 == 0
+        draw_terminal_card(im, [(f"> {command}", GREEN_RGB)], show_cursor=cursor)
+    elif visual == "stats" and scene.get("stats"):
+        # Keep rare non-tutorial visuals in the lower stage, never over the photo.
+        draw_action_card(im, step_n, scene.get("layout_action") or title)
+        # Overlay compact stats inside the already-drawn lower card if they fit.
+        draw_stats(im, scene.get("stats") or [], theme, STAGE_Y0 + 88, t_local)
+    elif visual == "cards" and scene.get("cards"):
+        draw_action_card(im, step_n, scene.get("layout_action") or title)
+        draw_cards(im, scene.get("cards") or [], theme, STAGE_Y0 + 88, t_local)
+    else:
+        draw_action_card(im, step_n, scene.get("layout_action") or scene.get("headline") or title)
+
     credit = scene.get("image_credit") or chrome.shot_credit or ""
-    if credit and visual != "endcard":
+    if credit:
         label = credit if str(credit).lower().startswith(("image:", "logo:")) else f"Image: {credit}"
         draw_small_credit(im, label, CREDIT_Y)
-
-    draw_chrome(im, theme, chrome, include_lower_third=False)
     return im
 
 
@@ -1543,16 +2066,33 @@ def caption_group_for(words: list[Word], current_idx: int, script: str, max_word
     if not sent:
         return words[max(0, current_idx - 2): current_idx + 3]
     # If the whole sentence is short, show it all (wrapped later).
-    # Keep groups short so captions can stay large and bold.
+    # Keep groups at 2-3 words (Layout A ALL-CAPS slot). Never leave a 1-word leftover
+    # when the sentence is long enough to split.
     if len(sent) <= max_words:
         return sent
-    # Chunk 3-4 words; if a 4-word stride would leave a single leftover, use 3.
-    stride = max_words
-    if len(sent) % max_words == 1 and max_words > 3:
-        stride = 3
+    n = len(sent)
+    sizes: list[int] = []
+    remaining = n
+    cap = max(2, max_words)
+    while remaining > 0:
+        if remaining <= cap:
+            if remaining == 1 and sizes:
+                sizes[-1] -= 1
+                sizes.append(2)
+                remaining = 0
+            else:
+                sizes.append(remaining)
+                remaining = 0
+        else:
+            sizes.append(cap)
+            remaining -= cap
     local = current_idx - a
-    g0 = (local // stride) * stride
-    return sent[g0:g0 + stride]
+    start = 0
+    for size in sizes:
+        if start <= local < start + size:
+            return sent[start:start + size]
+        start += size
+    return sent[-sizes[-1]:]
 
 
 def draw_captions(im: Image.Image, words: list[Word], t: float, theme: dict, hide: bool = False, script: str = "") -> None:
@@ -1573,19 +2113,18 @@ def draw_captions(im: Image.Image, words: list[Word], t: float, theme: dict, hid
     # `group` is a slice of `words`, so identity is preserved.
     g0 = words.index(group[0])
 
-    # Big, bold captions with the live word in the theme accent colour.
+    # Big, bold ALL-CAPS captions with the live word in brand green.
     dummy = ImageDraw.Draw(Image.new("RGB", (4, 4)))
-    gap = 18
+    texts = [w.text.upper() for w in group]
+    gap = 16
     def width_of(items, f):
-        return sum(text_size(dummy, w.text, f)[0] for w in items) + gap * (len(items) - 1)
+        return sum(text_size(dummy, tx, f)[0] for tx in items) + gap * (len(items) - 1)
 
-    size = 66
-    fnt = font("black", size)
-    while size > 50 and width_of(group, fnt) > SAFE_W - 16:
+    size = 64
+    fnt = font_montserrat(size, 800)
+    while size > 44 and width_of(texts, fnt) > SAFE_W - 16:
         size -= 2
-        fnt = font("black", size)
-
-    texts = [w.text for w in group]
+        fnt = font_montserrat(size, 800)
     widths = [text_size(dummy, tx, fnt)[0] for tx in texts]
     total = sum(widths) + gap * (len(widths) - 1)
     # Wrap to two lines if still too wide.
@@ -1624,7 +2163,7 @@ def draw_captions(im: Image.Image, words: list[Word], t: float, theme: dict, hid
     widths, lines, line_widths, block_w, block_h, line_h = measure(fnt, pad_x, pad_y)
     while block_h > max_box and size > 48:
         size -= 2
-        fnt = font("black", size)
+        fnt = font_montserrat(size, 800)
         pad_y = 10
         widths, lines, line_widths, block_w, block_h, line_h = measure(fnt, pad_x, pad_y)
 
@@ -1642,23 +2181,22 @@ def draw_captions(im: Image.Image, words: list[Word], t: float, theme: dict, hid
 
     overlay = Image.new("RGBA", im.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(overlay)
-    d.rounded_rectangle((bx, by, bx + block_w, by + block_h), radius=24, fill=(*PLATE_RGB, 255))
+    d.rounded_rectangle((bx, by, bx + block_w, by + block_h), radius=22, fill=(*CARD_RGB, 255))
 
     y = by + pad_y - 4
     for li, idxs in enumerate(lines):
         lw = line_widths[li]
         x = bx + (block_w - lw) // 2
         for i in idxs:
-            w = group[i]
             # group holds a slice; find if this word is the current one.
             active = words[g0 + i].start <= t < words[g0 + i].end + 0.08
             if active:
-                fill = readable_accent(theme.get("accent_rgb") or theme.get("accent"), PLATE_RGB)
+                fill = GREEN_RGB
             else:
-                fill = theme["text_rgb"]
-            if not contrast_ok(fill, PLATE_RGB):
-                fill = (255, 255, 255)
-            _stroke_text(d, (x, y), w.text, fnt, fill, 255, stroke=3)
+                fill = WHITE_RGB
+            if not contrast_ok(fill, CARD_RGB):
+                fill = WHITE_RGB
+            _stroke_text(d, (x, y), texts[i], fnt, fill, 255, stroke=2)
             x += widths[i] + gap
         y += line_h
 
@@ -1678,15 +2216,17 @@ def overlay_safe_guides(im: Image.Image) -> Image.Image:
     d.rectangle((SAFE_X1, 0, WIDTH, HEIGHT), fill=(255, 80, 80, 55))     # right 15%
     d.rectangle((0, SAFE_Y1, WIDTH, HEIGHT), fill=(255, 80, 80, 55))     # bottom 25%
     # Allowed bands.
-    d.rectangle((SAFE_X0, TITLE_Y0, SAFE_X1, TITLE_Y1), outline=(0, 229, 255, 220), width=3)
-    d.rectangle((SAFE_X0, CARD_Y0, SAFE_X1, CARD_Y1), outline=(0, 200, 120, 220), width=3)
+    d.rectangle((SAFE_X0, HEADER_Y0, SAFE_X1, HEADER_Y1), outline=(0, 229, 255, 220), width=3)
+    d.rectangle((SAFE_X0, PHOTO_Y0, SAFE_X1, PHOTO_Y1), outline=(0, 200, 120, 220), width=3)
+    d.rectangle((SAFE_X0, STAGE_Y0, SAFE_X1, STAGE_Y1), outline=(120, 180, 255, 220), width=3)
     d.rectangle((SAFE_X0, CAPTION_TOP, SAFE_X1, CAPTION_BOTTOM), outline=(255, 213, 0, 220), width=3)
     # Key lines
     for y, label in (
         (SAFE_Y0, "y=288 top 15%"),
-        (TITLE_Y1, "y=656 title"),
-        (CARD_Y1, "y=1160 card"),
-        (CAPTION_BOTTOM, "y=1420 captions"),
+        (HEADER_Y1, "y=460 header"),
+        (PHOTO_Y1, "y=902 photo"),
+        (STAGE_Y1, "y=1228 stage"),
+        (CAPTION_BOTTOM, "y=1400 captions"),
         (SAFE_Y1, "y=1440 bottom 25%"),
     ):
         d.line((0, y, WIDTH, y), fill=(255, 255, 255, 180), width=2)
@@ -1723,7 +2263,7 @@ def render_frame_at(t: float, scenes: list[dict], theme: dict, chrome: Chrome, w
             incoming = render_scene_frame(nxt, max(0.0, t - nxt["start"] + TRANSITION * 0.15), max(0.01, nxt["end"] - nxt["start"]), theme, chrome)
             frame = Image.blend(frame, incoming, alpha)
 
-    hide = (scene.get("visual") or "").lower() == "endcard" and t >= scene["start"] + 0.15
+    hide = (scene.get("visual") or "").lower() == "endcard"
     draw_captions(frame, words, t, theme, hide=hide, script=script)
     return frame
 
@@ -2012,6 +2552,7 @@ def main(argv: list[str] | None = None) -> int:
     for w in words[:16]:
         print(f"  {w.start:5.2f}-{w.end:5.2f}  {w.text}")
 
+    prepare_short_layout(data)
     scenes = assign_scene_times(data["scenes"], words, script, audio_dur)
     for s in scenes:
         print(f"  scene {s.get('id')}: {s['start']:.2f}–{s['end']:.2f}s  {s.get('headline','')[:60]}")
@@ -2019,6 +2560,8 @@ def main(argv: list[str] | None = None) -> int:
     logo_notes: list[str] = []
     chrome = prepare_chrome(theme, args.logo, logo_notes)
     attach_brand(chrome, data)
+    chrome.episode_title = data.get("title") or data.get("headline") or ""
+    chrome.result_line = data.get("result") or ""
     for note in logo_notes:
         print("NOTE:", note)
 

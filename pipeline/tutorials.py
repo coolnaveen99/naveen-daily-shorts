@@ -250,6 +250,10 @@ Rules:
   "Run ChatGPT-style AI on your own laptop, free and offline."
   Put only words the host should say. Never include writing instructions,
   the labels hook or CTA, or timing notes.
+- "result": optional. One short on-screen outcome line the viewer should see
+  after the steps work (a success message, URL, or status copied from the
+  documentation). Use "" if the docs do not state a concrete outcome. Do not
+  invent values. Never include hook, CTA, or timing notes.
 - Total spoken words (hook + all steps) between 55 and 110. Do not write a
   closing or channel line; a single subscribe sentence is added later.
 - No hype, no prices, no claims that are not in the documentation.
@@ -257,6 +261,7 @@ Rules:
 Return ONLY this JSON:
 {{
   "hook": "...",
+  "result": "",
   "steps": [{{"label": "...", "say": "...", "command": "..."}}],
   "intro": "1-2 plain sentences for the YouTube description (no links, no hashtags)",
   "hashtags": ["5-7 topic-specific hashtags"],
@@ -294,6 +299,9 @@ def validate_tutorial(raw: dict, topic: dict, doc_text: str, backlog: dict) -> d
         raise ValueError("Tutorial is missing a hook")
     if has_meta_phrase(hook):
         raise ValueError("Tutorial hook contains meta phrases")
+    outcome = sanitize_spoken_text(re.sub(r"\s+", " ", str(raw.get("result") or raw.get("outcome") or "")).strip())
+    if not outcome or has_meta_phrase(outcome) or _words(outcome) > 16:
+        outcome = ""
     steps = []
     dropped = 0
     for step in raw.get("steps") or []:
@@ -376,6 +384,7 @@ def validate_tutorial(raw: dict, topic: dict, doc_text: str, backlog: dict) -> d
         "subhead": topic["title"],
         "visual": "hook",
         "motion": "zoom_in",
+        "result": outcome,
     }]
     for i, s in enumerate(steps, 1):
         scenes.append({
@@ -414,6 +423,7 @@ def validate_tutorial(raw: dict, topic: dict, doc_text: str, backlog: dict) -> d
         "steps": steps,
         "script": script,
         "scenes": scenes,
+        "result": outcome,
     }
     result = finalize_script(result, tutorial=True, seed=topic["id"], max_words=140)
     words = _words(result["script"])

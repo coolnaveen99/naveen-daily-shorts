@@ -27,7 +27,7 @@ Renders a vertical YouTube Short from a script JSON.
 
 - **Input:** a JSON file with at least `script` (spoken text) and `scenes`. Optional `topic` selects colours from `themes.json` (default TECH). Optional `tts` overrides the voice.
 - **Output:** `out/<slug>.mp4`, `out/<slug>-contact.png`, `out/<slug>.json`. Work files go under `work/<slug>/` (WAV, word timings, cache stamp).
-- **Format:** 1080×1920, 30 fps, H.264. Brand-navy canvas with a subtle gradient. Topic photos sit only in a framed middle card; titles and captions use a solid dark plate (max 2 title lines, 3–4 word captions, contrast ≥ 7:1). Text stays out of YouTube overlay zones (top 15%, right 15%, bottom 25%). Cross-fade 0.35 s; 0.40 s hold after the last word. No music.
+- **Format:** 1080×1920, 30 fps, H.264. Layout A split-stage deck on a brand-navy canvas (#0A1128): progress bar, header (ND logo + 2-line title, key word green, step pill N/M), upper photo card, lower terminal/step card. Result-first hook when a `result` line is present. Captions are 2–3 word ALL CAPS with the active word in green. Contrast ≥ 7:1. Text stays out of YouTube overlay zones (top 15%, right 15%, bottom 25%). Cross-fade 0.35 s; 0.40 s hold after the last word. No music. Long-form layout is unchanged.
 - **Voice:** edge-tts first (default `en-IN-NeerjaExpressiveNeural`, fallback `en-IN-NeerjaNeural`). If that fails, piper-tts if a voice file is present. Captions use edge-tts WordBoundary timings, or faster-whisper if piper was used.
 - **Pictures:** each scene can have a `background` photo (Ken Burns + dark scrim). If there is none, the theme colour gradient is used. A small official logo badge can be drawn when `logo_path` is set.
 
@@ -230,12 +230,12 @@ Local helper that dispatches the workflow every 30 minutes. **It is not tracked 
 | `data/` | See [data-files.md](data-files.md). |
 | `assets/logo.jpg` | Channel mark used on Shorts. |
 | `assets/logos/` | Unmodified official product logos. Sources are listed in `assets/logos/ATTRIBUTION.md`. |
-| `fonts/Poppins/` | On-screen type. Falls back to DejaVu if needed. |
+| `fonts/` | Shorts type: Montserrat, Inter, JetBrains Mono (each with `OFL.txt`). Poppins is kept for long-form slides and as a fallback. |
 | `requirements.txt` | `google-genai`, `edge-tts`, `Pillow`, `numpy`, `feedparser`, `google-api-python-client`, `google-auth`, `google-auth-oauthlib`, `google-auth-httplib2`. |
 | `.gitignore` | Ignores `.venv/`, `out/`, `work/`, `.env*`, `client_secret.json`, `token.json`, media, and `.secrets/`. |
 | `tests/test_reliability.py` | Skip gates, title dedupe, Gemini failover, YouTube backoff. |
 | `tests/test_tutorials.py` | Tutorial/news mix, picker, description limits. |
 | `tests/test_growth.py` | Hooks, titles, CTAs, comments, photo backgrounds. |
-| `tests/test_layout.py` | Navy template, 7:1 text/plate contrast, 2-line titles, 3–4 word captions, safe zones. |
+| `tests/test_layout.py` | Layout A bands, 7:1 contrast, 2-line titles, 2–3 word captions, result-first hook, bundled fonts, safe zones. |
 | `tests/test_long.py` | Long-video caps, slot, dedup, description, chapter marks. |
 | `tests/sample_short.json` | Local renderer fixture. It is not a news story and must not be uploaded. |
