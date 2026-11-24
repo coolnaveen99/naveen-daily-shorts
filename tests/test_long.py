@@ -7,9 +7,11 @@ from pathlib import Path
 from pipeline.common import (
     IST,
     KIND_LONG,
+    LONG_DAILY_CAP,
     SHORTS_DAILY_CAP,
     TOTAL_DAILY_CAP,
     can_publish,
+    hold_shorts_for_longs,
     long_due,
     next_mode,
     today_ist,
@@ -58,11 +60,12 @@ def _row(day, headline, url="", kind="", video_url="", minutes_ago=None):
 
 
 class CapsAndScheduleTest(unittest.TestCase):
-    def test_caps_are_5_shorts_plus_1_long(self):
-        self.assertEqual(SHORTS_DAILY_CAP, 5)
-        self.assertEqual(TOTAL_DAILY_CAP, 6)
+    def test_caps_are_10_shorts_plus_5_longs(self):
+        self.assertEqual(SHORTS_DAILY_CAP, 10)
+        self.assertEqual(LONG_DAILY_CAP, 5)
+        self.assertEqual(TOTAL_DAILY_CAP, 15)
         day = today_ist()
-        rows = [_row(day, f"short {i}", f"https://ex/{i}", minutes_ago=300 - i * 30) for i in range(5)]
+        rows = [_row(day, f"short {i}", f"https://ex/{i}", minutes_ago=600 - i * 30) for i in range(10)]
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp) / "state.json"
             ok, reason, _ = can_publish(rows=rows, state_path=state)
@@ -70,17 +73,23 @@ class CapsAndScheduleTest(unittest.TestCase):
             self.assertIn("Shorts", reason)
             ok, _, info = can_publish(rows=rows, state_path=state, kind=KIND_LONG)
             self.assertTrue(ok, info)
-            rows.append(_row(day, "long one", kind="long", minutes_ago=40))
+            rows.extend(_row(day, f"long {i}", kind="long", minutes_ago=400 - i * 30) for i in range(4))
+            ok, _, info = can_publish(rows=rows, state_path=state, kind=KIND_LONG)
+            self.assertTrue(ok, info)
+            rows.append(_row(day, "long 5", kind="long", minutes_ago=40))
             ok, reason, _ = can_publish(rows=rows, state_path=state, kind=KIND_LONG)
             self.assertFalse(ok)
             self.assertIn("long", reason)
 
     def test_total_cap_blocks_long_after_a_heavy_day(self):
         day = today_ist()
-        rows = [_row(day, f"old-cap short {i}", minutes_ago=600 - i * 30) for i in range(10)]
+        rows = [_row(day, f"old-cap short {i}", minutes_ago=800 - i * 30) for i in range(15)]
         ok, reason, _ = can_publish(rows=rows, skip_upload=True, kind=KIND_LONG)
         self.assertFalse(ok)
         self.assertIn("total", reason)
+        rows = [_row(day, f"short {i}", minutes_ago=800 - i * 30) for i in range(10)]
+        ok, _, info = can_publish(rows=rows, skip_upload=True, kind=KIND_LONG)
+        self.assertTrue(ok, info)
 
     def test_gap_and_block_shared_by_both_kinds(self):
         day = today_ist()
@@ -97,12 +106,19 @@ class CapsAndScheduleTest(unittest.TestCase):
             self.assertFalse(ok)
             self.assertIn("uploadLimitExceeded", reason)
 
-    def test_long_due_after_7am_ist_once(self):
+    def test_long_due_after_7am_ist_until_daily_cap(self):
         evening = datetime(2026, 11, 23, 7, 10, tzinfo=IST)
         morning = datetime(2026, 11, 23, 6, 30, tzinfo=IST)
         self.assertFalse(long_due([], now=morning))
+        self.assertTrue(hold_shorts_for_longs([], now=morning))
         self.assertTrue(long_due([], now=evening))
-        self.assertFalse(long_due([_row("2026-11-23", "x", kind="long")], now=evening))
+        one = [_row("2026-11-23", "x", kind="long")]
+        self.assertTrue(long_due(one, now=evening))
+        four = [_row("2026-11-23", f"x{i}", kind="long") for i in range(4)]
+        self.assertTrue(long_due(four, now=evening))
+        five = [_row("2026-11-23", f"x{i}", kind="long") for i in range(5)]
+        self.assertFalse(long_due(five, now=evening))
+        self.assertFalse(hold_shorts_for_longs(five, now=evening))
         self.assertTrue(long_due([_row("2026-11-22", "x", kind="long")], now=evening))
 
     def test_long_rows_do_not_shift_shorts_mix(self):
@@ -206,6 +222,7 @@ class LongScriptTest(unittest.TestCase):
     def test_backlog_file_is_valid(self):
         data = json.loads(Path("data/long_topics.json").read_text())
         ids = [t["id"] for t in data["topics"]]
+        self.assertGreaterEqual(len(ids), 60)
         self.assertEqual(len(ids), len(set(ids)))
         for t in data["topics"]:
             self.assertTrue(t["sources"] and all(u.startswith("https://") for u in t["sources"]))

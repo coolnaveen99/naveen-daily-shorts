@@ -22,7 +22,7 @@ flowchart TD
   C --> D[Checkout, install ffmpeg and Python 3.12]
   D --> E["python -m pipeline.run"]
 
-  E --> F{can_publish?<br/>daily cap, total cap 6,<br/>25-min gap, 12h block}
+  E --> F{can_publish?<br/>daily cap, total cap 15,<br/>25-min gap, 12h block}
   F -->|no| S[Print SKIP and exit 0]
   F -->|yes, long due or mode=long| G[pick_long / existing --script]
   F -->|yes, Short| H[choose_script: auto T,T,N / tutorial / news]

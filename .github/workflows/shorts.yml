@@ -1,8 +1,11 @@
 name: Naveen Daily Shorts
 
 on:
-  # Twice an hour, 7 AM to 10 PM IST. Off-peak minutes (:17/:47) because GitHub
-  # often drops schedules set at :00/:30 when its runners are busy.
+  # Twice an hour from 6:47 AM to 10:17 PM IST (UTC 1:17-16:47). Off-peak
+  # minutes (:17/:47) because GitHub often drops schedules set at :00/:30
+  # when its runners are busy. ~32 slots cover 5 longs + 10 Shorts with slack
+  # for failed runs, the 25-minute gap, and the 50-minute job timeout
+  # (one video per run; a long render can occupy the next slot).
   schedule:
     - cron: "17,47 1-16 * * *"
   workflow_dispatch:
@@ -12,7 +15,7 @@ on:
         required: false
         type: string
       mode:
-        description: "auto (5 Shorts ~70% tutorials/30% news + 1 long tutorial after 7 AM IST), tutorial, news, or long"
+        description: "auto (5 long tutorials first after 7 AM IST, then 10 Shorts), tutorial, news, or long"
         required: false
         type: choice
         options: [auto, tutorial, news, long]

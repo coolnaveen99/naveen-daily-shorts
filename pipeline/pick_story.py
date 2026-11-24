@@ -11,7 +11,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from html import unescape
 from pathlib import Path
@@ -21,6 +21,7 @@ import feedparser
 from pipeline.dedup import find_duplicate
 from pipeline.common import (
     CHANNEL_URL,
+    IST,
     ROOT,
     THEME_ORDER,
     NEWS_HASHTAGS,
@@ -31,6 +32,7 @@ from pipeline.common import (
     load_themes,
     next_theme,
     normalize_url,
+    now_utc,
     read_posted,
     slugify,
     today_ist,
@@ -200,6 +202,196 @@ class SkipStory(Exception):
     """Nothing new is available for this run."""
 
 
+
+# GTA 6 / GTA VI: at most one Short per rolling 7 IST days. Other titles in
+# the same franchise still share the "gta" family so gaming news stays varied.
+GTA6_WEEKLY_CAP = 1
+GTA6_WINDOW_DAYS = 7
+_GTA6_RE = re.compile(
+    r"\b("
+    r"gta\s*[-:]?\s*(?:6|vi|six)|"
+    r"gta[\s_-]*6|"
+    r"gtavi|"
+    r"grand\s+theft\s+auto\s*[-:]?\s*(?:6|vi|six)"
+    r")\b",
+    re.I,
+)
+_GTA_RE = re.compile(r"\b(gta|grand\s+theft\s+auto)\b", re.I)
+
+# First match wins — keep more specific titles above generic platform names.
+_GAME_FAMILY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("fortnite", re.compile(r"\bfortnite\b", re.I)),
+    ("minecraft", re.compile(r"\bminecraft\b", re.I)),
+    ("roblox", re.compile(r"\broblox\b", re.I)),
+    ("valorant", re.compile(r"\bvalorant\b", re.I)),
+    ("league-of-legends", re.compile(r"\b(league\s+of\s+legends|\blol\b|wild\s+rift)\b", re.I)),
+    ("counter-strike", re.compile(r"\b(counter[\s-]?strike|\bcs2\b|\bcsgo\b|\bcs\s*2)\b", re.I)),
+    ("dota", re.compile(r"\bdota\s*2?\b", re.I)),
+    ("apex-legends", re.compile(r"\bapex\s+legends\b", re.I)),
+    ("overwatch", re.compile(r"\boverwatch\b", re.I)),
+    ("call-of-duty", re.compile(r"\b(call\s+of\s+duty|\bcod\b|warzone)\b", re.I)),
+    ("ea-fc", re.compile(r"\b(ea\s+sports\s+fc|\bfifa\b)\b", re.I)),
+    ("nba-2k", re.compile(r"\bnba\s*2k\d*\b", re.I)),
+    ("madden", re.compile(r"\bmadden\b", re.I)),
+    ("world-of-warcraft", re.compile(r"\b(world\s+of\s+warcraft|\bwow\b)\b", re.I)),
+    ("diablo", re.compile(r"\bdiablo\b", re.I)),
+    ("halo", re.compile(r"\bhalo\b", re.I)),
+    ("gears-of-war", re.compile(r"\bgears(\s+of\s+war)?\b", re.I)),
+    ("forza", re.compile(r"\bforza\b", re.I)),
+    ("fable", re.compile(r"\bfable\b", re.I)),
+    ("zelda", re.compile(r"\b(zelda|tears\s+of\s+the\s+kingdom|breath\s+of\s+the\s+wild)\b", re.I)),
+    ("pokemon", re.compile(r"\bpok[eé]mon\b", re.I)),
+    ("mario", re.compile(r"\b(mario|donkey\s+kong)\b", re.I)),
+    ("smash-bros", re.compile(r"\b(smash\s+bros|super\s+smash)\b", re.I)),
+    ("animal-crossing", re.compile(r"\banimal\s+crossing\b", re.I)),
+    ("splatoon", re.compile(r"\bsplatoon\b", re.I)),
+    ("starfield", re.compile(r"\bstarfield\b", re.I)),
+    ("elder-scrolls", re.compile(r"\b(elder\s+scrolls|\bskyrim\b|\btes\s*(vi|6|v)?)\b", re.I)),
+    ("fallout", re.compile(r"\bfallout\b", re.I)),
+    ("baldurs-gate", re.compile(r"\bbaldur'?s\s+gate\b", re.I)),
+    ("witcher", re.compile(r"\bwitcher\b", re.I)),
+    ("cyberpunk", re.compile(r"\bcyberpunk\b", re.I)),
+    ("red-dead", re.compile(r"\bred\s+dead\b", re.I)),
+    ("assassins-creed", re.compile(r"\bassassin'?s\s+creed\b", re.I)),
+    ("far-cry", re.compile(r"\bfar\s+cry\b", re.I)),
+    ("battlefield", re.compile(r"\bbattlefield\b", re.I)),
+    ("destiny", re.compile(r"\bdestiny\s*2?\b", re.I)),
+    ("genshin", re.compile(r"\bgenshin(\s+impact)?\b", re.I)),
+    ("marvel-rivals", re.compile(r"\bmarvel\s+rivals\b", re.I)),
+    ("street-fighter", re.compile(r"\bstreet\s+fighter\b", re.I)),
+    ("tekken", re.compile(r"\btekken\b", re.I)),
+    ("mortal-kombat", re.compile(r"\bmortal\s+kombat\b", re.I)),
+    ("final-fantasy", re.compile(r"\bfinal\s+fantasy\b", re.I)),
+    ("monster-hunter", re.compile(r"\bmonster\s+hunter\b", re.I)),
+    ("elden-ring", re.compile(r"\b(elden\s+ring|nightreign)\b", re.I)),
+    ("resident-evil", re.compile(r"\bresident\s+evil\b", re.I)),
+    ("silent-hill", re.compile(r"\bsilent\s+hill\b", re.I)),
+    ("death-stranding", re.compile(r"\bdeath\s+stranding\b", re.I)),
+    ("helldivers", re.compile(r"\bhelldivers\b", re.I)),
+    ("palworld", re.compile(r"\bpalworld\b", re.I)),
+    ("among-us", re.compile(r"\bamong\s+us\b", re.I)),
+    ("gta", _GTA_RE),  # GTA 5 / GTA Online / generic; GTA 6 also maps here via is_gta6
+    ("xbox", re.compile(r"\bxbox\b", re.I)),
+    ("playstation", re.compile(r"\b(playstation|\bps5\b|\bps4\b|\bps\s*vr)\b", re.I)),
+    ("nintendo", re.compile(r"\b(nintendo|switch\s*2?)\b", re.I)),
+    ("steam", re.compile(r"\b(steam|valve)\b", re.I)),
+]
+
+_GAME_FALLBACK_STOP = {
+    "the", "a", "an", "to", "of", "and", "in", "on", "for", "with", "at", "is", "its",
+    "as", "by", "from", "into", "over", "after", "before", "during", "under", "new",
+    "official", "announces", "announced", "announce", "reveals", "revealed", "reveal",
+    "trailer", "gameplay", "update", "updates", "patch", "notes", "season", "battle",
+    "pass", "leak", "leaks", "leaked", "release", "date", "dates", "coming", "soon",
+    "fans", "divides", "system", "says", "will", "can", "may", "just", "now", "first",
+    "latest", "exclusive", "report", "rumor", "rumour", "rumored", "launch", "launches",
+    "launched", "video", "watch", "show", "shows", "shown", "showcase", "direct",
+    "edition", "deluxe", "ultimate", "year", "2025", "2026", "2027", "this", "that",
+    "it", "they", "their", "our", "your", "game", "games", "gaming", "studio", "studios",
+}
+
+
+def is_gta6_text(text: str) -> bool:
+    return bool(_GTA6_RE.search(text or ""))
+
+
+def game_family(text: str) -> str:
+    """Stable id for a game or platform, used to diversify GAMING picks."""
+    blob = text or ""
+    if is_gta6_text(blob) or _GTA_RE.search(blob):
+        return "gta"
+    for name, pat in _GAME_FAMILY_PATTERNS:
+        if name == "gta":
+            continue
+        if pat.search(blob):
+            return name
+    words = re.findall(r"[a-z0-9]+", blob.lower())
+    kept = [w for w in words if len(w) > 2 and w not in _GAME_FALLBACK_STOP]
+    if kept:
+        return " ".join(kept[:2])
+    return "other"
+
+
+def _row_blob(row: dict) -> str:
+    return f"{row.get('headline') or ''} {row.get('source_url') or ''}"
+
+
+def _row_ist_date(row: dict) -> date | None:
+    raw = (row.get("date") or "").strip()
+    if raw:
+        try:
+            return date.fromisoformat(raw[:10])
+        except ValueError:
+            pass
+    posted = (row.get("posted_at") or "").strip()
+    if not posted:
+        return None
+    posted = posted.replace("Z", "+00:00")
+    try:
+        dt = datetime.fromisoformat(posted)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(IST).date()
+
+
+def _rows_in_ist_days(rows: list[dict], now: datetime | None = None, days: int = GTA6_WINDOW_DAYS) -> list[dict]:
+    today = (now or now_utc()).astimezone(IST).date()
+    cutoff = today - timedelta(days=days - 1)
+    out = []
+    for row in rows:
+        d = _row_ist_date(row)
+        if d is not None and cutoff <= d <= today:
+            out.append(row)
+    return out
+
+
+def gta6_count(rows: list[dict], now: datetime | None = None, days: int = GTA6_WINDOW_DAYS) -> int:
+    return sum(1 for row in _rows_in_ist_days(rows, now, days) if is_gta6_text(_row_blob(row)))
+
+
+def recent_game_counts(rows: list[dict], now: datetime | None = None, days: int = GTA6_WINDOW_DAYS) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for row in _rows_in_ist_days(rows, now, days):
+        family = game_family(row.get("headline") or "")
+        counts[family] = counts.get(family, 0) + 1
+    return counts
+
+
+def rank_feed_items(
+    theme_key: str,
+    candidates: list[dict],
+    rows: list[dict],
+    now: datetime | None = None,
+) -> list[dict]:
+    """Drop GTA 6 over the weekly cap; for GAMING, prefer less-covered titles."""
+    cap_hit = gta6_count(rows, now) >= GTA6_WEEKLY_CAP
+    kept: list[dict] = []
+    for item in candidates:
+        blob = f"{item.get('title') or ''} {item.get('summary') or ''} {item.get('link') or ''}"
+        if cap_hit and is_gta6_text(blob):
+            print(
+                f"Skipping GTA 6 story (weekly cap of {GTA6_WEEKLY_CAP} already reached): "
+                f"{item.get('title')}",
+                flush=True,
+            )
+            continue
+        kept.append(item)
+    if theme_key != "GAMING":
+        return kept
+    counts = recent_game_counts(rows, now)
+
+    def sort_key(item: dict) -> tuple[int, float]:
+        family = game_family(item.get("title") or "")
+        pub = item.get("published")
+        ts = pub.timestamp() if isinstance(pub, datetime) else 0.0
+        return (counts.get(family, 0), -ts)
+
+    kept.sort(key=sort_key)
+    return kept
+
+
 def _strip_html(text: str) -> str:
     text = re.sub(r"(?is)<script[^>]*>.*?</script>", " ", text or "")
     text = re.sub(r"(?is)<style[^>]*>.*?</style>", " ", text)
@@ -304,7 +496,7 @@ def _theme_candidates(theme_key: str, rows: list[dict]) -> list[dict]:
             item["theme"] = theme_key
             candidates.append(item)
     candidates.sort(key=lambda i: i["published"], reverse=True)
-    return candidates
+    return rank_feed_items(theme_key, candidates, rows)
 
 
 def pick_feed_item(theme: str | None, rows: list[dict], themes: dict) -> dict:

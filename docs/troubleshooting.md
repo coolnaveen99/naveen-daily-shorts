@@ -12,7 +12,7 @@ gh run view <id> --repo coolnaveen99/naveen-daily-shorts --log | rg "SKIP|Today|
 Useful lines:
 
 - `Naveen Daily Shorts run at … IST` — when the job started (Asia/Kolkata).
-- `Today (YYYY-MM-DD IST): n/1 long video logged` or `n/5 Shorts already logged` — cap counters.
+- `Today (YYYY-MM-DD IST): n/5 long videos logged` or `n/10 Shorts already logged` — cap counters.
 - `SKIP:` / `SKIP long:` — the run chose not to upload, and exited 0.
 - `Picked LONG:` / `Picked TUTORIAL:` / `Picked <theme>:` / `Auto mix picked:` — what was selected.
 - `UPLOAD_OK https://…` — upload succeeded.
@@ -41,7 +41,7 @@ What you can do:
 
 - Wait for the time printed in the log / `data/state.json` (convert the UTC timestamp to IST; the log already prints both).
 - Avoid extra manual Studio uploads in the same 24-hour window; they share the cap with the pipeline.
-- Keep the daily total at 6 (5 Shorts + 1 long). Raising it is how the block came back before.
+- The daily target is now 15 (5 long videos + 10 Shorts). YouTube's new-channel rolling cap has blocked the channel before at around 9–10 uploads in 24 hours, so 15/day may hit `uploadLimitExceeded` again. When it does, leave the 12-hour `upload_blocked_until` backoff in place; do not retry early.
 
 ## `quotaExceeded` or `dailyLimitExceeded`
 
@@ -71,12 +71,13 @@ The refresh token is expired or revoked (`invalid_grant`). This **is** a hard fa
 
 Examples:
 
-- `SKIP: daily cap of 5 Shorts already reached`
-- `SKIP long: daily cap of 1 long video already reached`
-- `SKIP: daily total of 6 uploads already reached`
+- `SKIP: daily cap of 10 Shorts already reached`
+- `SKIP long: daily cap of 5 long videos already reached`
+- `SKIP: daily total of 15 uploads already reached`
 - `SKIP: only N min since last upload; need a 25-minute gap`
+- `Waiting for 7 AM IST long-video slot; Shorts wait until today's long videos are done`
 
-These are working as designed. The long video will not go out before 7:00 AM IST in auto mode (`SKIP long` may also appear for that reason, then the run continues with a Short). Wait for the next IST day, or the remaining gap.
+These are working as designed. Auto mode posts up to 5 long videos first after 7:00 AM IST; Shorts wait until that cap is filled (or no long topic can be made). Wait for the next IST day, or the remaining gap.
 
 ## No story / empty backlog
 

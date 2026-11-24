@@ -8,18 +8,18 @@ Defined in `pipeline/common.py`:
 
 | Constant | Value | Meaning |
 |---|---|---|
-| `SHORTS_DAILY_CAP` | `5` | Maximum Shorts logged in `posted.csv` for the current IST day. Also exported as `DAILY_CAP` for older callers and tests. |
-| `LONG_DAILY_CAP` | `1` | Maximum long videos per IST day. |
-| `TOTAL_DAILY_CAP` | `6` | `SHORTS_DAILY_CAP + LONG_DAILY_CAP`. Even if one kind is under its cap, a 7th upload in the same IST day is blocked. |
-| `LONG_SLOT_HOUR_IST` | `7` | In `--mode auto`, the long video is eligible on the first run where the IST hour is ≥ 7 and today's long video is not already logged. |
+| `SHORTS_DAILY_CAP` | `10` | Maximum Shorts logged in `posted.csv` for the current IST day. Also exported as `DAILY_CAP` for older callers and tests. |
+| `LONG_DAILY_CAP` | `5` | Maximum long videos per IST day. Auto mode posts these first after 7 AM IST. |
+| `TOTAL_DAILY_CAP` | `15` | `SHORTS_DAILY_CAP + LONG_DAILY_CAP`. Even if one kind is under its cap, a 16th upload in the same IST day is blocked. |
+| `LONG_SLOT_HOUR_IST` | `7` | In `--mode auto`, long videos are eligible on runs where the IST hour is ≥ 7 and today's long count is still under `LONG_DAILY_CAP`. Shorts wait until those longs are done. |
 | `MIN_GAP_MINUTES` | `25` | Minimum time between **any** two uploads (Short or long). Shared. Skipped when `--skip-upload` is set. |
 | `UPLOAD_BLOCK_HOURS` | `12` | How long later runs skip after `uploadLimitExceeded`, `quotaExceeded`, or `dailyLimitExceeded`. Written to `data/state.json`. |
 | `DEDUP_DAYS` | `60` | Default de-duplication window (Short vs Short, and the default for `find_duplicate`). Long videos check **all time**. |
 | `IST` | `Asia/Kolkata` | Time zone for “today”, the long-video slot, and log timestamps. |
 
-`can_publish()` applies, in order: the per-kind cap, the total cap of 6, then (unless this is a dry run) the 12-hour block and the 25-minute gap.
+`can_publish()` applies, in order: the per-kind cap, the total cap of 15, then (unless this is a dry run) the 12-hour block and the 25-minute gap.
 
-The 25-minute gap and the upload block are shared by Shorts and long videos. YouTube's own new-channel rolling 24-hour upload limit is also shared, which is why the total is kept at 6 (bursts of 9–10 a day have already tripped that limit).
+The 25-minute gap and the upload block are shared by Shorts and long videos. YouTube's own new-channel rolling 24-hour upload limit is also shared. Bursts of 9–10 a day have already tripped that limit, so a 15/day target may be blocked again; when it is, the 12-hour `upload_blocked_until` backoff still applies.
 
 ## Dedup thresholds
 
@@ -113,7 +113,7 @@ on:
     - cron: "17,47 1-16 * * *"
 ```
 
-That is UTC minutes 17 and 47 during hours 1–16, or in IST: 6:47 AM through 10:17 PM, twice an hour at those UTC-derived IST times (7:17, 7:47, 8:17, …). To change the window, edit this cron, not `LONG_SLOT_HOUR_IST` (that only controls when the long video becomes eligible).
+That is UTC minutes 17 and 47 during hours 1–16, or in IST: 6:47 AM through 10:17 PM, twice an hour at those UTC-derived IST times (7:17, 7:47, 8:17, …). To change the window, edit this cron, not `LONG_SLOT_HOUR_IST` (that only controls when long videos become eligible).
 
 ## How to change caps or the long-video hour
 

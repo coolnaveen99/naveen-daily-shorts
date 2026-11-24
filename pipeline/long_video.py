@@ -37,7 +37,7 @@ LONG_TOPIC = "LONG_TUTORIAL"
 MAX_TOPIC_TRIES = 2
 MIN_CHAPTERS, MAX_CHAPTERS = 5, 9
 MIN_WORDS, MAX_WORDS = 900, 1900  # ~7-14 min at the long-video voice rate
-LOW_BACKLOG = 4
+LOW_BACKLOG = 10
 
 # Varied wording/layout per video so uploads never look templated.
 INTRO_LINES = (

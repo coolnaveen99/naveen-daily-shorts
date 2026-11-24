@@ -13,14 +13,15 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 IST = ZoneInfo("Asia/Kolkata")
-# New-channel rolling 24h upload limit was hit at 9-10/day, so stay at ~6/day:
-# 5 Shorts + 1 long tutorial. Both kinds share the 25-minute gap and the
-# uploadLimitExceeded/quotaExceeded block in data/state.json.
-SHORTS_DAILY_CAP = 5
-LONG_DAILY_CAP = 1
+# Daily target: 5 long 16:9 tutorials first, then 10 Shorts (15 total).
+# Both kinds still share the 25-minute gap and the uploadLimitExceeded /
+# quotaExceeded block in data/state.json. A 15/day target may re-hit
+# YouTube's new-channel rolling cap; the block/backoff must stay intact.
+SHORTS_DAILY_CAP = 10
+LONG_DAILY_CAP = 5
 DAILY_CAP = SHORTS_DAILY_CAP  # Shorts cap (kept for older callers/tests)
 TOTAL_DAILY_CAP = SHORTS_DAILY_CAP + LONG_DAILY_CAP
-LONG_SLOT_HOUR_IST = 7  # the long video goes out on the first eligible run after 7 AM IST
+LONG_SLOT_HOUR_IST = 7  # longs go out first, on eligible runs after 7 AM IST
 DEDUP_DAYS = 60
 MIN_GAP_MINUTES = 25
 UPLOAD_BLOCK_HOURS = 12
@@ -246,7 +247,7 @@ def can_publish(
     info = {"count": count, "day": day, "cap": cap, "kind": kind,
             "total": len(posted_today(rows, day))}
     if not ok_cap:
-        label = "long video" if kind == KIND_LONG else "Shorts"
+        label = "long videos" if kind == KIND_LONG else "Shorts"
         return False, f"daily cap of {cap} {label} already reached", info
     if info["total"] >= TOTAL_DAILY_CAP:
         return False, f"daily total of {TOTAL_DAILY_CAP} uploads already reached", info
@@ -283,14 +284,28 @@ def rows_of_kind(rows: list[dict], kind: str) -> list[dict]:
     return [r for r in rows if row_kind(r) == kind]
 
 
+def longs_today(rows: list[dict], now: datetime | None = None) -> int:
+    """How many long videos are already logged for the IST day of *now*."""
+    now = now or now_utc()
+    day = now.astimezone(IST).date().isoformat()
+    return len(rows_of_kind(posted_today(rows, day), KIND_LONG))
+
+
 def long_due(rows: list[dict], now: datetime | None = None) -> bool:
-    """True once it is past the 7 AM IST slot and today's long video is not up yet."""
+    """True after the 7 AM IST slot while today's long count is under LONG_DAILY_CAP."""
     now = now or now_utc()
     ist = now.astimezone(IST)
     if ist.hour < LONG_SLOT_HOUR_IST:
         return False
-    day = ist.date().isoformat()
-    return not rows_of_kind(posted_today(rows, day), KIND_LONG)
+    return longs_today(rows, now) < LONG_DAILY_CAP
+
+
+def hold_shorts_for_longs(rows: list[dict], now: datetime | None = None) -> bool:
+    """True while today's long videos are not yet finished (including before 7 AM IST).
+
+    Auto mode skips Shorts in this window so the 5 longs go out first each day.
+    """
+    return longs_today(rows, now) < LONG_DAILY_CAP
 
 
 def _migrate_posted_rows(path: Path) -> None:

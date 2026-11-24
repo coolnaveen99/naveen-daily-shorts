@@ -390,6 +390,1418 @@
       ],
       "logo_file": "assets/logos/google.png",
       "used": false
+    },
+    {
+      "id": "long-curl-http",
+      "title": "curl for Beginners: GET, POST JSON and Headers",
+      "category": "api",
+      "playlist": "AI Builds & Tools",
+      "brand": "curl",
+      "logo_file": "assets/logos/curl.png",
+      "keywords": [
+        "curl",
+        "http",
+        "json",
+        "headers"
+      ],
+      "sources": [
+        "https://curl.se/docs/manual.html",
+        "https://curl.se/docs/httpscripting.html"
+      ],
+      "hashtags": [
+        "#curl",
+        "#API",
+        "#HTTP"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-postman-collections",
+      "title": "Postman Guide: Collections, Environments and Tests",
+      "category": "api",
+      "playlist": "AI Builds & Tools",
+      "brand": "Postman",
+      "logo_file": "assets/logos/postmanlabs.png",
+      "keywords": [
+        "postman",
+        "collections",
+        "environments",
+        "tests"
+      ],
+      "sources": [
+        "https://learning.postman.com/docs/getting-started/quick-start",
+        "https://learning.postman.com/docs/collections/collections-overview/",
+        "https://learning.postman.com/docs/sending-requests/variables/environment-variables/"
+      ],
+      "hashtags": [
+        "#Postman",
+        "#API"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-linux-cli-files",
+      "title": "Linux Command Line: Files, Pipes and Redirection",
+      "category": "linux",
+      "playlist": "AI Builds & Tools",
+      "brand": "Linux",
+      "keywords": [
+        "linux",
+        "command line",
+        "pipes",
+        "redirection"
+      ],
+      "sources": [
+        "https://ubuntu.com/desktop/docs/en/latest/tutorial/the-linux-command-line-for-beginners/"
+      ],
+      "hashtags": [
+        "#Linux",
+        "#CommandLine"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-ssh-essentials",
+      "title": "SSH Essentials: Keys, Config Files and Port Forwarding",
+      "category": "linux",
+      "playlist": "AI Builds & Tools",
+      "brand": "SSH",
+      "keywords": [
+        "ssh",
+        "keys",
+        "config",
+        "port forwarding"
+      ],
+      "sources": [
+        "https://man.openbsd.org/ssh",
+        "https://man.openbsd.org/ssh-keygen",
+        "https://man.openbsd.org/ssh_config"
+      ],
+      "hashtags": [
+        "#SSH",
+        "#Linux"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-sqlite-sql",
+      "title": "SQL with SQLite: SELECT, JOIN and Indexes",
+      "category": "data",
+      "playlist": "AI Builds & Tools",
+      "brand": "SQLite",
+      "keywords": [
+        "sqlite",
+        "sql",
+        "join",
+        "indexes"
+      ],
+      "sources": [
+        "https://www.sqlite.org/lang_select.html",
+        "https://www.sqlite.org/lang_createtable.html",
+        "https://www.sqlite.org/queryplanner.html"
+      ],
+      "hashtags": [
+        "#SQL",
+        "#SQLite"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-postgres-beginners",
+      "title": "PostgreSQL for Beginners: psql, Tables and Queries",
+      "category": "data",
+      "playlist": "AI Builds & Tools",
+      "brand": "PostgreSQL",
+      "keywords": [
+        "postgresql",
+        "psql",
+        "tables",
+        "queries"
+      ],
+      "sources": [
+        "https://www.postgresql.org/docs/current/tutorial-start.html",
+        "https://www.postgresql.org/docs/current/tutorial-table.html",
+        "https://www.postgresql.org/docs/current/app-psql.html"
+      ],
+      "hashtags": [
+        "#PostgreSQL",
+        "#SQL"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-redis-basics",
+      "title": "Redis Basics: Strings, Hashes and Expiry",
+      "category": "data",
+      "playlist": "AI Builds & Tools",
+      "brand": "Redis",
+      "keywords": [
+        "redis",
+        "strings",
+        "hashes",
+        "expiry"
+      ],
+      "sources": [
+        "https://redis.io/docs/latest/develop/get-started/",
+        "https://redis.io/docs/latest/develop/data-types/"
+      ],
+      "hashtags": [
+        "#Redis",
+        "#Database"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-nginx-proxy",
+      "title": "Nginx Reverse Proxy and HTTPS Setup",
+      "category": "linux",
+      "playlist": "AI Builds & Tools",
+      "brand": "Nginx",
+      "keywords": [
+        "nginx",
+        "reverse proxy",
+        "https"
+      ],
+      "sources": [
+        "https://nginx.org/en/docs/http/ngx_http_proxy_module.html",
+        "https://nginx.org/en/docs/http/configuring_https_servers.html"
+      ],
+      "hashtags": [
+        "#Nginx",
+        "#HTTPS"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-certbot-https",
+      "title": "Let's Encrypt with Certbot: Free HTTPS Certificates",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "brand": "Let's Encrypt",
+      "keywords": [
+        "letsencrypt",
+        "certbot",
+        "https",
+        "certificates"
+      ],
+      "sources": [
+        "https://eff-certbot.readthedocs.io/en/latest/using.html",
+        "https://letsencrypt.org/getting-started/"
+      ],
+      "hashtags": [
+        "#LetsEncrypt",
+        "#HTTPS",
+        "#Security"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-kubectl-quickstart",
+      "title": "kubectl Quickstart: Pods, Deployments and Services",
+      "category": "cloud",
+      "playlist": "AI Builds & Tools",
+      "brand": "Kubernetes",
+      "keywords": [
+        "kubectl",
+        "pods",
+        "deployments",
+        "services"
+      ],
+      "sources": [
+        "https://kubernetes.io/docs/tasks/tools/",
+        "https://kubernetes.io/docs/tutorials/hello-minikube/",
+        "https://kubernetes.io/docs/concepts/workloads/pods/"
+      ],
+      "hashtags": [
+        "#Kubernetes",
+        "#kubectl"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-nodejs-npm",
+      "title": "Node.js and npm: Init, Scripts and Packages",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "Node.js",
+      "keywords": [
+        "nodejs",
+        "npm",
+        "scripts",
+        "packages"
+      ],
+      "sources": [
+        "https://docs.npmjs.com/downloading-and-installing-node-js-and-npm",
+        "https://docs.npmjs.com/creating-a-package-json-file",
+        "https://docs.npmjs.com/cli/v11/using-npm/scripts"
+      ],
+      "hashtags": [
+        "#NodeJS",
+        "#npm"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-typescript-beginners",
+      "title": "TypeScript for Beginners: Types, tsconfig and Compile",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "TypeScript",
+      "keywords": [
+        "typescript",
+        "types",
+        "tsconfig"
+      ],
+      "sources": [
+        "https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html",
+        "https://www.typescriptlang.org/docs/handbook/tsconfig-json.html"
+      ],
+      "hashtags": [
+        "#TypeScript",
+        "#JavaScript"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-css-flexbox-grid",
+      "title": "CSS Layout: Flexbox and Grid from MDN",
+      "category": "web",
+      "playlist": "AI Builds & Tools",
+      "brand": "CSS",
+      "keywords": [
+        "css",
+        "flexbox",
+        "grid",
+        "layout"
+      ],
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout/Basic_concepts_of_flexbox",
+        "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Basic_concepts_of_grid_layout"
+      ],
+      "hashtags": [
+        "#CSS",
+        "#WebDev"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-js-fetch-json",
+      "title": "JavaScript Fetch API and JSON",
+      "category": "web",
+      "playlist": "AI Builds & Tools",
+      "brand": "JavaScript",
+      "keywords": [
+        "javascript",
+        "fetch",
+        "json"
+      ],
+      "sources": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+        "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON"
+      ],
+      "hashtags": [
+        "#JavaScript",
+        "#API"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-chrome-devtools",
+      "title": "Chrome DevTools: Inspect, Network and Console",
+      "category": "web",
+      "playlist": "AI Builds & Tools",
+      "brand": "Chrome",
+      "logo_file": "assets/logos/google.png",
+      "keywords": [
+        "chrome",
+        "devtools",
+        "network",
+        "console"
+      ],
+      "sources": [
+        "https://developer.chrome.com/docs/devtools",
+        "https://developer.chrome.com/docs/devtools/network",
+        "https://developer.chrome.com/docs/devtools/console"
+      ],
+      "hashtags": [
+        "#Chrome",
+        "#DevTools"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-powershell-basics",
+      "title": "PowerShell Basics: Commands, Pipelines and Scripts",
+      "category": "pc",
+      "playlist": "AI Builds & Tools",
+      "brand": "PowerShell",
+      "logo_file": "assets/logos/microsoft.png",
+      "keywords": [
+        "powershell",
+        "pipelines",
+        "scripts"
+      ],
+      "sources": [
+        "https://learn.microsoft.com/powershell/scripting/learn/ps101/01-getting-started",
+        "https://learn.microsoft.com/powershell/scripting/learn/ps101/04-pipelines"
+      ],
+      "hashtags": [
+        "#PowerShell",
+        "#Windows"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-powertoys-guide",
+      "title": "Microsoft PowerToys: FancyZones, Awake and Run",
+      "category": "pc",
+      "playlist": "AI Builds & Tools",
+      "brand": "PowerToys",
+      "logo_file": "assets/logos/microsoft.png",
+      "keywords": [
+        "powertoys",
+        "fancyzones",
+        "awake",
+        "run"
+      ],
+      "sources": [
+        "https://learn.microsoft.com/windows/powertoys/",
+        "https://learn.microsoft.com/windows/powertoys/fancyzones",
+        "https://learn.microsoft.com/windows/powertoys/run"
+      ],
+      "hashtags": [
+        "#PowerToys",
+        "#Windows"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-homebrew-macos",
+      "title": "Homebrew on macOS: Install, Formulae and Casks",
+      "category": "apple",
+      "playlist": "AI Builds & Tools",
+      "brand": "Homebrew",
+      "logo_file": "assets/logos/apple.png",
+      "keywords": [
+        "homebrew",
+        "macos",
+        "formulae",
+        "casks"
+      ],
+      "sources": [
+        "https://docs.brew.sh/Installation",
+        "https://docs.brew.sh/Manpage"
+      ],
+      "hashtags": [
+        "#Homebrew",
+        "#Mac"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-macos-finder-spotlight",
+      "title": "macOS Finder and Spotlight Power User Guide",
+      "category": "apple",
+      "playlist": "AI Builds & Tools",
+      "brand": "macOS",
+      "logo_file": "assets/logos/apple.png",
+      "keywords": [
+        "macos",
+        "finder",
+        "spotlight"
+      ],
+      "sources": [
+        "https://support.apple.com/guide/mac-help/view-items-in-the-finder-mchlp1091/mac",
+        "https://support.apple.com/guide/mac-help/search-with-spotlight-mchlp1008/mac"
+      ],
+      "hashtags": [
+        "#macOS",
+        "#MacTips"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-macos-time-machine",
+      "title": "Time Machine Backups on your Mac",
+      "category": "apple",
+      "playlist": "AI Builds & Tools",
+      "brand": "macOS",
+      "logo_file": "assets/logos/apple.png",
+      "keywords": [
+        "time machine",
+        "backup",
+        "macos"
+      ],
+      "sources": [
+        "https://support.apple.com/guide/mac-help/back-up-your-files-with-time-machine-mh14127/mac",
+        "https://support.apple.com/en-us/104984"
+      ],
+      "hashtags": [
+        "#TimeMachine",
+        "#Mac"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-iphone-shortcuts-focus",
+      "title": "iPhone Productivity: Shortcuts, Focus and Back Tap",
+      "category": "phone",
+      "playlist": "Mobile & Gadgets",
+      "brand": "iPhone",
+      "logo_file": "assets/logos/apple.png",
+      "keywords": [
+        "iphone",
+        "shortcuts",
+        "focus",
+        "back tap"
+      ],
+      "sources": [
+        "https://support.apple.com/guide/shortcuts/welcome/ios",
+        "https://support.apple.com/guide/iphone/set-up-a-focus-iphd679b4b53/ios",
+        "https://support.apple.com/en-us/105101"
+      ],
+      "hashtags": [
+        "#iPhone",
+        "#Shortcuts"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-google-docs-styles",
+      "title": "Google Docs: Styles, Comments and Suggesting Mode",
+      "category": "office",
+      "playlist": "AI Builds & Tools",
+      "brand": "Google Docs",
+      "logo_file": "assets/logos/google.png",
+      "keywords": [
+        "google docs",
+        "styles",
+        "comments",
+        "suggesting"
+      ],
+      "sources": [
+        "https://support.google.com/docs/answer/116338",
+        "https://support.google.com/docs/answer/65129",
+        "https://support.google.com/docs/answer/6033474"
+      ],
+      "hashtags": [
+        "#GoogleDocs",
+        "#Productivity"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-gmail-filters",
+      "title": "Gmail: Filters, Labels and Search Operators",
+      "category": "productivity",
+      "playlist": "AI Builds & Tools",
+      "brand": "Gmail",
+      "logo_file": "assets/logos/google.png",
+      "keywords": [
+        "gmail",
+        "filters",
+        "labels",
+        "search"
+      ],
+      "sources": [
+        "https://support.google.com/mail/answer/6579",
+        "https://support.google.com/mail/answer/118708",
+        "https://support.google.com/mail/answer/7190"
+      ],
+      "hashtags": [
+        "#Gmail",
+        "#Productivity"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-google-drive-sharing",
+      "title": "Google Drive: Sharing, Permissions and Link Access",
+      "category": "productivity",
+      "playlist": "AI Builds & Tools",
+      "brand": "Google Drive",
+      "logo_file": "assets/logos/google.png",
+      "keywords": [
+        "google drive",
+        "sharing",
+        "permissions"
+      ],
+      "sources": [
+        "https://support.google.com/drive/answer/2494822",
+        "https://support.google.com/drive/answer/7166529"
+      ],
+      "hashtags": [
+        "#GoogleDrive",
+        "#Productivity"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-word-styles-toc",
+      "title": "Microsoft Word: Styles, Contents and Track Changes",
+      "category": "office",
+      "playlist": "AI Builds & Tools",
+      "brand": "Word",
+      "logo_file": "assets/logos/microsoft.png",
+      "keywords": [
+        "word",
+        "styles",
+        "table of contents",
+        "track changes"
+      ],
+      "sources": [
+        "https://support.microsoft.com/en-us/word/customize-or-create-new-styles",
+        "https://support.microsoft.com/en-us/word/training/insert-a-table-of-contents",
+        "https://support.microsoft.com/en-us/word/training/track-changes-in-word"
+      ],
+      "hashtags": [
+        "#MicrosoftWord",
+        "#Office"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-powerpoint-master",
+      "title": "Microsoft PowerPoint: Slide Master and Presenter View",
+      "category": "office",
+      "playlist": "AI Builds & Tools",
+      "brand": "PowerPoint",
+      "logo_file": "assets/logos/microsoft.png",
+      "keywords": [
+        "powerpoint",
+        "slide master",
+        "presenter view"
+      ],
+      "sources": [
+        "https://support.microsoft.com/en-us/powerpoint/training/what-is-a-slide-master-in-powerpoint",
+        "https://support.microsoft.com/en-us/powerpoint/training/use-presenter-view-in-powerpoint"
+      ],
+      "hashtags": [
+        "#PowerPoint",
+        "#Office"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-outlook-rules",
+      "title": "Microsoft Outlook: Rules, Focused Inbox and Calendar",
+      "category": "productivity",
+      "playlist": "AI Builds & Tools",
+      "brand": "Outlook",
+      "logo_file": "assets/logos/microsoft.png",
+      "keywords": [
+        "outlook",
+        "rules",
+        "focused inbox",
+        "calendar"
+      ],
+      "sources": [
+        "https://support.microsoft.com/en-us/outlook/mail/manage-email-messages-by-using-rules-in-outlook",
+        "https://support.microsoft.com/en-us/outlook/mail/focused-inbox-for-outlook"
+      ],
+      "hashtags": [
+        "#Outlook",
+        "#Productivity"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-openai-api",
+      "title": "OpenAI API Quickstart: Chat Completions and Streaming",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "brand": "OpenAI",
+      "keywords": [
+        "openai",
+        "api",
+        "chat completions",
+        "streaming"
+      ],
+      "sources": [
+        "https://platform.openai.com/docs/quickstart",
+        "https://platform.openai.com/docs/guides/streaming-responses"
+      ],
+      "hashtags": [
+        "#OpenAI",
+        "#API",
+        "#AI"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-anthropic-claude-api",
+      "title": "Claude API: Messages, System Prompts and Tool Use",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "brand": "Anthropic",
+      "keywords": [
+        "claude",
+        "anthropic",
+        "messages",
+        "tool use"
+      ],
+      "sources": [
+        "https://docs.anthropic.com/en/api/getting-started",
+        "https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/overview"
+      ],
+      "hashtags": [
+        "#Claude",
+        "#Anthropic",
+        "#AI"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-xai-grok-api",
+      "title": "xAI Grok API: Auth, Chat Completions and Models",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "brand": "xAI",
+      "logo_file": "assets/logos/xai-org.png",
+      "keywords": [
+        "xai",
+        "grok",
+        "api",
+        "chat"
+      ],
+      "sources": [
+        "https://docs.x.ai/docs/overview",
+        "https://docs.x.ai/docs/guides/chat-completions"
+      ],
+      "hashtags": [
+        "#Grok",
+        "#xAI",
+        "#API"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-open-webui-guide",
+      "title": "Open WebUI: Install, Models and User Accounts",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "Open WebUI",
+      "logo_file": "assets/logos/open-webui.png",
+      "keywords": [
+        "open webui",
+        "install",
+        "models",
+        "users"
+      ],
+      "sources": [
+        "https://docs.openwebui.com/getting-started/",
+        "https://docs.openwebui.com/getting-started/quick-start/"
+      ],
+      "hashtags": [
+        "#OpenWebUI",
+        "#LocalAI"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-llama-cpp-guide",
+      "title": "llama.cpp: Build, GGUF Models and Server Mode",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "llama.cpp",
+      "logo_file": "assets/logos/ggml-org.png",
+      "keywords": [
+        "llama.cpp",
+        "gguf",
+        "server"
+      ],
+      "sources": [
+        "https://github.com/ggml-org/llama.cpp/blob/master/README.md",
+        "https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md"
+      ],
+      "hashtags": [
+        "#llamacpp",
+        "#LocalAI",
+        "#GGUF"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-whisper-local",
+      "title": "OpenAI Whisper: Transcribe Audio on Your Computer",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "brand": "Whisper",
+      "keywords": [
+        "whisper",
+        "transcribe",
+        "audio",
+        "speech"
+      ],
+      "sources": [
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "hashtags": [
+        "#Whisper",
+        "#SpeechToText"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-notebooklm-guide",
+      "title": "Google NotebookLM: Sources, Audio Overviews and Notes",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "brand": "NotebookLM",
+      "logo_file": "assets/logos/google.png",
+      "keywords": [
+        "notebooklm",
+        "sources",
+        "audio overview"
+      ],
+      "sources": [
+        "https://support.google.com/notebooklm/answer/15724458",
+        "https://support.google.com/notebooklm"
+      ],
+      "hashtags": [
+        "#NotebookLM",
+        "#GoogleAI"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-ufw-firewall",
+      "title": "UFW Firewall on Ubuntu: Allow, Deny and Status",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "brand": "Ubuntu",
+      "keywords": [
+        "ufw",
+        "firewall",
+        "ubuntu"
+      ],
+      "sources": [
+        "https://documentation.ubuntu.com/server/how-to/security/firewalls/",
+        "https://help.ubuntu.com/community/UFW"
+      ],
+      "hashtags": [
+        "#UFW",
+        "#Linux",
+        "#Security"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-wireguard-vpn",
+      "title": "WireGuard VPN Setup for Beginners",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "brand": "WireGuard",
+      "keywords": [
+        "wireguard",
+        "vpn",
+        "setup"
+      ],
+      "sources": [
+        "https://www.wireguard.com/quickstart/",
+        "https://www.wireguard.com/install/"
+      ],
+      "hashtags": [
+        "#WireGuard",
+        "#VPN",
+        "#Security"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-rsync-backups",
+      "title": "rsync Backups: Incremental Copies over SSH",
+      "category": "linux",
+      "playlist": "AI Builds & Tools",
+      "brand": "rsync",
+      "keywords": [
+        "rsync",
+        "backup",
+        "ssh",
+        "incremental"
+      ],
+      "sources": [
+        "https://download.samba.org/pub/rsync/rsync.1",
+        "https://rsync.samba.org/documentation.html"
+      ],
+      "hashtags": [
+        "#rsync",
+        "#Backup",
+        "#Linux"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-cron-crontab",
+      "title": "cron and crontab: Schedule Jobs on Linux",
+      "category": "linux",
+      "playlist": "AI Builds & Tools",
+      "brand": "cron",
+      "keywords": [
+        "cron",
+        "crontab",
+        "schedule",
+        "linux"
+      ],
+      "sources": [
+        "https://manpages.ubuntu.com/manpages/noble/en/man5/crontab.5.html",
+        "https://manpages.ubuntu.com/manpages/noble/en/man1/crontab.1.html"
+      ],
+      "hashtags": [
+        "#cron",
+        "#Linux"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-systemd-services",
+      "title": "systemd Services: Units, Enable and Journal Logs",
+      "category": "linux",
+      "playlist": "AI Builds & Tools",
+      "brand": "systemd",
+      "keywords": [
+        "systemd",
+        "services",
+        "systemctl",
+        "journalctl"
+      ],
+      "sources": [
+        "https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html",
+        "https://www.freedesktop.org/software/systemd/man/latest/systemctl.html",
+        "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+      ],
+      "hashtags": [
+        "#systemd",
+        "#Linux"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-ubuntu-apt",
+      "title": "Ubuntu APT: Update, Install, PPAs and Cleanup",
+      "category": "linux",
+      "playlist": "AI Builds & Tools",
+      "brand": "Ubuntu",
+      "keywords": [
+        "ubuntu",
+        "apt",
+        "ppa",
+        "packages"
+      ],
+      "sources": [
+        "https://ubuntu.com/server/docs/package-management",
+        "https://manpages.ubuntu.com/manpages/noble/en/man8/apt.8.html"
+      ],
+      "hashtags": [
+        "#Ubuntu",
+        "#Linux",
+        "#APT"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-git-hooks",
+      "title": "Git Hooks: pre-commit, commit-msg and Sample Hooks",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "Git",
+      "logo_file": "assets/logos/git.png",
+      "keywords": [
+        "git",
+        "hooks",
+        "pre-commit"
+      ],
+      "sources": [
+        "https://git-scm.com/docs/githooks",
+        "https://git-scm.com/book/en/v2/Customizing-Git-Git-Hooks"
+      ],
+      "hashtags": [
+        "#Git",
+        "#DevTools"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-github-markdown",
+      "title": "Markdown on GitHub: README, Alerts and Code Blocks",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "GitHub",
+      "logo_file": "assets/logos/github.png",
+      "keywords": [
+        "markdown",
+        "github",
+        "readme",
+        "alerts"
+      ],
+      "sources": [
+        "https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax",
+        "https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/quickstart-for-writing-on-github"
+      ],
+      "hashtags": [
+        "#Markdown",
+        "#GitHub"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-github-pull-requests",
+      "title": "GitHub Pull Requests: Open, Review and Merge",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "GitHub",
+      "logo_file": "assets/logos/github.png",
+      "keywords": [
+        "github",
+        "pull requests",
+        "review",
+        "merge"
+      ],
+      "sources": [
+        "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request",
+        "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/reviewing-proposed-changes-in-a-pull-request"
+      ],
+      "hashtags": [
+        "#GitHub",
+        "#PullRequest"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-jq-json",
+      "title": "jq for Beginners: Filter and Transform JSON",
+      "category": "cli",
+      "playlist": "AI Builds & Tools",
+      "brand": "jq",
+      "keywords": [
+        "jq",
+        "json",
+        "filter"
+      ],
+      "sources": [
+        "https://jqlang.github.io/jq/tutorial/",
+        "https://jqlang.github.io/jq/manual/"
+      ],
+      "hashtags": [
+        "#jq",
+        "#JSON",
+        "#CLI"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-tmux-sessions",
+      "title": "tmux: Sessions, Windows and Panes",
+      "category": "cli",
+      "playlist": "AI Builds & Tools",
+      "brand": "tmux",
+      "keywords": [
+        "tmux",
+        "sessions",
+        "windows",
+        "panes"
+      ],
+      "sources": [
+        "https://github.com/tmux/tmux/wiki/Getting-Started"
+      ],
+      "hashtags": [
+        "#tmux",
+        "#Linux",
+        "#CLI"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-vim-survival",
+      "title": "Vim Survival Guide: Motions, Edits and Buffers",
+      "category": "cli",
+      "playlist": "AI Builds & Tools",
+      "brand": "Vim",
+      "keywords": [
+        "vim",
+        "motions",
+        "buffers",
+        "editing"
+      ],
+      "sources": [
+        "https://vimhelp.org/usr_02.txt.html",
+        "https://vimhelp.org/usr_03.txt.html"
+      ],
+      "hashtags": [
+        "#Vim",
+        "#Linux"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-cloudflare-dns",
+      "title": "Cloudflare DNS: Records, Proxy Status and TLS",
+      "category": "cloud",
+      "playlist": "AI Builds & Tools",
+      "brand": "Cloudflare",
+      "keywords": [
+        "cloudflare",
+        "dns",
+        "proxy",
+        "tls"
+      ],
+      "sources": [
+        "https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-dns-records/",
+        "https://developers.cloudflare.com/ssl/edge-certificates/"
+      ],
+      "hashtags": [
+        "#Cloudflare",
+        "#DNS"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-vercel-deploy",
+      "title": "Vercel Deploy: Git, Preview URLs and Env Vars",
+      "category": "cloud",
+      "playlist": "AI Builds & Tools",
+      "brand": "Vercel",
+      "keywords": [
+        "vercel",
+        "deploy",
+        "git",
+        "environment variables"
+      ],
+      "sources": [
+        "https://vercel.com/docs/getting-started-with-vercel",
+        "https://vercel.com/docs/environment-variables"
+      ],
+      "hashtags": [
+        "#Vercel",
+        "#Deploy"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-aws-s3-beginners",
+      "title": "AWS S3 for Beginners: Buckets, Upload and Access",
+      "category": "cloud",
+      "playlist": "AI Builds & Tools",
+      "brand": "AWS",
+      "keywords": [
+        "aws",
+        "s3",
+        "buckets",
+        "upload"
+      ],
+      "sources": [
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/GetStartedWithS3.html",
+        "https://docs.aws.amazon.com/AmazonS3/latest/userguide/creating-bucket.html"
+      ],
+      "hashtags": [
+        "#AWS",
+        "#S3"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-gcloud-shell",
+      "title": "Google Cloud Shell and Your First gcloud Commands",
+      "category": "cloud",
+      "playlist": "AI Builds & Tools",
+      "brand": "Google Cloud",
+      "logo_file": "assets/logos/google.png",
+      "keywords": [
+        "gcloud",
+        "cloud shell",
+        "google cloud"
+      ],
+      "sources": [
+        "https://cloud.google.com/shell/docs/using-cloud-shell",
+        "https://cloud.google.com/sdk/docs/cheatsheet"
+      ],
+      "hashtags": [
+        "#GoogleCloud",
+        "#gcloud"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-pandas-csv",
+      "title": "Pandas for Beginners: CSV, Filters and Groupby",
+      "category": "data",
+      "playlist": "AI Builds & Tools",
+      "brand": "Pandas",
+      "logo_file": "assets/logos/python.png",
+      "keywords": [
+        "pandas",
+        "csv",
+        "filters",
+        "groupby"
+      ],
+      "sources": [
+        "https://pandas.pydata.org/docs/getting_started/intro_tutorials/02_read_write.html",
+        "https://pandas.pydata.org/docs/getting_started/intro_tutorials/03_subset_data.html",
+        "https://pandas.pydata.org/docs/getting_started/intro_tutorials/06_calculate_statistics.html"
+      ],
+      "hashtags": [
+        "#Pandas",
+        "#Python",
+        "#Data"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-jupyter-notebooks",
+      "title": "Jupyter Notebooks: Kernels, Markdown and Export",
+      "category": "data",
+      "playlist": "AI Builds & Tools",
+      "brand": "Jupyter",
+      "logo_file": "assets/logos/python.png",
+      "keywords": [
+        "jupyter",
+        "notebooks",
+        "kernels",
+        "markdown"
+      ],
+      "sources": [
+        "https://jupyter-notebook.readthedocs.io/en/stable/notebook.html",
+        "https://jupyter-notebook.readthedocs.io/en/stable/examples/Notebook/Notebook%20Basics.html"
+      ],
+      "hashtags": [
+        "#Jupyter",
+        "#Python"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-fastapi-first-api",
+      "title": "FastAPI: Path Params, Query Strings and JSON Body",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "FastAPI",
+      "logo_file": "assets/logos/python.png",
+      "keywords": [
+        "fastapi",
+        "path",
+        "query",
+        "json"
+      ],
+      "sources": [
+        "https://fastapi.tiangolo.com/tutorial/first-steps/",
+        "https://fastapi.tiangolo.com/tutorial/path-params/",
+        "https://fastapi.tiangolo.com/tutorial/query-params/",
+        "https://fastapi.tiangolo.com/tutorial/body/"
+      ],
+      "hashtags": [
+        "#FastAPI",
+        "#Python",
+        "#API"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-ffmpeg-basics",
+      "title": "FFmpeg Basics: Cut, Convert and Compress Video",
+      "category": "media",
+      "playlist": "AI Builds & Tools",
+      "brand": "FFmpeg",
+      "keywords": [
+        "ffmpeg",
+        "convert",
+        "compress",
+        "video"
+      ],
+      "sources": [
+        "https://ffmpeg.org/ffmpeg.html",
+        "https://ffmpeg.org/ffmpeg-utils.html"
+      ],
+      "hashtags": [
+        "#FFmpeg",
+        "#Video"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-obs-studio",
+      "title": "OBS Studio: Scenes, Sources and Recording",
+      "category": "media",
+      "playlist": "AI Builds & Tools",
+      "brand": "OBS Studio",
+      "keywords": [
+        "obs",
+        "scenes",
+        "sources",
+        "recording"
+      ],
+      "sources": [
+        "https://obsproject.com/kb/quick-start-guide",
+        "https://obsproject.com/kb/sources-guide"
+      ],
+      "hashtags": [
+        "#OBS",
+        "#Streaming"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-raspberry-pi-imager",
+      "title": "Raspberry Pi: Imager, First Boot and raspi-config",
+      "category": "linux",
+      "playlist": "AI Builds & Tools",
+      "brand": "Raspberry Pi",
+      "keywords": [
+        "raspberry pi",
+        "imager",
+        "first boot",
+        "raspi-config"
+      ],
+      "sources": [
+        "https://www.raspberrypi.com/documentation/computers/getting-started.html",
+        "https://www.raspberrypi.com/documentation/computers/configuration.html"
+      ],
+      "hashtags": [
+        "#RaspberryPi",
+        "#Linux"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-adb-android",
+      "title": "Android adb: Install, Logcat and File Transfer",
+      "category": "phone",
+      "playlist": "Mobile & Gadgets",
+      "brand": "Android",
+      "logo_file": "assets/logos/android.png",
+      "keywords": [
+        "adb",
+        "android",
+        "logcat",
+        "file transfer"
+      ],
+      "sources": [
+        "https://developer.android.com/tools/adb",
+        "https://developer.android.com/tools/releases/platform-tools"
+      ],
+      "hashtags": [
+        "#Android",
+        "#adb"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-bitlocker-windows",
+      "title": "Windows BitLocker: Turn On, Recovery Key and Unlock",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "brand": "Windows",
+      "logo_file": "assets/logos/microsoft.png",
+      "keywords": [
+        "bitlocker",
+        "encryption",
+        "recovery key",
+        "windows"
+      ],
+      "sources": [
+        "https://support.microsoft.com/en-us/windows/security/encryption/device-encryption-in-windows",
+        "https://support.microsoft.com/en-us/windows/security/encryption/bitlocker-drive-encryption",
+        "https://learn.microsoft.com/windows/security/operating-system-security/data-protection/bitlocker/"
+      ],
+      "hashtags": [
+        "#BitLocker",
+        "#Windows",
+        "#Security"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-onedrive-sync",
+      "title": "OneDrive: Sync, Files On-Demand and Sharing",
+      "category": "productivity",
+      "playlist": "AI Builds & Tools",
+      "brand": "OneDrive",
+      "logo_file": "assets/logos/microsoft.png",
+      "keywords": [
+        "onedrive",
+        "sync",
+        "files on-demand",
+        "sharing"
+      ],
+      "sources": [
+        "https://support.microsoft.com/office/sync-files-with-onedrive-in-windows-615391c4-2bd3-4aae-a42a-858262e42a49",
+        "https://support.microsoft.com/office/save-disk-space-with-onedrive-files-on-demand-for-windows-10-0e6860d3-d9f3-4971-b321-7092438fb38e"
+      ],
+      "hashtags": [
+        "#OneDrive",
+        "#Microsoft365"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-linkedin-job-profile",
+      "title": "LinkedIn Profile: Featured, Skills and Open to Work",
+      "category": "career",
+      "playlist": "Career & Jobs",
+      "brand": "LinkedIn",
+      "logo_file": "assets/logos/linkedin.png",
+      "keywords": [
+        "linkedin",
+        "featured",
+        "skills",
+        "open to work"
+      ],
+      "sources": [
+        "https://www.linkedin.com/help/linkedin/answer/a554351",
+        "https://www.linkedin.com/help/linkedin/answer/a550399",
+        "https://www.linkedin.com/help/linkedin/answer/a507508",
+        "https://www.linkedin.com/help/linkedin/answer/a549047"
+      ],
+      "hashtags": [
+        "#LinkedIn",
+        "#Career"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-regex-grep",
+      "title": "Regular Expressions with grep and find",
+      "category": "cli",
+      "playlist": "AI Builds & Tools",
+      "brand": "grep",
+      "keywords": [
+        "regex",
+        "grep",
+        "find",
+        "regular expressions"
+      ],
+      "sources": [
+        "https://www.gnu.org/software/grep/manual/grep.html",
+        "https://www.gnu.org/software/grep/manual/html_node/Regular-Expressions.html"
+      ],
+      "hashtags": [
+        "#Regex",
+        "#Linux",
+        "#CLI"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-windows-defender",
+      "title": "Microsoft Defender: Threats, Firewall and Folder Access",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "brand": "Windows",
+      "logo_file": "assets/logos/microsoft.png",
+      "keywords": [
+        "defender",
+        "firewall",
+        "controlled folder access",
+        "windows security"
+      ],
+      "sources": [
+        "https://support.microsoft.com/en-us/windows/security/protect-your-pc-from-ransomware",
+        "https://support.microsoft.com/en-us/windows/security/threat-malware-protection/virus-and-threat-protection-in-the-windows-security-app"
+      ],
+      "hashtags": [
+        "#WindowsSecurity",
+        "#Defender"
+      ],
+      "used": false
     }
   ]
 }

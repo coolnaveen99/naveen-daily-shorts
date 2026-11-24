@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""One upload end to end: a Short (tutorial/news) or the daily long tutorial.
+"""One upload end to end: a long 16:9 tutorial or a Short (tutorial/news).
 
 Used by GitHub Actions. Never uploads when --skip-upload is set.
-Schedule: up to 5 Shorts a day, plus 1 long 16:9 tutorial on the first
-eligible run after 7 AM IST. Both share the 25-minute gap and the
-uploadLimitExceeded/quotaExceeded block in data/state.json.
+Schedule: up to 5 long tutorials first each IST day (eligible runs after
+7 AM IST), then up to 10 Shorts, for a total cap of 15. Both share the
+25-minute gap and the uploadLimitExceeded/quotaExceeded block in
+data/state.json.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from pipeline.common import (
     ROOT,
     WORK_DIR,
     can_publish,
+    hold_shorts_for_longs,
     long_due,
     next_mode,
     now_ist_iso,
@@ -142,13 +144,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-upload", action="store_true", help="Render only; do not call YouTube")
     parser.add_argument("--script", type=Path, default=None, help="Use an existing script JSON instead of Gemini")
     parser.add_argument("--mode", choices=["auto", "tutorial", "news", "long"], default="auto",
-                        help="auto = Shorts (~70%% tutorials / 30%% news) + 1 long tutorial after 7 AM IST")
+                        help="auto = 5 long tutorials first after 7 AM IST, then 10 Shorts (~70%% tutorials / 30%% news)")
     parser.add_argument("--long-topic", default=None, help="Force a long topic id from data/long_topics.json")
     parser.add_argument("--tutorial", default=None, help="Force a tutorial id from data/tutorials.json")
     args = parser.parse_args(argv)
 
     print(f"Naveen Daily Shorts run at {now_ist_iso()}", flush=True)
     rows = read_posted()
+    if (
+        args.mode == "auto"
+        and not args.theme
+        and not args.tutorial
+        and not args.script
+        and not args.long_topic
+        and hold_shorts_for_longs(rows)
+        and not long_due(rows)
+    ):
+        print(
+            "Waiting for 7 AM IST long-video slot; Shorts wait until today's long videos are done",
+            flush=True,
+        )
+        return 0
     script_is_long = False
     if args.script:
         try:
@@ -160,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     if want_long:
         ok, reason, info = can_publish(rows=rows, skip_upload=args.skip_upload, kind=KIND_LONG)
-        print(f"Today ({info['day']} IST): {info['count']}/{info['cap']} long video logged", flush=True)
+        print(f"Today ({info['day']} IST): {info['count']}/{info['cap']} long videos logged", flush=True)
         if ok:
             result = run_long(args, rows)
             if result is not None:
