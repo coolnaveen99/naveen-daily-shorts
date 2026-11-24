@@ -20,6 +20,8 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
+import numpy as np
+
 from pipeline.common import WORK_DIR
 
 USER_AGENT = (
@@ -224,18 +226,122 @@ def extract_image_urls(raw_html: str, page_url: str) -> list[dict]:
 # Download and validate
 # ---------------------------------------------------------------------------
 
+
+# ---------------------------------------------------------------------------
+# Reject typographic / document backgrounds (Wikipedia pages, scans, code dumps)
+# ---------------------------------------------------------------------------
+
+_TEXT_BG_META = re.compile(
+    r"(?i)("
+    r"wikipedia|wikisource|wikibooks|wiktionary|wikiquote|mediawiki|"
+    r"screenshot|screencap|screen.?grab|screen.?shot|"
+    r"scanned?\s+(?:page|text|document|book)|"
+    r"document\s+scan|book\s+page|manuscript|typescript|"
+    r"newspaper\s+page|article\s+page|full[\s-]text|"
+    r"books?\s+from\s+the\s+|pdf[\s-]page|"
+    r"typograph(?:y|ic)|text.?heavy|"
+    r"user'?s?\s+guide\b|guida\s+allo"
+    r")"
+)
+
+
+def looks_text_metadata(*parts: str) -> bool:
+    """True when a title, credit, or URL points at a document or wiki page."""
+    blob = " ".join(str(p or "") for p in parts)
+    return bool(_TEXT_BG_META.search(blob))
+
+
+def is_text_heavy_image(im) -> bool:
+    """Detect document pages, Wikipedia screenshots, code dumps, typographic covers.
+
+    Works on the source photo (not a composited Short frame). Looks for many
+    glyph-like ink runs arranged in rows on a relatively flat field.
+    """
+    from PIL import Image, ImageFilter
+
+    if im is None:
+        return False
+    try:
+        rgb = im.convert("RGB")
+    except Exception:  # noqa: BLE001
+        return False
+    w, h = rgb.size
+    if w < 40 or h < 40:
+        return False
+    # Ignore a thin outer margin so frames and borders do not dominate.
+    crop = rgb.crop((int(w * 0.05), int(h * 0.05), int(w * 0.95), int(h * 0.95)))
+    target_w = 320
+    target_h = max(120, int(crop.height * target_w / max(1, crop.width)))
+    small = crop.resize((target_w, target_h), Image.Resampling.BILINEAR)
+    gray = small.convert("L")
+    arr = np.asarray(gray, dtype=np.float32)
+    # Fine detail that disappears under a modest blur is typically type, not scenery.
+    blur = np.asarray(gray.filter(ImageFilter.GaussianBlur(radius=2.4)), dtype=np.float32)
+    fine_frac = float((np.abs(arr - blur) > 14).mean())
+    chroma = float((np.asarray(small, dtype=np.float32).max(axis=2)
+                    - np.asarray(small, dtype=np.float32).min(axis=2)).mean())
+
+    def _row_fraction(gray_arr: np.ndarray) -> float:
+        mean = float(gray_arr.mean())
+        candidates = (gray_arr < mean - 18, gray_arr > mean + 18)
+        best = 0.0
+        for ink in candidates:
+            frac = float(ink.mean())
+            if not (0.03 <= frac <= 0.42):
+                continue
+            flips = np.abs(np.diff(ink.astype(np.int8), axis=1)).sum(axis=1)
+            inkf = ink.mean(axis=1)
+            rows = (flips >= 8) & (inkf > 0.04) & (inkf < 0.55)
+            # Prefer clustered line-like runs over a scattered window grid.
+            clustered = 0
+            run = 0
+            for flag in rows:
+                if flag:
+                    run += 1
+                    if run == 2:
+                        clustered += 1
+                else:
+                    run = 0
+            best = max(best, float(rows.mean()) * (1.0 + 0.15 * min(clustered, 8)))
+        return best
+
+    text_rows = _row_fraction(arr)
+    # Conservative on chroma so detailed photographs (shops, desks, buildings)
+    # are not mistaken for type. Wikipedia pages, scans and code dumps are
+    # nearly monochrome; typographic covers are usually low-to-mid chroma.
+    if chroma < 18 and fine_frac >= 0.10 and text_rows >= 0.20:
+        return True
+    # Very dense body text (a wiki article or document) even with a slight tint.
+    if fine_frac >= 0.35 and text_rows >= 0.25 and chroma < 28:
+        return True
+    return False
+
+
+def soften_text_background(im):
+    """Last-resort blur and darken when a text-heavy photo cannot be replaced."""
+    from PIL import Image, ImageFilter, ImageEnhance
+
+    out = im.convert("RGB").filter(ImageFilter.GaussianBlur(radius=18))
+    out = ImageEnhance.Brightness(out).enhance(0.42)
+    return out
+
+
 def _image_ok(path: Path) -> bool:
+
     try:
         from PIL import Image
 
         with Image.open(path) as im:
             im = im.convert("RGB")
             w, h = im.size
+            heavy = is_text_heavy_image(im)
     except Exception:  # noqa: BLE001
         return False
     if min(w, h) < MIN_SIDE or max(w, h) < MIN_LONG_SIDE:
         return False
     if max(w, h) / max(1, min(w, h)) > MAX_ASPECT:
+        return False
+    if heavy:
         return False
     return True
 
@@ -327,13 +433,20 @@ def search_commons(query: str, limit: int = 6, get_fn=_request) -> list[dict]:
         file_url = info.get("thumburl") or info.get("url")
         if not file_url:
             continue
+        title = page.get("title") or ""
+        desc = _strip_tags((meta.get("ImageDescription") or {}).get("value") or "")
+        cats = _strip_tags((meta.get("Categories") or {}).get("value") or "")
+        obj = _strip_tags((meta.get("ObjectName") or {}).get("value") or "")
         who = artist or "Wikimedia Commons"
         credit = f"Wikimedia Commons / {who} ({license_name})" if license_name else f"Wikimedia Commons / {who}"
+        if looks_text_metadata(title, desc, cats, obj, credit, file_url):
+            continue
         out.append({
             "url": file_url,
             "credit": credit,
             "kind": "commons",
             "license": license_name or "CC",
+            "title": title,
         })
     return out
 
@@ -366,11 +479,20 @@ def search_openverse(query: str, limit: int = 6, get_fn=_request) -> list[dict]:
             license_name = "CC0" if item.get("license") == "cc0" else "Public Domain"
         creator = item.get("creator") or "Openverse"
         credit = f"Openverse / {creator} ({license_name})"
+        title = item.get("title") or ""
+        tags = item.get("tags") or []
+        tag_text = " ".join(
+            (tag if isinstance(tag, str) else str((tag or {}).get("name") or ""))
+            for tag in (tags if isinstance(tags, list) else [tags])
+        )
+        if looks_text_metadata(title, tag_text, credit, file_url, creator):
+            continue
         out.append({
             "url": file_url,
             "credit": credit,
             "kind": "openverse",
             "license": license_name,
+            "title": title,
         })
     return out
 
@@ -489,6 +611,13 @@ def collect_backgrounds(
         phrase = " ".join(str(phrase).split())
         if phrase and phrase not in queries:
             queries.append(phrase)
+    # Prefer real photographs over typographic or document hits.
+    photo_queries = []
+    for query in queries:
+        photo = f"{query} photograph"
+        if photo not in queries and photo not in photo_queries:
+            photo_queries.append(photo)
+    queries.extend(photo_queries)
     found: list[dict] = []
     seen_urls: set[str] = set()
 
@@ -499,6 +628,8 @@ def collect_backgrounds(
             url = item.get("url") or ""
             key = url.split("?")[0].lower()
             if not url or key in seen_urls:
+                continue
+            if looks_text_metadata(url, item.get("credit") or "", item.get("title") or ""):
                 continue
             dest = cache_dir / _cache_name(url, slug, len(found))
             if dest.exists() and _image_ok(dest):

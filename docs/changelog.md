@@ -1,5 +1,7 @@
 # Changelog
 
+- **Make Shorts endings and typography readable: one Naveen Daily CTA, no hook-loop filler, and reject text-heavy backgrounds.** The spoken close is a single line that names the channel (no “The first second has the answer” or hook echo). A sanitizer strips leaked hook/answer/timing phrases from scripts. On-screen text stays in the YouTube Shorts safe zone (top 15%, right 15%, bottom 25%) on a dark plate, and Wikipedia/document backgrounds are rejected or softened.
+
 - **Pause all gaming topics behind `data/settings.json` (`gaming_enabled: false`) and steer that share to open-source LLM and practical AI tutorials.** The GAMING theme and game news in other feeds (including GTA 6) stay off until the flag is set back to `true`. The GAMING rotation slot goes to the AI theme, and Shorts/long pickers prefer `local-ai` / `ai-tools`. Daily caps and the upload-block backoff are unchanged.
 
 - **Raise the daily target to 5 long tutorials + 10 Shorts (cap 15), prioritise longs after 7 AM IST, cap GTA 6 at one Short per week, and expand `data/long_topics.json` to 60+ how-to topics.** Auto mode holds Shorts until today's long cap is filled. Gaming news is ranked so one title or platform does not dominate. The `uploadLimitExceeded` / `quotaExceeded` block in `data/state.json` is unchanged. A 15/day target may re-hit YouTube's new-channel rolling cap.

@@ -40,7 +40,7 @@ never stated as fact.
 
 Videos are 1080×1920, 30 fps, H.264, about 25–45 seconds (max 60). There is
 no music, no logos from other brands, and no game or trailer footage — only
-text-led graphics. On-screen text stays out of YouTube's overlays (top 8%,
+text-led graphics. On-screen text stays out of YouTube's overlays (top 15%,
 right 15%, bottom 25%).
 
 This repository is private. Do not put API keys or tokens in the code.
@@ -217,7 +217,7 @@ News still rotates themes and never repeats the last news theme.
   full-screen official or CC-licensed photos (2-4, changing with each beat) with a
   Ken Burns pan and a dark text scrim, numbered steps with the exact command in a
   monospace terminal card, a small official-logo badge, an on-screen and description
-  `Image: <source>` credit, and a short spoken subscribe CTA that loops back to the hook.
+  `Image: <source>` credit, and a short spoken subscribe CTA that names Naveen Daily.
   If no photo is found, the colour template is used.
 - Logos: unmodified official logos in `assets/logos/` (sources in
   `assets/logos/ATTRIBUTION.md`); `logo_url` is downloaded only if the file is

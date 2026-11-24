@@ -18,22 +18,28 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from pipeline.growth import (  # noqa: E402
+    CANONICAL_CTA,
     COMMENT_SCOPE_HINT,
     TITLE_LIMIT,
     build_engagement_comment,
     finalize_script,
     format_short_title,
+    has_meta_phrase,
     loop_ending,
+    named_cta,
     needs_force_ssl_scope,
     normalize_hook,
     pick_presentation,
+    sanitize_spoken_text,
 )
 from pipeline.images import (  # noqa: E402
     append_image_credits,
     assign_backgrounds,
     credit_label,
     extract_image_urls,
+    is_text_heavy_image,
     keywords_from,
+    looks_text_metadata,
     prepare_cover,
     search_stock,
 )
@@ -53,10 +59,36 @@ class HookTitleCtaTests(unittest.TestCase):
         long_title = format_short_title("A" * 80)
         self.assertLessEqual(len(long_title), 60)
 
-    def test_loop_ending_flows_back_to_hook(self):
+    def test_loop_ending_is_exactly_one_named_cta(self):
         ending = loop_ending("Run AI on your own laptop, free and offline.", "Follow for a new tech trick daily.")
-        self.assertIn("Follow for a new tech trick daily.", ending)
-        self.assertIn("Run AI on your own laptop, free and offline", ending)
+        self.assertEqual(ending, CANONICAL_CTA)
+        self.assertIn("Naveen Daily", ending)
+        self.assertNotIn("first second", ending.lower())
+        self.assertNotIn("That's how", ending)
+        question = loop_ending("Want ChatGPT on your laptop?", "Save this, and follow for the next tutorial.")
+        self.assertEqual(question, CANONICAL_CTA)
+        self.assertNotIn("first second", question.lower())
+        self.assertEqual(ending.count("."), 1)
+
+    def test_sanitize_spoken_text_strips_meta_phrases(self):
+        dirty = (
+            "Install Ollama. The first second has the answer. "
+            "A punchy spoken first line of max 12 words. Then pull a model."
+        )
+        clean = sanitize_spoken_text(dirty)
+        self.assertIn("Install Ollama", clean)
+        self.assertIn("pull a model", clean)
+        self.assertFalse(has_meta_phrase(clean))
+        self.assertNotRegex(clean, r"(?i)first second")
+        self.assertNotRegex(clean, r"(?i)punchy")
+        self.assertNotRegex(clean, r"(?i)max 12 words")
+        leaked = sanitize_spoken_text("Hook: Run a local model offline. That's how — run a local model offline.")
+        self.assertIn("Run a local model offline", leaked)
+        self.assertNotRegex(leaked, r"(?i)that's how")
+        self.assertFalse(has_meta_phrase(leaked))
+        self.assertTrue(has_meta_phrase("The first second is the answer."))
+        self.assertEqual(named_cta("Follow for a new tech trick daily."), CANONICAL_CTA)
+        self.assertIn("Naveen Daily", named_cta("Follow Naveen Daily for more tech tutorials."))
 
     def test_voice_choice_is_stable(self):
         a = pick_presentation("ollama-quickstart", tutorial=True)
@@ -92,6 +124,11 @@ class HookTitleCtaTests(unittest.TestCase):
         self.assertLessEqual(len(out["title"]), 60)
         self.assertNotIn("#Shorts", out["title"])
         self.assertIn("Follow", out["scenes"][-1]["headline"])
+        self.assertIn("Naveen Daily", out["scenes"][-1]["headline"])
+        self.assertEqual(out["scenes"][-1]["narration"], named_cta(out["scenes"][-1]["narration"]))
+        self.assertNotIn("That's how", out["script"])
+        self.assertNotRegex(out["script"], r"(?i)first second")
+        self.assertFalse(has_meta_phrase(out["script"]))
         self.assertIn("comment", out)
         self.assertTrue(out["comment"])
 
@@ -150,6 +187,52 @@ class ImageBackgroundTests(unittest.TestCase):
     def test_keywords_prefer_brand_and_title(self):
         words = keywords_from("Ollama", "Install Ollama on Windows in 60s")
         self.assertIn("Ollama", words)
+
+    def test_looks_text_metadata_flags_wiki_and_scans(self):
+        self.assertTrue(looks_text_metadata("File:Persian Wikipedia article.png", "Wikimedia Commons"))
+        self.assertTrue(looks_text_metadata("Screenshot of a settings page"))
+        self.assertFalse(looks_text_metadata("Wikimedia Commons / Ada (CC BY-SA 4.0)", "laptop on a desk"))
+
+    def test_is_text_heavy_image_rejects_documents_not_photos(self):
+        from PIL import ImageDraw, ImageFont
+
+        doc = Image.new("RGB", (900, 1400), (250, 250, 248))
+        draw = ImageDraw.Draw(doc)
+        try:
+            fnt = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 22)
+        except OSError:
+            fnt = ImageFont.load_default()
+        y = 40
+        line = "The first paragraph of a document page describes the official steps. "
+        for i in range(36):
+            draw.text((40, y), (line * 3)[i % 20:] + f" line {i} more words here.", fill=(20, 20, 20), font=fnt)
+            y += 34
+        self.assertTrue(is_text_heavy_image(doc))
+
+        typo = Image.new("RGB", (800, 1200), (30, 24, 18))
+        tdraw = ImageDraw.Draw(typo)
+        try:
+            big = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 72)
+        except OSError:
+            big = fnt
+        yy = 80
+        for word in ("GUIDA", "ALLO", "STUDIO", "DELLA", "LINGUA", "ITALIANA", "VOLUME", "PRIMO"):
+            tdraw.text((60, yy), word, fill=(245, 240, 230), font=big)
+            yy += 110
+        self.assertTrue(is_text_heavy_image(typo))
+
+        photo = Image.new("RGB", (900, 1400), (0, 0, 0))
+        pdraw = ImageDraw.Draw(photo)
+        for i, color in enumerate(((80, 140, 200), (40, 90, 50), (180, 150, 90), (30, 40, 70))):
+            pdraw.ellipse((60 + i * 40, 120 + i * 180, 700 - i * 30, 520 + i * 180), fill=color)
+        # Soft photographic noise, not glyph rows.
+        import numpy as np
+        arr = np.asarray(photo, dtype=np.int16)
+        rng = np.random.default_rng(0)
+        arr = np.clip(arr + rng.normal(0, 8, arr.shape), 0, 255).astype(np.uint8)
+        from PIL import Image as _Image, ImageFilter
+        photo = _Image.fromarray(arr, "RGB").filter(ImageFilter.GaussianBlur(radius=6))
+        self.assertFalse(is_text_heavy_image(photo))
 
 
 class CommentScopeTests(unittest.TestCase):

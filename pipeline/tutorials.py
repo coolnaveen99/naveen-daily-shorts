@@ -36,7 +36,7 @@ from pipeline.common import (
 
     prefer_open_llm_topics,
 )
-from pipeline.growth import finalize_script, normalize_hook, series_line
+from pipeline.growth import finalize_script, has_meta_phrase, normalize_hook, sanitize_spoken_text, series_line
 from pipeline.images import attach_backgrounds
 from pipeline.docfetch import DocFetchError, fetch_doc_text
 from pipeline.dedup import long_teaser_of, short_conflict
@@ -44,8 +44,8 @@ from pipeline.dedup import long_teaser_of, short_conflict
 LOW_BACKLOG = 5
 MAX_TOPIC_TRIES = 3
 MIN_STEPS, MAX_STEPS = 3, 5
-END_HEADLINE = "Save this + follow for more"
-END_NARRATION = "Save this and follow Naveen Daily for more."
+END_HEADLINE = "Follow Naveen Daily for a new tech trick every day"
+END_NARRATION = "Follow Naveen Daily for a new tech trick every day."
 
 
 class SkipTutorial(Exception):
@@ -245,11 +245,13 @@ Rules:
 - "say": what the narrator says for that step, max 22 words, Indian English,
   simple words. Do NOT read long commands aloud; say what they do.
 - "label": on-screen step text, max 7 words.
-- "hook": a punchy spoken first line of max 12 words — a question or a bold
-  promise of the result, no intro ("hey guys", "in this video"). Example:
+- "hook": at most 12 spoken words. Ask a question or promise the result, with
+  no intro ("hey guys", "in this video"). Example:
   "Run ChatGPT-style AI on your own laptop, free and offline."
-- Total spoken words (hook + all steps) between 55 and 110. Do not write an ending
-  or subscribe line; one is added automatically so the last line loops back to the hook.
+  Put only words the host should say. Never include writing instructions,
+  the labels hook or CTA, or timing notes.
+- Total spoken words (hook + all steps) between 55 and 110. Do not write a
+  closing or channel line; a single subscribe sentence is added later.
 - No hype, no prices, no claims that are not in the documentation.
 
 Return ONLY this JSON:
@@ -290,13 +292,17 @@ def validate_tutorial(raw: dict, topic: dict, doc_text: str, backlog: dict) -> d
     hook = normalize_hook(str(raw.get("hook") or ""))
     if not hook:
         raise ValueError("Tutorial is missing a hook")
+    if has_meta_phrase(hook):
+        raise ValueError("Tutorial hook contains meta phrases")
     steps = []
     dropped = 0
     for step in raw.get("steps") or []:
         if not isinstance(step, dict):
             continue
-        say = re.sub(r"\s+", " ", str(step.get("say") or "")).strip()
-        label = re.sub(r"\s+", " ", str(step.get("label") or say)).strip()
+        say = sanitize_spoken_text(re.sub(r"\s+", " ", str(step.get("say") or "")).strip())
+        if has_meta_phrase(say):
+            continue
+        label = sanitize_spoken_text(re.sub(r"\s+", " ", str(step.get("label") or say)).strip()) or say
         command = str(step.get("command") or "").strip().strip("`").strip()
         command = re.sub(r"^[$>]\s+", "", command)
         if not say:

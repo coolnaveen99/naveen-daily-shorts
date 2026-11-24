@@ -824,7 +824,7 @@ Return ONLY a JSON object with this shape:
   "headline": "plain headline without hashtags, for our log",
   "kicker": "short date or label such as 18 NOV 2026",
   "slug": "kebab-case-slug",
-  "script": "70 to 110 words. Start with a punchy one-sentence hook as a question or bold promise (no 'hey guys' or 'in this video'). Then the fact, one or two supporting details, and a 'Why it matters:' sentence. Do not write a subscribe line; one is added automatically so the ending loops back to the hook.",
+  "script": "70 to 110 words. Start with one spoken opening sentence as a question or bold promise (no 'hey guys' or 'in this video'). Then the fact, one or two supporting details, and a 'Why it matters:' sentence. Do not write a closing or channel line; a single subscribe sentence is added later. Never include writing instructions or timing notes in the script.",
   "description": "2-3 short plain lines summarising the story (no links, no hashtags; key points and the source are added automatically)",
   "source_url": "{item['link']}",
   "source_name": "publisher name",

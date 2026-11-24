@@ -12,10 +12,10 @@ TITLE_LIMIT = 60
 FORCE_SSL_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl"
 COMMENT_SCOPE_HINT = "needs force-ssl scope"
 
+# Every spoken and on-screen CTA must name the channel. No nameless variants.
+CANONICAL_CTA = "Follow Naveen Daily for a new tech trick every day."
 SUBSCRIBE_CTAS = (
-    "Follow for a new tech trick daily.",
     "Follow Naveen Daily for a new tech trick every day.",
-    "Save this, and follow for the next tutorial.",
     "Follow Naveen Daily for more tech tutorials.",
 )
 
@@ -72,9 +72,46 @@ WEAK_HOOK_PREFIXES = (
     "what's up",
 )
 
-_OLD_ENDINGS = re.compile(
-    r"\s*(?:Save this and follow Naveen Daily for more\.|"
-    r"Follow Naveen Daily for daily tech news\.)\s*$",
+# Prompt / template leakage and hook-loop filler that must never be spoken.
+_META_PATTERN = re.compile(
+    r"(?:"
+    r"the\s+first\s+second\s+(?:is|has|holds|contains)\s+the\s+answer"
+    r"|(?:the\s+)?answer\s+(?:is|has|lives|sits)\s+in\s+the\s+first\s+second"
+    r"|in\s+the\s+first\s+second\s+is\s+the\s+answer"
+    r"|that'?s\s+how\s*[—–-]\s*[^.!?]*"
+    r"|loops?\s+back\s+to\s+the\s+hook"
+    r"|(?:a\s+)?punchy\s+spoken\s+first\s+line(?:\s+of\s+max(?:imum)?\s+\d+\s+words)?"
+    r"|spoken\s+first\s+line(?:\s+of\s+max(?:imum)?\s+\d+\s+words)?"
+    r"|max(?:imum)?\s+\d+\s+words"
+    r"|do\s+not\s+write\s+an?\s+(?:ending|subscribe(?:\s+line)?)"
+    r"|one\s+is\s+added\s+automatically(?:\s+so\s+the\s+last\s+line\s+loops?\s+back\s+to\s+the\s+hook)?"
+    r"|subscribe\s+line"
+    r"|hook\s+instructions?"
+    r"|this\s+is\s+the\s+hook"
+    r"|write\s+(?:a\s+|the\s+)?hook\b"
+    r"|(?:^|[.!?]\s+)(?:hook|cta|ending|narration)\s*:\s*"
+    r")"
+    r"[^.!?]*",
+    re.I,
+)
+
+_META_LABEL = re.compile(
+    r"^\s*(?:hook|cta|ending|narration|subscribe(?:\s+line)?)\s*:\s*",
+    re.I,
+)
+
+_TRAILING_ENDINGS = re.compile(
+    r"\s*(?:"
+    r"Save this and follow Naveen Daily for more\.|"
+    r"Follow Naveen Daily for daily tech news\.|"
+    r"Follow Naveen Daily for a new tech trick every day\.|"
+    r"Follow Naveen Daily for more tech tutorials\.|"
+    r"Follow for a new tech trick daily\.|"
+    r"Save this, and follow for the next tutorial\.|"
+    r"Save this \+ follow for more\.|"
+    r"The first second (?:has|is|holds) the answer\.|"
+    r"That'?s how\s*[—–-]\s*[^.!?]+[.!]?"
+    r")\s*$",
     re.I,
 )
 
@@ -106,19 +143,66 @@ def first_sentence(text: str) -> str:
     return parts[0] if parts else ""
 
 
+def has_meta_phrase(text: str) -> bool:
+    """True when spoken copy still contains hook/answer/timing prompt leakage."""
+    blob = re.sub(r"\s+", " ", text or "").strip()
+    if not blob:
+        return False
+    if _META_LABEL.search(blob):
+        return True
+    return bool(_META_PATTERN.search(blob))
+
+
+def sanitize_spoken_text(text: str) -> str:
+    """Strip meta phrases about hooks, answers, and seconds from spoken copy."""
+    raw = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not raw:
+        return ""
+    parts = re.split(r"(?<=[.!?])\s+", raw)
+    kept: list[str] = []
+    for part in parts:
+        part = _META_LABEL.sub("", part).strip()
+        if not part:
+            continue
+        if has_meta_phrase(part):
+            cleaned = _META_PATTERN.sub(" ", part)
+            cleaned = _META_LABEL.sub("", cleaned)
+            cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,;:.-–—")
+            if not cleaned or has_meta_phrase(cleaned) or word_count(cleaned) < 2:
+                continue
+            part = cleaned
+        if part and part[-1] not in ".!?":
+            part += "."
+        kept.append(part)
+    return " ".join(kept)
+
+
+def named_cta(cta: str | None = None) -> str:
+    """Return one clean CTA sentence that names Naveen Daily."""
+    text = re.sub(r"\s+", " ", (cta or "").strip())
+    if text and "naveen daily" in text.lower() and not has_meta_phrase(text):
+        # A usable CTA is a single short sentence, not a hook echo.
+        if text.count(".") + text.count("!") + text.count("?") <= 1 and word_count(text) <= 16:
+            if text[-1] not in ".!?":
+                text += "."
+            return text
+    return CANONICAL_CTA
+
+
 def normalize_hook(text: str, fallback: str = "") -> str:
     """One punchy sentence: strip weak intros, keep a question or bold promise."""
-    hook = re.sub(r"\s+", " ", str(text or "")).strip().strip("\"'")
+    hook = sanitize_spoken_text(re.sub(r"\s+", " ", str(text or "")).strip().strip("\"'"))
     low = hook.lower()
     for prefix in WEAK_HOOK_PREFIXES:
         if low.startswith(prefix):
             hook = hook[len(prefix):].lstrip(" ,:-")
+            hook = sanitize_spoken_text(hook)
             if hook:
                 hook = hook[0].upper() + hook[1:]
             break
     hook = hook.strip()
     if not hook:
-        hook = re.sub(r"\s+", " ", fallback or "").strip()
+        hook = sanitize_spoken_text(re.sub(r"\s+", " ", fallback or "").strip())
     if hook and hook[-1] not in ".!?":
         hook += "."
     return hook
@@ -139,7 +223,7 @@ def pick_presentation(seed: str, *, tutorial: bool = False) -> dict:
     """Stable voice, layout, motion and CTA choices for a topic/story seed."""
     voice = dict(VOICES[stable_index(f"{seed}:voice", len(VOICES))])
     voice["rate"] = voice["tutorial_rate"] if tutorial else voice["news_rate"]
-    cta = SUBSCRIBE_CTAS[stable_index(f"{seed}:cta", len(SUBSCRIBE_CTAS))]
+    cta = named_cta(SUBSCRIBE_CTAS[stable_index(f"{seed}:cta", len(SUBSCRIBE_CTAS))])
     return {
         "voice": voice,
         "cta": cta,
@@ -152,32 +236,38 @@ def pick_presentation(seed: str, *, tutorial: bool = False) -> dict:
 
 
 def cta_headline(cta: str) -> str:
-    return re.sub(r"\s+", " ", (cta or "").strip()).rstrip(".")
+    return re.sub(r"\s+", " ", named_cta(cta)).strip().rstrip(".")
 
 
 def loop_ending(hook: str, cta: str) -> str:
-    """Short spoken close: a subscribe CTA, then a line that flows back into the hook."""
-    cta = (cta or SUBSCRIBE_CTAS[0]).strip()
-    core = (hook or "").rstrip(".!? ").strip()
-    if not core:
-        return cta
-    if (hook or "").endswith("?"):
-        return f"{cta} The first second has the answer."
-    return f"{cta} That's how — {core}."
+    """Spoken close: exactly one clean CTA line that names Naveen Daily."""
+    # hook is unused: we no longer echo the hook or add "first second" filler.
+    return named_cta(cta)
 
 
 def strip_known_endings(script: str) -> str:
-    return _OLD_ENDINGS.sub("", (script or "").rstrip()).rstrip()
+    text = (script or "").rstrip()
+    prev = None
+    while prev != text:
+        prev = text
+        text = _TRAILING_ENDINGS.sub("", text).rstrip()
+    return text
 
 
 def fit_script_ending(script: str, hook: str, cta: str, max_words: int) -> tuple[str, str]:
-    """Replace a canned close with a loop-friendly CTA, staying inside the word cap."""
-    body = strip_known_endings(script)
-    for ending in (loop_ending(hook, cta), cta):
-        candidate = f"{body} {ending}".strip()
-        if word_count(candidate) <= max_words:
-            return candidate, ending
-    return f"{body} {cta}".strip(), cta
+    """Append exactly one named CTA, staying inside the word cap."""
+    body = strip_known_endings(sanitize_spoken_text(script))
+    ending = named_cta(cta)
+    def _join(prefix: str) -> str:
+        return f"{prefix} {ending}".strip() if prefix else ending
+
+    candidate = _join(body)
+    if word_count(candidate) <= max_words:
+        return candidate, ending
+    words = re.findall(r"\S+", body)
+    keep = max(0, max_words - word_count(ending))
+    trimmed = " ".join(words[:keep]).strip()
+    return _join(trimmed), ending
 
 
 def replace_first_sentence(script: str, hook: str) -> str:
@@ -228,6 +318,13 @@ def apply_scenes_growth(scenes: list[dict], hook: str, ending: str, cta: str, mo
                         subhead: str | None = None) -> list[dict]:
     if not scenes:
         scenes = [{"id": "hook", "narration": hook, "visual": "hook"}]
+    for scene in scenes:
+        if scene.get("narration"):
+            scene["narration"] = sanitize_spoken_text(scene["narration"])
+        if scene.get("headline"):
+            scene["headline"] = sanitize_spoken_text(scene["headline"])
+        if scene.get("subhead"):
+            scene["subhead"] = sanitize_spoken_text(scene["subhead"])
     scenes[0]["id"] = scenes[0].get("id") or "hook"
     scenes[0]["narration"] = hook
     scenes[0]["headline"] = hook
@@ -235,7 +332,7 @@ def apply_scenes_growth(scenes: list[dict], hook: str, ending: str, cta: str, mo
     scenes[0]["visual"] = "hook"
     scenes[0]["motion"] = motions.get("hook") or "zoom_in"
     if subhead and subhead.strip() and subhead.strip().rstrip(".") not in hook:
-        scenes[0]["subhead"] = subhead.strip()
+        scenes[0]["subhead"] = sanitize_spoken_text(subhead.strip())
     scenes[-1]["id"] = "end"
     scenes[-1]["narration"] = ending
     scenes[-1]["headline"] = cta_headline(cta)
@@ -247,7 +344,7 @@ def apply_scenes_growth(scenes: list[dict], hook: str, ending: str, cta: str, mo
 
 
 def finalize_script(script: dict, *, tutorial: bool, seed: str, max_words: int) -> dict:
-    """Apply hook, title cap, looping CTA, voice rotation and a comment draft."""
+    """Apply hook, title cap, a single named CTA, voice rotation and a comment draft."""
     pres = pick_presentation(seed, tutorial=tutorial)
     scenes = list(script.get("scenes") or [])
     raw_hook = ""

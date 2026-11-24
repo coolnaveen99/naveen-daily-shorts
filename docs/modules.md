@@ -27,7 +27,7 @@ Renders a vertical YouTube Short from a script JSON.
 
 - **Input:** a JSON file with at least `script` (spoken text) and `scenes`. Optional `topic` selects colours from `themes.json` (default TECH). Optional `tts` overrides the voice.
 - **Output:** `out/<slug>.mp4`, `out/<slug>-contact.png`, `out/<slug>.json`. Work files go under `work/<slug>/` (WAV, word timings, cache stamp).
-- **Format:** 1080×1920, 30 fps, H.264. On-screen text stays out of YouTube overlay zones (top 8%, right 15%, bottom 25%). Cross-fade 0.35 s; 0.40 s hold after the last word. No music.
+- **Format:** 1080×1920, 30 fps, H.264. On-screen text stays out of YouTube overlay zones (top 15%, right 15%, bottom 25%). Cross-fade 0.35 s; 0.40 s hold after the last word. No music.
 - **Voice:** edge-tts first (default `en-IN-NeerjaExpressiveNeural`, fallback `en-IN-NeerjaNeural`). If that fails, piper-tts if a voice file is present. Captions use edge-tts WordBoundary timings, or faster-whisper if piper was used.
 - **Pictures:** each scene can have a `background` photo (Ken Burns + dark scrim). If there is none, the theme colour gradient is used. A small official logo badge can be drawn when `logo_path` is set.
 
@@ -163,7 +163,8 @@ Priority: official `image_urls` and page `og:image` / in-page photos, then Wikim
 
 | Function | Notes |
 |---|---|
-| `collect_backgrounds(...)` | Downloads 2–4 photos by default (`MIN_BACKGROUNDS`, `MAX_BACKGROUNDS`). Rejects tiny or extreme-aspect images. Cache: `work/backgrounds/`. |
+| `collect_backgrounds(...)` | Downloads 2–4 photos by default (`MIN_BACKGROUNDS`, `MAX_BACKGROUNDS`). Rejects tiny, extreme-aspect, or text-heavy images (Wikipedia pages, document scans, typographic covers). Cache: `work/backgrounds/`. |
+| `is_text_heavy_image` / `looks_text_metadata` | Detects document, wiki, and typographic backgrounds so they can be skipped or softened. |
 | `assign_backgrounds(scenes, images)` | Gives adjacent scenes different photos when possible. |
 | `attach_backgrounds(script, min_count, max_count)` | Collects, assigns, and appends `Image: …` credits to the description. Long videos pass `min_count=5, max_count=8`. |
 | `append_image_credits` / `credit_label` | Description helpers. |
@@ -172,15 +173,17 @@ Priority: official `image_urls` and page `og:image` / in-page photos, then Wikim
 
 ### `pipeline/growth.py`
 
-Hooks, titles, looping CTAs, rotating voices, and the engagement-comment draft for Shorts.
+Hooks, titles, a single named CTA, rotating voices, and the engagement-comment draft for Shorts.
 
 | Name | Notes |
 |---|---|
 | `VOICES` | `en-IN-NeerjaExpressiveNeural`, `en-IN-PrabhatNeural`, `en-US-JennyNeural`, each with a fallback and separate tutorial/news rates. |
 | `normalize_hook` | Strips weak intros (“hey guys”, “in this video”, …). |
+| `sanitize_spoken_text` / `has_meta_phrase` | Strips or rejects leaked hook/answer/timing phrases such as “the first second has the answer”. |
+| `named_cta` / `loop_ending` | Exactly one spoken close that names Naveen Daily. |
 | `format_short_title` | At most 60 characters; `#Shorts` is removed (it belongs in the description). |
 | `pick_presentation(seed, tutorial)` | Stable voice, CTA, and Ken Burns motions for a seed. |
-| `finalize_script(script, tutorial, seed, max_words)` | Applies hook, title cap, looping end CTA, `tts`, `defaultAudioLanguage`, and `comment`. |
+| `finalize_script(script, tutorial, seed, max_words)` | Applies hook, title cap, one Naveen Daily CTA, `tts`, `defaultAudioLanguage`, and `comment`. Sanitizes leaked hook/answer/timing phrases. |
 | `build_engagement_comment` | Question + playlist link + follow line. |
 | `needs_force_ssl_scope` / `COMMENT_SCOPE_HINT` | Detects a missing `youtube.force-ssl` scope so comments can soft-skip. |
 | `series_line` / `playlist_watch_url` | “More in this series:” link when the playlist ID is known. |
