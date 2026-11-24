@@ -57,7 +57,7 @@ In `pipeline/common.py` and `pipeline/upload.py`:
 
 Short hashtag helpers: `BROAD_HASHTAGS` and `NEWS_HASHTAGS` (both start with `#Shorts`). Long videos use `long_hashtags()`, which **drops** `#Shorts`.
 
-`THEME_ORDER` (news rotation): TECH, CAREER, AI, SECURITY, MOBILE, SPACE, QUICK, EV, GAMING, APPS, UPCOMING.
+`THEME_ORDER` (news rotation): TECH, CAREER, AI, SECURITY, MOBILE, SPACE, QUICK, EV, GAMING, APPS, UPCOMING. `GAMING` is skipped while `gaming_enabled` is `false` in `data/settings.json`; that slot goes to `AI`. Flip the flag to `true` to resume gaming news (GTA 6 stays capped at one Short per week).
 
 ## Script and render limits
 

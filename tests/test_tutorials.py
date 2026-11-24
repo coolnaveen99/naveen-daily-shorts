@@ -84,6 +84,10 @@ class PickerTests(unittest.TestCase):
         data = {"topics": [topic("a", "local-ai", True, "2026-11-19"), topic("b", "local-ai"), topic("c", "pc")]}
         self.assertEqual(tut.pick_tutorial_topic(data, [])["id"], "c")
 
+    def test_prefers_open_llm_when_gaming_paused(self):
+        data = {"topics": [topic("a", "pc"), topic("b", "local-ai"), topic("c", "dev")]}
+        self.assertEqual(tut.pick_tutorial_topic(data, [])["id"], "b")
+
     def test_empty_backlog_raises(self):
         with self.assertRaises(tut.SkipTutorial):
             tut.pick_tutorial_topic({"topics": [topic("a", "pc", used=True)]}, [])

@@ -25,6 +25,8 @@ from pipeline.common import (
     read_posted,
     slugify,
     today_ist,
+
+    prefer_open_llm_topics,
 )
 from pipeline.dedup import long_conflict
 from pipeline.docfetch import DocFetchError, fetch_doc_text
@@ -99,7 +101,8 @@ def long_candidates(data: dict, rows: list[dict], topic_id: str | None = None) -
             continue
         out.append(t)
     fresh = [t for t in out if t.get("category") != last_cat]
-    return fresh + [t for t in out if t.get("category") == last_cat]
+    repeat = [t for t in out if t.get("category") == last_cat]
+    return prefer_open_llm_topics(fresh) + prefer_open_llm_topics(repeat)
 
 
 def mark_long_used(topic_id: str, video_url: str | None = None, path: Path = LONG_TOPICS_PATH) -> int:

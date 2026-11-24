@@ -68,6 +68,8 @@ Shared paths, caps, `posted.csv` / `state.json` helpers, hashtags, and the publi
 |---|---|
 | `can_publish(rows, skip_upload, now, state_path, kind)` | Returns `(ok, reason, info)`. Checks the per-kind daily cap, the total cap of 15, then (unless `skip_upload`) the 12-hour YouTube block and the 25-minute gap. |
 | `longs_today(rows, now)` | Count of long-video rows already logged for the IST day of `now`. |
+| `gaming_enabled(path)` | Reads `gaming_enabled` from `data/settings.json` (default true if the key is missing). |
+| `prefer_open_llm_topics(topics)` | While gaming is paused, moves `local-ai` / `ai-tools` topics to the front. |
 | `long_due(rows, now)` | True when IST hour ≥ 7 and `longs_today` is still under `LONG_DAILY_CAP` (5). |
 | `hold_shorts_for_longs(rows, now)` | True while today's long cap is not yet filled, including before 7 AM IST. Auto mode skips Shorts in that window. |
 | `next_mode(rows, day, tutorials_left)` | `"TUTORIAL"` or `"NEWS"` so the day follows T, T, N, … Falls back to news if the backlog is empty. |
@@ -112,7 +114,7 @@ News Shorts: pick one fresh official RSS item, then script it with Gemini. Also 
 | `FEEDS` | Per-theme RSS URLs. `QUICK` is the union of AI, TECH, MOBILE and GAMING feeds. CAREER and UPCOMING items are keyword-filtered. |
 | `MAX_AGE` | 24 hours. Future dates more than 15 minutes ahead are dropped. |
 | `SkipStory` | Nothing new this run, or Gemini returned `skip`. |
-| `fetch_feed` / `pick_feed_item` | Fresh unused items, newest first. Skips `already_posted` and `find_duplicate` (threshold 0.6, min 3 shared). GTA 6 / GTA VI stories are capped at 1 Short per rolling 7 IST days (any theme). For `GAMING`, remaining items are ranked so titles and platforms already used this week are deprioritised. If the chosen theme is empty, rotates through `THEME_ORDER`. |
+| `fetch_feed` / `pick_feed_item` | Fresh unused items, newest first. Skips `already_posted` and `find_duplicate` (threshold 0.6, min 3 shared). While `gaming_enabled` is false, the GAMING theme and any game-news story (including GTA 6) are skipped in every feed; that slot goes to AI. When gaming is on, GTA 6 / GTA VI stories are capped at 1 Short per rolling 7 IST days, and GAMING items are ranked so one title or platform does not dominate. If the chosen theme is empty, rotates through the active themes. |
 | `build_prompt` / `_validate` / `build_news_description` | Script must be 50–140 words before finalize, 55–130 after. Description gets key points, official source, follow line, hashtags. |
 | `configured_models()` | `GEMINI_MODELS` (comma-separated) or `DEFAULT_MODELS`: `gemini-3.8-flash`, `gemini-3.5-flash`, `gemini-3.1-flash-lite`. |
 | `generate_script(client, prompt, ...)` | Two attempts per model, then other free flash models from `list_models()`. No search grounding. Default timeout 45 s (long videos pass 180 s). Temperature 0.3. |

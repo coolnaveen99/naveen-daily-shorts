@@ -29,6 +29,7 @@ from pipeline.common import (
     build_hashtags,
     clamp_description,
     fit_tags,
+    gaming_enabled,
     load_themes,
     next_theme,
     normalize_url,
@@ -130,7 +131,26 @@ for _key in ("AI", "TECH", "MOBILE", "GAMING"):
         if _url not in _seen:
             _seen.add(_url)
             _quick.append(_url)
-FEEDS["QUICK"] = _quick
+FEEDS["QUICK"] = _quick  # default mix; theme_feeds() drops GAMING URLs when paused
+
+
+def theme_feeds(theme_key: str, gaming_on: bool | None = None) -> list[str]:
+    """RSS URLs for a theme. QUICK omits gaming feeds while gaming is paused."""
+    if gaming_on is None:
+        gaming_on = gaming_enabled()
+    if theme_key != "QUICK":
+        return list(FEEDS.get(theme_key) or [])
+    keys = ["AI", "TECH", "MOBILE"]
+    if gaming_on:
+        keys.append("GAMING")
+    seen: set[str] = set()
+    out: list[str] = []
+    for key in keys:
+        for url in FEEDS.get(key) or []:
+            if url not in seen:
+                seen.add(url)
+                out.append(url)
+    return out
 
 # Upcoming Launches: only items about launches, teasers, dates or leaks.
 _UPCOMING_RE = re.compile(
@@ -312,6 +332,35 @@ def game_family(text: str) -> str:
     return "other"
 
 
+_GAME_NEWS_RE = re.compile(
+    r"\b("
+    r"gta|grand\s+theft\s+auto|fortnite|minecraft|roblox|valorant|"
+    r"league\s+of\s+legends|wild\s+rift|counter[\s-]?strike|\bcs2\b|\bcsgo\b|"
+    r"dota\s*2?|apex\s+legends|overwatch|call\s+of\s+duty|\bcod\b|warzone|"
+    r"ea\s+sports\s+fc|\bfifa\b|nba\s*2k\d*|madden|world\s+of\s+warcraft|"
+    r"diablo|halo\s+(infinite|campaign|wars)|gears\s+of\s+war|forza|"
+    r"zelda|tears\s+of\s+the\s+kingdom|pok[eé]mon|\bmario\b|donkey\s+kong|"
+    r"smash\s+bros|animal\s+crossing|splatoon|starfield|elder\s+scrolls|skyrim|"
+    r"fallout|baldur'?s\s+gate|witcher|cyberpunk|red\s+dead|assassin'?s\s+creed|"
+    r"far\s+cry|battlefield|destiny\s*2|genshin(\s+impact)?|marvel\s+rivals|"
+    r"street\s+fighter|tekken|mortal\s+kombat|final\s+fantasy|monster\s+hunter|"
+    r"elden\s+ring|nightreign|resident\s+evil|silent\s+hill|death\s+stranding|"
+    r"helldivers|palworld|among\s+us|xbox|playstation|\bps5\b|\bps4\b|"
+    r"nintendo|steam\s+deck|game\s+pass|video\s*games?|gameplay|esports|"
+    r"epic\s+games|game\s+awards|nintendo\s+direct"
+    r")\b",
+    re.I,
+)
+
+
+def is_game_news(text: str) -> bool:
+    """True for game or gaming-platform stories, including GTA 6."""
+    blob = text or ""
+    if is_gta6_text(blob) or _GTA_RE.search(blob):
+        return True
+    return bool(_GAME_NEWS_RE.search(blob))
+
+
 def _row_blob(row: dict) -> str:
     return f"{row.get('headline') or ''} {row.get('source_url') or ''}"
 
@@ -364,10 +413,25 @@ def rank_feed_items(
     candidates: list[dict],
     rows: list[dict],
     now: datetime | None = None,
+    gaming_on: bool | None = None,
 ) -> list[dict]:
-    """Drop GTA 6 over the weekly cap; for GAMING, prefer less-covered titles."""
-    cap_hit = gta6_count(rows, now) >= GTA6_WEEKLY_CAP
+    """Filter game news when paused; else cap GTA 6 weekly and diversify GAMING."""
+    if gaming_on is None:
+        gaming_on = gaming_enabled()
     kept: list[dict] = []
+    if not gaming_on:
+        for item in candidates:
+            blob = f"{item.get('title') or ''} {item.get('summary') or ''} {item.get('link') or ''}"
+            if is_game_news(blob):
+                print(
+                    f"Skipping game news (gaming_enabled=false in data/settings.json): "
+                    f"{item.get('title')}",
+                    flush=True,
+                )
+                continue
+            kept.append(item)
+        return kept
+    cap_hit = gta6_count(rows, now) >= GTA6_WEEKLY_CAP
     for item in candidates:
         blob = f"{item.get('title') or ''} {item.get('summary') or ''} {item.get('link') or ''}"
         if cap_hit and is_gta6_text(blob):
@@ -480,7 +544,7 @@ def _passes_theme_filter(theme_key: str, item: dict) -> bool:
 def _theme_candidates(theme_key: str, rows: list[dict]) -> list[dict]:
     seen: set[str] = set()
     candidates: list[dict] = []
-    for url in FEEDS.get(theme_key) or []:
+    for url in theme_feeds(theme_key):
         for item in fetch_feed(url):
             key = normalize_url(item["link"])
             if not key or key in seen:
@@ -504,7 +568,17 @@ def pick_feed_item(theme: str | None, rows: list[dict], themes: dict) -> dict:
     if start not in themes:
         raise SystemExit(f"Unknown theme {start}")
     last = (rows[-1].get("topic") or "").strip().upper() if rows else ""
-    order = [start] + [t for t in THEME_ORDER if t != start]
+    themes_order = list(THEME_ORDER)
+    if not gaming_enabled():
+        if start == "GAMING":
+            start = "AI" if last != "AI" else next_theme(rows)
+            print(
+                f"GAMING theme is paused (gaming_enabled=false in data/settings.json); "
+                f"using {start} instead",
+                flush=True,
+            )
+        themes_order = [t for t in THEME_ORDER if t != "GAMING"]
+    order = [start] + [t for t in themes_order if t != start]
     # Still avoid immediately repeating the last posted theme when we have to rotate.
     if last and last in order and last != start:
         order = [t for t in order if t != last] + [last]

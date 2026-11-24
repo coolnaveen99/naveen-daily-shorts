@@ -1,0 +1,4 @@
+{
+  "_comment": "Set gaming_enabled to true to resume the GAMING theme and any game-news stories (including GTA 6). While false, that news slot goes to the AI theme, game stories are dropped from every feed, and Shorts/long pickers prefer open-source LLM and practical AI tutorials.",
+  "gaming_enabled": false
+}

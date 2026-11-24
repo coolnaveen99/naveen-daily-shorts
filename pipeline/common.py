@@ -63,6 +63,9 @@ THEME_ORDER = [
 ]
 PLAYLISTS_PATH = ROOT / "data" / "playlists.json"
 TUTORIALS_PATH = ROOT / "data" / "tutorials.json"
+SETTINGS_PATH = ROOT / "data" / "settings.json"
+# Categories boosted while gaming is paused (open-source LLMs and practical AI).
+OPEN_LLM_CATEGORIES = frozenset({"local-ai", "ai-tools"})
 TUTORIAL_TOPIC = "TUTORIAL"
 MAX_DESCRIPTION = 4900   # YouTube limit is 5000 characters
 MAX_TAGS_CHARS = 480     # YouTube limit is 500 characters
@@ -466,6 +469,50 @@ def how_to_playlist(path: Path | None = None) -> str | None:
     return None
 
 
+def load_settings(path: Path | None = None) -> dict:
+    """Read data/settings.json. Keys that start with _ are comments."""
+    path = path or SETTINGS_PATH
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def gaming_enabled(path: Path | None = None) -> bool:
+    """Whether the GAMING theme and other game-news stories are allowed.
+
+    Controlled by `gaming_enabled` in data/settings.json. Missing file or
+    missing key means gaming is on (the historical default).
+    """
+    data = load_settings(path)
+    if "gaming_enabled" not in data:
+        return True
+    return bool(data.get("gaming_enabled"))
+
+
+def prefer_open_llm(path: Path | None = None) -> bool:
+    """When gaming is paused, prefer open-source LLM and practical AI topics."""
+    return not gaming_enabled(path)
+
+
+def active_news_themes(path: Path | None = None) -> list[str]:
+    if gaming_enabled(path):
+        return list(THEME_ORDER)
+    return [t for t in THEME_ORDER if t != "GAMING"]
+
+
+def prefer_open_llm_topics(topics: list[dict], path: Path | None = None) -> list[dict]:
+    """Keep order, but move local-ai / ai-tools topics to the front when boosted."""
+    if not prefer_open_llm(path):
+        return list(topics)
+    pref = [t for t in topics if (t.get("category") or "") in OPEN_LLM_CATEGORIES]
+    rest = [t for t in topics if (t.get("category") or "") not in OPEN_LLM_CATEGORIES]
+    return pref + rest
+
+
 def next_mode(rows: list[dict], day: str | None = None, tutorials_left: int = 1) -> str:
     """Return "TUTORIAL" or "NEWS" so each day runs T,T,N,T,T,N,... (~70/30).
 
@@ -480,12 +527,16 @@ def next_mode(rows: list[dict], day: str | None = None, tutorials_left: int = 1)
     return "NEWS" if tut >= 2 * (news + 1) else "TUTORIAL"
 
 
-def next_theme(rows: list[dict], day: str | None = None) -> str:
-    """Round-robin all news themes.
+def next_theme(rows: list[dict], day: str | None = None, gaming_on: bool | None = None) -> str:
+    """Round-robin all active news themes.
 
     Never repeats the last posted topic. Prefers the least-used theme today,
     then the least-used overall so every playlist gets Shorts across days.
+    When gaming is paused, GAMING is skipped and that slot is given to AI
+    (unless AI was the last theme, to avoid posting it twice in a row).
     """
+    if gaming_on is None:
+        gaming_on = gaming_enabled()
     day = day or today_ist()
     rows = [r for r in rows if (r.get("topic") or "").strip().upper() in THEME_ORDER]
     last = (rows[-1].get("topic") or "").strip().upper() if rows else ""
@@ -493,11 +544,20 @@ def next_theme(rows: list[dict], day: str | None = None) -> str:
         (r.get("topic") or "").strip().upper() for r in posted_today(rows, day)
     )
     all_counts = Counter((r.get("topic") or "").strip().upper() for r in rows)
-    candidates = [t for t in THEME_ORDER if t != last] or list(THEME_ORDER)
-    candidates.sort(
-        key=lambda t: (today_counts[t], all_counts[t], THEME_ORDER.index(t))
-    )
-    return candidates[0]
+
+    def pick(themes: list[str]) -> str:
+        candidates = [t for t in themes if t != last] or list(themes)
+        candidates.sort(
+            key=lambda t: (today_counts[t], all_counts[t], THEME_ORDER.index(t))
+        )
+        return candidates[0]
+
+    if gaming_on:
+        return pick(THEME_ORDER)
+    # Reallocate the paused GAMING slot to open-source / AI news.
+    if pick(THEME_ORDER) == "GAMING" and last != "AI":
+        return "AI"
+    return pick(active_news_themes())
 
 
 def slugify(text: str, fallback: str = "short") -> str:

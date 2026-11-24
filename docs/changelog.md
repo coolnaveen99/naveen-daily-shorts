@@ -1,5 +1,7 @@
 # Changelog
 
+- **Pause all gaming topics behind `data/settings.json` (`gaming_enabled: false`) and steer that share to open-source LLM and practical AI tutorials.** The GAMING theme and game news in other feeds (including GTA 6) stay off until the flag is set back to `true`. The GAMING rotation slot goes to the AI theme, and Shorts/long pickers prefer `local-ai` / `ai-tools`. Daily caps and the upload-block backoff are unchanged.
+
 - **Raise the daily target to 5 long tutorials + 10 Shorts (cap 15), prioritise longs after 7 AM IST, cap GTA 6 at one Short per week, and expand `data/long_topics.json` to 60+ how-to topics.** Auto mode holds Shorts until today's long cap is filled. Gaming news is ranked so one title or platform does not dominate. The `uploadLimitExceeded` / `quotaExceeded` block in `data/state.json` is unchanged. A 15/day target may re-hit YouTube's new-channel rolling cap.
 
 Dated history taken from `git log` on `main` (author dates in Asia/Kolkata, UTC+5:30). Routine commits titled “Record uploaded Short” or “Record pipeline state” are the Actions bot writing `data/posted.csv` / `data/state.json` after a run; they are summarised, not listed one by one.

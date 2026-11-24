@@ -1802,6 +1802,267 @@
         "#Defender"
       ],
       "used": false
+    },
+    {
+      "id": "long-vllm-serve",
+      "title": "vLLM: Serve Open Models with an OpenAI-Compatible API",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "vLLM",
+      "keywords": [
+        "vllm",
+        "openai",
+        "server",
+        "local llm"
+      ],
+      "sources": [
+        "https://docs.vllm.ai/en/latest/getting_started/quickstart.html",
+        "https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html"
+      ],
+      "hashtags": [
+        "#vLLM",
+        "#LocalLLM",
+        "#OpenSourceAI"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-mistral-local",
+      "title": "Mistral Models Locally: Official API, Ollama and Prompting",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "Mistral",
+      "keywords": [
+        "mistral",
+        "ollama",
+        "local",
+        "api"
+      ],
+      "sources": [
+        "https://docs.mistral.ai/getting-started/quickstart/",
+        "https://docs.mistral.ai/getting-started/models/models_overview/",
+        "https://ollama.com/library/mistral"
+      ],
+      "hashtags": [
+        "#Mistral",
+        "#LocalLLM",
+        "#Ollama"
+      ],
+      "logo_file": "assets/logos/ollama.png",
+      "used": false
+    },
+    {
+      "id": "long-qwen-local",
+      "title": "Qwen Locally: Official Quickstart, Ollama and Transformers",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "Qwen",
+      "keywords": [
+        "qwen",
+        "ollama",
+        "transformers",
+        "local"
+      ],
+      "sources": [
+        "https://qwen.readthedocs.io/en/latest/getting_started/quickstart.html",
+        "https://ollama.com/library/qwen3"
+      ],
+      "hashtags": [
+        "#Qwen",
+        "#LocalLLM",
+        "#Ollama"
+      ],
+      "logo_file": "assets/logos/ollama.png",
+      "used": false
+    },
+    {
+      "id": "long-continue-local-llm",
+      "title": "Continue.dev: Local LLM Coding Assist in VS Code",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "brand": "Continue",
+      "keywords": [
+        "continue",
+        "vscode",
+        "ollama",
+        "coding"
+      ],
+      "sources": [
+        "https://docs.continue.dev/guides/ollama-guide",
+        "https://docs.continue.dev/customize/model-providers/top-level/ollama"
+      ],
+      "hashtags": [
+        "#Continue",
+        "#VSCode",
+        "#LocalLLM"
+      ],
+      "logo_file": "assets/logos/vscode.png",
+      "used": false
+    },
+    {
+      "id": "long-mlx-apple",
+      "title": "MLX-LM: Run Large Language Models on Apple Silicon",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "MLX",
+      "keywords": [
+        "mlx",
+        "apple silicon",
+        "llm",
+        "mac"
+      ],
+      "sources": [
+        "https://github.com/ml-explore/mlx-lm/blob/main/README.md"
+      ],
+      "hashtags": [
+        "#MLX",
+        "#LocalLLM",
+        "#Mac"
+      ],
+      "logo_file": "assets/logos/apple.png",
+      "used": false
+    },
+    {
+      "id": "long-localai-guide",
+      "title": "LocalAI: OpenAI-Compatible Local LLM Server",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "LocalAI",
+      "keywords": [
+        "localai",
+        "openai",
+        "server",
+        "local llm"
+      ],
+      "sources": [
+        "https://localai.io/basics/getting_started/"
+      ],
+      "hashtags": [
+        "#LocalAI",
+        "#LocalLLM",
+        "#API"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-gemma-local",
+      "title": "Google Gemma Locally: AI Studio, Ollama and Hugging Face",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "Gemma",
+      "keywords": [
+        "gemma",
+        "ollama",
+        "huggingface",
+        "google"
+      ],
+      "sources": [
+        "https://ai.google.dev/gemma/docs",
+        "https://ollama.com/library/gemma3"
+      ],
+      "hashtags": [
+        "#Gemma",
+        "#LocalLLM",
+        "#GoogleAI"
+      ],
+      "logo_file": "assets/logos/google.png",
+      "used": false
+    },
+    {
+      "id": "long-llama-local",
+      "title": "Meta Llama Models: Download and Run with Ollama",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "Llama",
+      "keywords": [
+        "llama",
+        "meta",
+        "ollama",
+        "download"
+      ],
+      "sources": [
+        "https://www.llama.com/docs/overview",
+        "https://ollama.com/library/llama3.2"
+      ],
+      "hashtags": [
+        "#Llama",
+        "#Ollama",
+        "#LocalLLM"
+      ],
+      "logo_file": "assets/logos/ollama.png",
+      "used": false
+    },
+    {
+      "id": "long-deepseek-local",
+      "title": "DeepSeek-R1 and Distills: Run Them in Ollama",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "DeepSeek",
+      "keywords": [
+        "deepseek",
+        "r1",
+        "distills",
+        "ollama"
+      ],
+      "sources": [
+        "https://api-docs.deepseek.com/",
+        "https://ollama.com/library/deepseek-r1"
+      ],
+      "hashtags": [
+        "#DeepSeek",
+        "#Ollama",
+        "#LocalLLM"
+      ],
+      "logo_file": "assets/logos/ollama.png",
+      "used": false
+    },
+    {
+      "id": "long-open-webui-rag",
+      "title": "Open WebUI Knowledge: Documents, RAG and Chat",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "brand": "Open WebUI",
+      "keywords": [
+        "open webui",
+        "knowledge",
+        "rag",
+        "documents"
+      ],
+      "sources": [
+        "https://docs.openwebui.com/features/workspace/knowledge/",
+        "https://docs.openwebui.com/features/chat-conversations/rag/"
+      ],
+      "hashtags": [
+        "#OpenWebUI",
+        "#RAG",
+        "#LocalAI"
+      ],
+      "logo_file": "assets/logos/open-webui.png",
+      "used": false
+    },
+    {
+      "id": "long-aider-local",
+      "title": "Aider: Pair Program with Local Open-Source LLMs",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "brand": "Aider",
+      "keywords": [
+        "aider",
+        "ollama",
+        "pair programming",
+        "local llm"
+      ],
+      "sources": [
+        "https://aider.chat/docs/llms/ollama.html",
+        "https://aider.chat/docs/install.html"
+      ],
+      "hashtags": [
+        "#Aider",
+        "#Ollama",
+        "#LocalLLM"
+      ],
+      "logo_file": "assets/logos/python.png",
+      "used": false
     }
   ]
 }

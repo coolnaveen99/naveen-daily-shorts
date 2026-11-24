@@ -1555,6 +1555,266 @@
         "#PhoneTips"
       ],
       "used": false
+    },
+    {
+      "id": "ollama-list-ps-stop",
+      "title": "Manage Local Models with ollama list, ps and stop",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "sources": [
+        "https://docs.ollama.com/cli"
+      ],
+      "hashtags": [
+        "#Ollama",
+        "#LocalLLM",
+        "#LocalAI"
+      ],
+      "used": false
+    },
+    {
+      "id": "ollama-import-gguf",
+      "title": "Import a GGUF File into Ollama in 60s",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "sources": [
+        "https://docs.ollama.com/import"
+      ],
+      "hashtags": [
+        "#Ollama",
+        "#GGUF",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "ollama-api-chat",
+      "title": "Stream a Chat from the Ollama API",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "sources": [
+        "https://docs.ollama.com/api/chat"
+      ],
+      "hashtags": [
+        "#Ollama",
+        "#API",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "mistral-ollama",
+      "title": "Run Mistral Locally with Ollama",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "Mistral",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "sources": [
+        "https://ollama.com/library/mistral"
+      ],
+      "hashtags": [
+        "#Mistral",
+        "#Ollama",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "phi4-ollama",
+      "title": "Run Microsoft Phi Locally with Ollama",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "Phi",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "sources": [
+        "https://ollama.com/library/phi4"
+      ],
+      "hashtags": [
+        "#Phi",
+        "#Ollama",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "granite-ollama",
+      "title": "Run IBM Granite Locally with Ollama",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "Granite",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "sources": [
+        "https://ollama.com/library/granite3.3"
+      ],
+      "hashtags": [
+        "#Granite",
+        "#Ollama",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "vllm-quickstart",
+      "title": "Serve a Local LLM with vLLM in 60s",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "vLLM",
+      "logo_file": "assets/logos/python.png",
+      "sources": [
+        "https://docs.vllm.ai/en/latest/getting_started/quickstart.html"
+      ],
+      "hashtags": [
+        "#vLLM",
+        "#LocalLLM",
+        "#OpenSourceAI"
+      ],
+      "used": false
+    },
+    {
+      "id": "open-webui-knowledge",
+      "title": "Chat with Your Documents in Open WebUI",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "Open WebUI",
+      "logo_file": "assets/logos/open-webui.png",
+      "sources": [
+        "https://docs.openwebui.com/features/workspace/knowledge/"
+      ],
+      "hashtags": [
+        "#OpenWebUI",
+        "#RAG",
+        "#LocalAI"
+      ],
+      "used": false
+    },
+    {
+      "id": "mlx-lm-mac",
+      "title": "Run an LLM on a Mac with MLX",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "MLX",
+      "logo_file": "assets/logos/apple.png",
+      "sources": [
+        "https://github.com/ml-explore/mlx-lm/blob/main/README.md"
+      ],
+      "hashtags": [
+        "#MLX",
+        "#LocalLLM",
+        "#Mac"
+      ],
+      "used": false
+    },
+    {
+      "id": "continue-ollama",
+      "title": "Use a Local LLM in VS Code with Continue",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "Continue",
+      "logo_file": "assets/logos/vscode.png",
+      "sources": [
+        "https://docs.continue.dev/guides/ollama-guide",
+        "https://docs.continue.dev/customize/model-providers/top-level/ollama"
+      ],
+      "hashtags": [
+        "#Continue",
+        "#VSCode",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "localai-quickstart",
+      "title": "Run LocalAI as an OpenAI-Compatible Server",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "LocalAI",
+      "logo_file": "assets/logos/python.png",
+      "sources": [
+        "https://localai.io/basics/getting_started/"
+      ],
+      "hashtags": [
+        "#LocalAI",
+        "#LocalLLM",
+        "#API"
+      ],
+      "used": false
+    },
+    {
+      "id": "aider-ollama",
+      "title": "Code with Aider and a Local Ollama Model",
+      "category": "ai-tools",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "Aider",
+      "logo_file": "assets/logos/python.png",
+      "sources": [
+        "https://aider.chat/docs/llms/ollama.html"
+      ],
+      "hashtags": [
+        "#Aider",
+        "#Ollama",
+        "#LocalLLM"
+      ],
+      "used": false
+    },
+    {
+      "id": "llamacpp-server",
+      "title": "Start the llama.cpp HTTP Server in 60s",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "llama.cpp",
+      "logo_file": "assets/logos/ggml-org.png",
+      "sources": [
+        "https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/server/README.md"
+      ],
+      "hashtags": [
+        "#llamacpp",
+        "#LocalLLM",
+        "#GGUF"
+      ],
+      "used": false
+    },
+    {
+      "id": "ollama-keep-alive",
+      "title": "Keep or Unload an Ollama Model from Memory",
+      "category": "local-ai",
+      "playlist": "AI Builds & Tools",
+      "series": "AI in 60s",
+      "brand": "Ollama",
+      "logo_file": "assets/logos/ollama.png",
+      "logo_url": "https://github.com/ollama.png",
+      "sources": [
+        "https://docs.ollama.com/faq"
+      ],
+      "hashtags": [
+        "#Ollama",
+        "#LocalLLM",
+        "#LocalAI"
+      ],
+      "used": false
     }
   ]
 }

@@ -33,6 +33,8 @@ from pipeline.common import (
     rows_of_kind,
     slugify,
     today_ist,
+
+    prefer_open_llm_topics,
 )
 from pipeline.growth import finalize_script, normalize_hook, series_line
 from pipeline.images import attach_backgrounds
@@ -104,7 +106,7 @@ def candidate_topics(data: dict, rows: list[dict] | None = None, topic_id: str |
     last = last_used_category(data)
     fresh = [t for t in pool if t.get("category") != last]
     repeat = [t for t in pool if t.get("category") == last]
-    return fresh + repeat
+    return prefer_open_llm_topics(fresh) + prefer_open_llm_topics(repeat)
 
 
 def pick_tutorial_topic(data: dict, rows: list[dict] | None = None, topic_id: str | None = None) -> dict:

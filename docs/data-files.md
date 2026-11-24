@@ -2,6 +2,16 @@
 
 The pipeline records what it posted and which topics are still free in `data/`. GitHub Actions commits these files after a run so the next run sees the same history.
 
+## `data/settings.json`
+
+Small on/off switches for the pipeline. Commit a change here (no code edit needed) and the next GitHub Actions run picks it up.
+
+| Key | Current | Meaning |
+|---|---|---|
+| `gaming_enabled` | `false` | Set `true` to resume the GAMING theme and any game-news stories, including GTA 6. While `false`, that news slot is given to the AI theme, game stories are dropped from every feed (including Quick Takes), and Shorts / long-video pickers prefer `local-ai` and `ai-tools` topics (open-source LLMs and practical AI tutorials). |
+
+Keys that start with `_` are comments and are ignored.
+
 ## `data/posted.csv`
 
 One row per successful upload. This is the source of truth for daily caps, the 25-minute gap (together with `state.json`), theme rotation, and de-duplication.

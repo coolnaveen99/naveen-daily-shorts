@@ -215,6 +215,15 @@ class LongScriptTest(unittest.TestCase):
         ids = [t["id"] for t in long_candidates(data, [])]
         self.assertEqual(ids, ["c", "b"])
 
+    def test_long_candidates_prefer_open_llm_when_gaming_paused(self):
+        data = {"topics": [
+            {"id": "pc", "title": "Windows Terminal Setup", "category": "pc", "sources": ["https://p/1"]},
+            {"id": "llm", "title": "vLLM OpenAI-Compatible Server", "category": "local-ai", "sources": ["https://v/1"]},
+            {"id": "dev", "title": "FastAPI Path Params", "category": "dev", "sources": ["https://f/1"]},
+        ]}
+        ids = [t["id"] for t in long_candidates(data, [])]
+        self.assertEqual(ids[0], "llm")
+
     def test_long_hashtags(self):
         tags = long_hashtags(["#Shorts", "#Git"], ["git"])
         self.assertEqual(tags, ["#Git", "#NaveenDaily"])
