@@ -96,7 +96,9 @@
         "#DevOps"
       ],
       "logo_file": "assets/logos/docker.png",
-      "used": false
+      "used": true,
+      "used_date": "2026-11-24",
+      "video_url": "https://www.youtube.com/watch?v=UqpL_yv5kNo"
     },
     {
       "id": "long-python-setup",
