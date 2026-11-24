@@ -1,5 +1,7 @@
 # Changelog
 
+- **Lock Shorts to a strict navy template so titles never sit on a photo.** The canvas is brand navy with a subtle gradient. The topic image lives only inside a framed rounded card in the middle band; text sits on a solid dark plate (max 2 title lines, 3–4 word captions) in the safe zone (top 15%, right 15%, bottom 25%). Credits are one grey line under the card. Title/caption contrast against the plate is at least 7:1.
+
 - **Make Shorts endings and typography readable: one Naveen Daily CTA, no hook-loop filler, and reject text-heavy backgrounds.** The spoken close is a single line that names the channel (no “The first second has the answer” or hook echo). A sanitizer strips leaked hook/answer/timing phrases from scripts. On-screen text stays in the YouTube Shorts safe zone (top 15%, right 15%, bottom 25%) on a dark plate, and Wikipedia/document backgrounds are rejected or softened.
 
 - **Pause all gaming topics behind `data/settings.json` (`gaming_enabled: false`) and steer that share to open-source LLM and practical AI tutorials.** The GAMING theme and game news in other feeds (including GTA 6) stay off until the flag is set back to `true`. The GAMING rotation slot goes to the AI theme, and Shorts/long pickers prefer `local-ai` / `ai-tools`. Daily caps and the upload-block backoff are unchanged.

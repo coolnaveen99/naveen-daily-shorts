@@ -40,8 +40,7 @@ never stated as fact.
 
 Videos are 1080×1920, 30 fps, H.264, about 25–45 seconds (max 60). There is
 no music, no logos from other brands, and no game or trailer footage — only
-text-led graphics. On-screen text stays out of YouTube's overlays (top 15%,
-right 15%, bottom 25%).
+text-led graphics on a brand-navy canvas. The topic photo sits inside a framed card; titles and captions sit on a solid dark plate, never on the image. On-screen text stays out of YouTube's overlays (top 15%, right 15%, bottom 25%).
 
 This repository is private. Do not put API keys or tokens in the code.
 
