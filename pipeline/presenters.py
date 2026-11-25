@@ -113,23 +113,15 @@ def next_presenter_id(last: str | None, prefer: str | None = None) -> str:
 
 
 def next_outfit_id(presenter_id: str, last_outfit: str | None, prefer: str | None = None) -> str:
-    """Rotate outfits, preferring those that have a talking-clip library.
-
-    A forced `prefer` is honoured even without clips (the renderer falls back
-    to the still + bob). If no outfit has clips, every outfit rotates as before.
-    """
+    """Rotate through every outfit, skipping the one worn last time."""
     ids = outfit_ids(presenter_id)
     if prefer in ids:
         return prefer
     if not ids:
         raise ValueError(f"Presenter {presenter_id} has no outfits")
-    from pipeline.presenter_clips import clip_outfit_ids
-    pool = clip_outfit_ids(presenter_id, ids) or ids
-    if last_outfit in pool and len(pool) > 1:
-        return pool[(pool.index(last_outfit) + 1) % len(pool)]
-    if last_outfit not in pool:
-        return pool[0]
-    return pool[0]
+    if last_outfit in ids and len(ids) > 1:
+        return ids[(ids.index(last_outfit) + 1) % len(ids)]
+    return ids[0]
 
 
 def voice_for(presenter_id: str, *, kind: str = "tutorial") -> dict:

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIPS_ROOT = ROOT / "assets" / "presenters" / "clips"
@@ -34,6 +34,11 @@ SPEAK_THRESH = 0.12
 HOOK_VISUALS = {"hook", "title", "intro"}
 WAVE_VISUALS = {"hook", "title", "intro", "recap", "outro", "cta"}
 END_VISUALS = {"endcard", "end"}
+# Soft rectangular fade so the opaque clip plate does not show as a hard navy box.
+# Colour-keying is unsafe: the navy hoodie and royal-blue saree sit too close to the plate.
+CLIP_EDGE_FEATHER_FRAC = 0.08
+CLIP_EDGE_FEATHER_MIN = 16
+CLIP_EDGE_FEATHER_MAX = 48
 
 
 def clip_dir(presenter_id: str, outfit_id: str) -> Path:
@@ -389,12 +394,38 @@ def sample_clip_frame(
     return frame
 
 
-def fit_clip_frame(rgb: Image.Image, target_h: int) -> Image.Image:
-    """Scale an opaque clip frame to target_h and return RGBA."""
+def soft_edge_alpha(size: tuple[int, int], feather: int) -> Image.Image:
+    """White interior, feathered transparent border. Never keys interior colour."""
+    w, h = size
+    feather = int(max(0, min(feather, w // 4, h // 4)))
+    if feather <= 0:
+        return Image.new("L", (w, h), 255)
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rectangle(
+        [feather, feather, w - 1 - feather, h - 1 - feather], fill=255
+    )
+    return mask.filter(ImageFilter.GaussianBlur(radius=feather / 2))
+
+
+def fit_clip_frame(rgb: Image.Image, target_h: int, *, feather: int | None = None) -> Image.Image:
+    """Scale a clip frame to target_h and apply a soft edge mask.
+
+    H.264 clips are opaque, and a global navy key would eat the navy hoodie
+    (and the royal-blue saree). A rectangular fade is cheap and safe: the
+    plate edge blends into the canvas, the garment is untouched.
+    """
     if target_h <= 0:
         target_h = rgb.size[1]
     w, h = rgb.size
     scale = target_h / max(1, h)
     nw = max(1, int(round(w * scale)))
     nh = max(1, int(round(h * scale)))
-    return rgb.convert("RGB").resize((nw, nh), Image.Resampling.LANCZOS).convert("RGBA")
+    im = rgb.convert("RGB").resize((nw, nh), Image.Resampling.LANCZOS).convert("RGBA")
+    if feather is None:
+        feather = max(
+            CLIP_EDGE_FEATHER_MIN,
+            min(CLIP_EDGE_FEATHER_MAX, int(round(nh * CLIP_EDGE_FEATHER_FRAC))),
+        )
+    if feather > 0:
+        im.putalpha(soft_edge_alpha(im.size, feather))
+    return im

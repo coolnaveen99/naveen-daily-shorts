@@ -71,26 +71,20 @@ class RotationTests(unittest.TestCase):
         self.assertEqual(next_presenter_id(None), SAREE)
         self.assertEqual(next_presenter_id(SAREE), YOUNG)
         self.assertEqual(next_presenter_id(YOUNG), SAREE)
-        from pipeline.presenter_clips import clip_outfit_ids
-        clip_ids = clip_outfit_ids(SAREE, [o["id"] for o in PRESENTERS[SAREE]["outfits"]])
-        # When clip-backed outfits exist, rotation stays inside that pool.
-        if len(clip_ids) == 1:
-            self.assertEqual(next_outfit_id(SAREE, clip_ids[0]), clip_ids[0])
-            self.assertEqual(next_outfit_id(SAREE, "peach-green"), clip_ids[0])
-        else:
-            last = clip_ids[0] if clip_ids else "green-gold"
-            nxt = next_outfit_id(SAREE, last)
-            if len(clip_ids or PRESENTERS[SAREE]["outfits"]) > 1:
-                self.assertNotEqual(nxt, last)
-            seen = []
-            cur = None
-            pool_len = len(clip_ids) or len(PRESENTERS[SAREE]["outfits"])
-            for _ in range(pool_len + 2):
-                cur = next_outfit_id(SAREE, cur)
-                if seen and pool_len > 1:
-                    self.assertNotEqual(cur, seen[-1])
-                seen.append(cur)
-        # A forced outfit without clips is still honoured (renderer uses the still).
+        last = "green-gold"
+        nxt = next_outfit_id(SAREE, last)
+        self.assertNotEqual(nxt, last)
+        self.assertEqual(next_outfit_id(SAREE, nxt), next_outfit_id(SAREE, nxt))  # stable
+        # A full cycle never immediately repeats and visits every outfit.
+        seen = []
+        cur = None
+        n_outfits = len(PRESENTERS[SAREE]["outfits"])
+        for _ in range(n_outfits + 2):
+            cur = next_outfit_id(SAREE, cur)
+            if seen:
+                self.assertNotEqual(cur, seen[-1])
+            seen.append(cur)
+        self.assertEqual(len(set(seen[:n_outfits])), n_outfits)
         self.assertEqual(next_outfit_id(SAREE, "green-gold", prefer="peach-green"), "peach-green")
 
     def test_record_keeps_the_other_character_last_outfit(self):
@@ -196,28 +190,29 @@ class MotionAndRenderTests(unittest.TestCase):
 
 
 class ClipLibraryTests(unittest.TestCase):
-    def test_original_outfits_have_all_four_clips(self):
+    def test_every_outfit_has_all_four_clips(self):
         from pipeline.presenter_clips import CLIP_KINDS, clip_kinds_for, clip_path, outfit_has_clips
-        self.assertTrue(outfit_has_clips(SAREE, "green-gold"))
-        self.assertTrue(outfit_has_clips(YOUNG, "green-hoodie"))
-        self.assertFalse(outfit_has_clips(SAREE, "peach-green"))
-        for pid, oid in ((SAREE, "green-gold"), (YOUNG, "green-hoodie")):
-            kinds = clip_kinds_for(pid, oid)
-            self.assertEqual(set(kinds), set(CLIP_KINDS))
-            for kind in CLIP_KINDS:
-                path = clip_path(pid, oid, kind)
-                self.assertTrue(path.is_file(), path)
-                self.assertGreater(path.stat().st_size, 10_000)
-                self.assertLess(path.stat().st_size, 800_000)
+        for pid, info in PRESENTERS.items():
+            for outfit in info["outfits"]:
+                oid = outfit["id"]
+                self.assertTrue(outfit_has_clips(pid, oid), f"{pid}/{oid}")
+                kinds = clip_kinds_for(pid, oid)
+                self.assertEqual(set(kinds), set(CLIP_KINDS), f"{pid}/{oid}")
+                for kind in CLIP_KINDS:
+                    path = clip_path(pid, oid, kind)
+                    self.assertTrue(path.is_file(), path)
+                    self.assertGreater(path.stat().st_size, 10_000)
+                    self.assertLess(path.stat().st_size, 1_200_000)
 
-    def test_assign_prefers_clip_backed_outfit(self):
+    def test_assign_stamps_clip_kinds_for_any_outfit(self):
         script = assign_presenter({"mode": "tutorial", "scenes": []}, {}, presenter_id=SAREE)
         self.assertEqual(script["presenter"]["outfit"], "green-gold")
         self.assertTrue(script["presenter"]["has_clips"])
         self.assertIn("talking", script["presenter"]["clip_kinds"])
         forced = assign_presenter({"mode": "tutorial", "scenes": []}, {}, presenter_id=SAREE, outfit_id="peach-green")
         self.assertEqual(forced["presenter"]["outfit"], "peach-green")
-        self.assertFalse(forced["presenter"]["has_clips"])
+        self.assertTrue(forced["presenter"]["has_clips"])
+        self.assertEqual(set(forced["presenter"]["clip_kinds"]), {"talking", "pointing", "idle", "wave"})
 
     def test_speaking_mask_ignores_short_gaps(self):
         from pipeline.presenter_clips import speaking_mask
@@ -262,8 +257,20 @@ class ClipLibraryTests(unittest.TestCase):
         b = np.asarray(looped[-1], dtype=np.int16)
         self.assertLess(np.abs(a - b).mean(), 8)
 
+    def test_fit_clip_frame_soft_edge_keeps_the_interior(self):
+        from pipeline.presenter_clips import fit_clip_frame
+        # A solid navy plate: corners fade, the centre (and any "garment") stays opaque.
+        plate = Image.new("RGB", (480, 640), (11, 26, 58))
+        out = fit_clip_frame(plate, 640, feather=40)
+        self.assertEqual(out.mode, "RGBA")
+        self.assertEqual(out.size, (480, 640))
+        self.assertLess(out.getpixel((2, 2))[3], 40)
+        self.assertLess(out.getpixel((479, 2))[3], 40)
+        self.assertEqual(out.getpixel((240, 320))[3], 255)
+        self.assertEqual(out.getpixel((240, 320))[:3], (11, 26, 58))
+
     def test_short_frame_falls_back_to_still_without_clips(self):
-        # peach-green has no clips; the existing still-presenter test covers layout.
+        # clip_pack=None forces the still + bob even when the outfit has clips.
         theme = resolve_theme(ms.load_themes(ms.DEFAULT_THEMES), "TUTORIAL")
         chrome = prepare_chrome(theme, ROOT / "assets" / "logo.jpg", [])
         chrome.presenter = load_cutout(SAREE, "peach-green")

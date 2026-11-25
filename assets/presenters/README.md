@@ -16,11 +16,19 @@ The pipeline alternates the two presenters equally (`data/state.json`
 `last_presenter`) and rotates outfits so a character does not wear the same
 outfit as last time (`last_outfit`).
 
-Original outfits (`saree/green-gold`, `young/green-hoodie`) also have a small
-library of loopable gesture clips under `assets/presenters/clips/` (`talking`,
-`pointing`, `idle`, `wave`). Audio is stripped; a short crossfade is pre-baked
-so each file loops cleanly. The renderer prefers a clip-backed outfit when
-assigning a presenter, plays mouth-moving clips while TTS is active, switches
-to `idle` during silences, and falls back to the still cutout + talk pulse
-when no clips exist for that outfit.
+Every outfit has a small library of loopable gesture clips under
+`assets/presenters/clips/{presenter}/{outfit}/` (`talking`, `pointing`,
+`idle`, `wave`). Audio is stripped; a short crossfade is pre-baked so each
+file loops cleanly. Outfit rotation walks all five outfits per character
+and skips the one worn last; each assignment uses that outfit's own clips.
+The renderer plays mouth-moving clips while TTS is active, switches to
+`idle` during silences longer than ~250 ms, uses `pointing` while a command
+or terminal card is on screen, and uses `wave` on the hook/title and the
+long-video recap/outro. Shorts end cards stay presenter-free. If a pack or
+kind is missing, the still cutout + amplitude bob is used instead.
+
+Clips are opaque H.264 (no alpha). At composite time a soft rectangular
+edge mask fades the plate into the navy canvas so a hard boxed rectangle
+does not show. A colour-key of the clip navy is not used, because it would
+eat the young teacher's navy hoodie and the royal-blue saree.
 
