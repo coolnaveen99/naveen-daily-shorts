@@ -1104,7 +1104,9 @@
         "#OpenWebUI",
         "#LocalAI"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-11-25",
+      "video_url": "https://www.youtube.com/watch?v=_LSWiyuJ8kU"
     },
     {
       "id": "long-llama-cpp-guide",
