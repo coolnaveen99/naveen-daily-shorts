@@ -34,6 +34,24 @@ from pipeline.pick_story import SkipStory, pick_story
 from pipeline.tutorials import SkipTutorial, mark_used, pick_tutorial, tutorials_left
 
 
+def _ensure_and_write_presenter(script: dict, script_path: Path, *, kind: str | None = None) -> dict:
+    from pipeline.common import load_state
+    from pipeline.presenters import assign_presenter
+    if not (script.get("presenter") or {}).get("path"):
+        script = assign_presenter(script, load_state(), kind=kind)
+        script_path.parent.mkdir(parents=True, exist_ok=True)
+        script_path.write_text(json.dumps(script, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return script
+
+
+def _persist_presenter(script: dict) -> None:
+    from pipeline.common import load_state, save_state
+    from pipeline.presenters import record_presenter
+    state = record_presenter(script, load_state())
+    if state.get("last_presenter"):
+        save_state({"last_presenter": state["last_presenter"], "last_outfit": state["last_outfit"]})
+
+
 def render_short(script_path: Path, slug: str) -> Path:
     cmd = [
         sys.executable,
@@ -97,8 +115,10 @@ def run_long(args, rows: list[dict]) -> int | None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     script_path = WORK_DIR / f"{script['slug']}.json" if not args.script else script_path
     script_path.write_text(json.dumps(script, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    script = _ensure_and_write_presenter(script, script_path, kind="long")
     info = render_long(script_path, script["slug"])
     print(f"Rendered {info['mp4']} ({info['duration'] / 60:.1f} min, {info['size_mb']} MB)", flush=True)
+    _persist_presenter(script)
     script["description"] = build_long_description(script, info["scenes"], script.get("images"))
     script["thumbnail_path"] = info.get("thumbnail")
     script_path.write_text(json.dumps(script, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -218,8 +238,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Playlist: {script.get('playlist')}", flush=True)
 
     slug = script.get("slug") or script_path.stem
+    kind = "tutorial" if (script.get("mode") == "tutorial" or script.get("tutorial_id")) else "news"
+    script = _ensure_and_write_presenter(script, script_path, kind=kind)
     mp4 = render_short(script_path, slug)
     print(f"Rendered {mp4}", flush=True)
+    _persist_presenter(script)
 
     if args.skip_upload:
         print("Skipping upload (--skip-upload)")

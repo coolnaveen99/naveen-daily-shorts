@@ -874,6 +874,9 @@ class Chrome:
     backgrounds: dict = field(default_factory=dict)  # path -> oversized cover photo
     episode_title: str = ""
     result_line: str = ""
+    presenter: Image.Image | None = None
+    presenter_id: str = ""
+    amplitude: object = None  # np.ndarray of per-frame RMS, or None
 
 
 def load_brand_logo(path: Path, box: int) -> Image.Image | None:
@@ -898,11 +901,11 @@ def load_backgrounds(data: dict) -> dict:
     paths: list[Path] = []
     for img in data.get("images") or []:
         path = Path(img.get("path") or "")
-        if path.exists():
+        if path.is_file():
             paths.append(path)
     for scene in data.get("scenes") or []:
         path = Path(scene.get("background") or "")
-        if path.exists():
+        if path.is_file():
             paths.append(path)
     for path in paths:
         key = str(path)
@@ -1970,6 +1973,34 @@ def _layout_fallbacks(scene: dict, chrome: "Chrome") -> dict:
     return scene
 
 
+
+def draw_talking_presenter(im: Image.Image, chrome: Chrome, scene: dict, t_local: float) -> None:
+    """Place the presenter in the former photo-card band with a cheap talk pulse."""
+    sprite = chrome.presenter
+    if sprite is None:
+        return
+    from pipeline.presenters import motion_at, transform_cutout, paste_cutout
+    t_abs = float(scene.get("start") or 0.0) + max(0.0, t_local)
+    amp = 0.0
+    env = chrome.amplitude
+    if env is not None and len(env) > 0:
+        idx = int(round(t_abs * FPS))
+        idx = max(0, min(int(len(env) - 1), idx))
+        amp = float(env[idx])
+    seed = sum(ord(c) for c in (chrome.presenter_id or "nd")) % 50
+    motion = motion_at(t_abs, amp, seed=seed)
+    band_h = PHOTO_Y1 - PHOTO_Y0
+    target_h = max(80, band_h - 8)
+    posed = transform_cutout(
+        sprite, scale=motion["scale"], tilt=motion["tilt"], blink=motion["blink"], target_h=target_h,
+    )
+    x = SAFE_X0 + (SAFE_W - posed.size[0]) // 2
+    y = int(PHOTO_Y1 - posed.size[1] + motion["bob"])
+    # Keep the figure inside the photo band (below the header, above the terminal).
+    y = min(max(y, PHOTO_Y0), PHOTO_Y1 - 40)
+    paste_cutout(im, posed, x, y)
+
+
 def render_scene_frame(scene: dict, t_local: float, duration: float, theme: dict, chrome: Chrome) -> Image.Image:
     """Layout A: navy canvas, split-stage deck, result-first hook, no text on photos."""
     motion = scene.get("motion") or "zoom_in"
@@ -1993,12 +2024,8 @@ def render_scene_frame(scene: dict, t_local: float, duration: float, theme: dict
         draw_static_caption(im, "FOLLOW DAILY", "FOLLOW")
         return im
 
-    photo = _scene_photo(scene, chrome)
-    if photo is None and chrome.backgrounds:
-        photo = next(iter(chrome.backgrounds.values()))
-    if photo is None and chrome.shot is not None:
-        photo = chrome.shot
-    draw_photo_card(im, photo, t_local, duration, motion)
+    # Cartoon presenter in the former photo-card band. No background photos.
+    draw_talking_presenter(im, chrome, scene, t_local)
 
     command = str(scene.get("command") or "").strip()
     outcome = str(scene.get("layout_result") or scene.get("result") or chrome.result_line or "").strip()
@@ -2024,10 +2051,7 @@ def render_scene_frame(scene: dict, t_local: float, duration: float, theme: dict
     else:
         draw_action_card(im, step_n, scene.get("layout_action") or scene.get("headline") or title)
 
-    credit = scene.get("image_credit") or chrome.shot_credit or ""
-    if credit:
-        label = credit if str(credit).lower().startswith(("image:", "logo:")) else f"Image: {credit}"
-        draw_small_credit(im, label, CREDIT_Y)
+    # Photo credits are omitted: Shorts no longer use background photos.
     return im
 
 
@@ -2440,9 +2464,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-name", default=None, help="Output file stem (default: JSON slug)")
     parser.add_argument("--logo", type=Path, default=DEFAULT_LOGO)
     parser.add_argument("--skip-tts", action="store_true", help="Reuse a cached WAV if present")
+    parser.add_argument("--presenter", default=None, help="Force presenter id: saree or young")
+    parser.add_argument("--outfit", default=None, help="Force an outfit id for that presenter")
     args = parser.parse_args(argv)
 
     data = json.loads(args.script_json.read_text())
+    from pipeline.presenters import assign_presenter
+    if args.presenter or args.outfit or not (data.get("presenter") or {}).get("path"):
+        kind = "tutorial" if (data.get("mode") == "tutorial" or data.get("tutorial_id")) else "news"
+        data = assign_presenter(data, presenter_id=args.presenter, outfit_id=args.outfit, kind=kind)
     themes, file_voice = load_config(args.themes)
     theme = resolve_theme(themes, data.get("topic"))
     # Playlist always follows the theme table.
@@ -2562,6 +2592,15 @@ def main(argv: list[str] | None = None) -> int:
     attach_brand(chrome, data)
     chrome.episode_title = data.get("title") or data.get("headline") or ""
     chrome.result_line = data.get("result") or ""
+    pres = data.get("presenter") or {}
+    chrome.presenter_id = pres.get("id") or ""
+    if pres.get("path") and Path(pres["path"]).exists():
+        try:
+            from pipeline.presenters import load_cutout
+            chrome.presenter = load_cutout(pres["id"], pres["outfit"]) if pres.get("id") and pres.get("outfit") else Image.open(pres["path"]).convert("RGBA")
+        except Exception as exc:  # noqa: BLE001
+            print(f"NOTE: could not load presenter {pres}: {exc}")
+            chrome.presenter = None
     for note in logo_notes:
         print("NOTE:", note)
 
@@ -2571,6 +2610,13 @@ def main(argv: list[str] | None = None) -> int:
     sheet_path = out_dir / f"{slug}-contact.png"
     meta_path = out_dir / f"{slug}.json"
 
+    try:
+        from pipeline.presenters import amplitude_envelope
+        samples, sr = load_wav(wav_pad)
+        chrome.amplitude = amplitude_envelope(samples, sr, FPS, audio_dur)
+    except Exception as exc:  # noqa: BLE001
+        print(f"NOTE: presenter amplitude unavailable ({exc}); using idle motion")
+        chrome.amplitude = None
     print(f"Rendering {mp4_path}…")
     encode_video(mp4_path, audio_dur, scenes, theme, chrome, words, wav_pad, script=script)
 

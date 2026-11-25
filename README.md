@@ -40,7 +40,7 @@ never stated as fact.
 
 Videos are 1080×1920, 30 fps, H.264, about 25–45 seconds (max 60). There is
 no music, no logos from other brands, and no game or trailer footage — only
-text-led graphics on a brand-navy canvas in Layout A (split-stage command deck). The topic photo sits inside an upper framed card; titles, the terminal/step card and captions never sit on the image. On-screen text stays out of YouTube's overlays (top 15%, right 15%, bottom 25%).
+text-led graphics on a brand-navy canvas in Layout A (split-stage command deck). A cartoon presenter (alternating saree teacher / young tech teacher, en-IN voices) stands in the upper band; there are no background photos. Titles, the terminal/step card and captions sit on the navy canvas. On-screen text stays out of YouTube's overlays (top 15%, right 15%, bottom 25%).
 
 This repository is private. Do not put API keys or tokens in the code.
 
@@ -162,14 +162,14 @@ to this repo so the same story is not used twice. If YouTube returns
    Upcoming and Career items are keyword-filtered (launches/teasers/leaks,
    or hiring/layoffs). If a feed is empty, it rotates to the next theme.
    If nothing new is found, the run stops cleanly.
-2. `make_short.py` speaks the script with a rotating Edge TTS voice
-   (Indian or US English) and renders a vertical Short. The first line is a
-   punchy hook. When a result line is available the first ~2 seconds open on
-   that outcome in the terminal card (WATCH THIS); otherwise the hook question
-   is shown. Word-synced captions are 2–3 word ALL CAPS. The topic photo lives
-   in the upper framed card with a slow Ken Burns move. Official page images
-   first, then Wikimedia Commons or Openverse (license credited). If no photo
-   is found, the colour template is used. There is no music.
+2. `make_short.py` speaks the script with the presenter's Indian English
+   Edge TTS voice (Neerja for the saree teacher, Prabhat for the young
+   teacher) and renders a vertical Short. Presenters alternate each video
+   and rotate outfits. The first line is a punchy hook. When a result line
+   is available the first ~2 seconds open on that outcome in the terminal
+   card (WATCH THIS); otherwise the hook question is shown. Word-synced
+   captions are 2–3 word ALL CAPS. The host stands in the former photo-card
+   band; there are no background photos. There is no music.
 3. `pipeline/upload.py` uploads it with category "Science & Technology",
    language `en`, not made for kids, a keyword-first title under 60 characters,
    `#Shorts` in the description, the matching playlist, and a top-level comment
@@ -214,11 +214,10 @@ News still rotates themes and never repeats the last news theme.
   text or it is dropped; two invented commands reject the script. If no source
   can be fetched the topic is skipped (up to 3 tried), then the run falls back to news.
 - Render: Layout A on the TUTORIAL theme (brand green, no HOW-TO tag). A result-first
-  hook when the script has a result line, official or CC-licensed photos in the upper
-  card with a Ken Burns pan, numbered steps with the exact command in a monospace
-  terminal card (or a numbered pill + 1-line action for non-CLI steps), an on-screen
-  and description `Image: <source>` credit, and a short spoken subscribe CTA that
-  names Naveen Daily. If no photo is found, the colour template is used.
+  hook when the script has a result line, the alternating cartoon presenter in the
+  mid band (no background photos), numbered steps with the exact command in a monospace
+  terminal card (or a numbered pill + 1-line action for non-CLI steps), and a short
+  spoken subscribe CTA that names Naveen Daily.
 - Logos: unmodified official logos in `assets/logos/` (sources in
   `assets/logos/ATTRIBUTION.md`); `logo_url` is downloaded only if the file is
   missing; on any failure the Short renders without a logo. `image_urls` may list

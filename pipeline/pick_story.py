@@ -1054,7 +1054,10 @@ def pick_story(api_key: str | None = None, theme: str | None = None) -> dict:
     if not story.get("source_url"):
         story["source_url"] = item["link"]
     script = _validate(story, rows, themes, item["link"])
-    return attach_backgrounds(script)
+    script = attach_backgrounds(script)
+    from pipeline.common import load_state
+    from pipeline.presenters import assign_presenter
+    return assign_presenter(script, load_state(), kind="news")
 
 
 def main(argv: list[str] | None = None) -> int:

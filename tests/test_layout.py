@@ -191,9 +191,10 @@ class BackdropAndTemplateTests(unittest.TestCase):
         fg = tuple(int(c) for c in title_band[whites[0][0], whites[1][0]])
         self.assertGreaterEqual(contrast_ratio(fg, BRAND_NAVY), MIN_TEXT_CONTRAST)
 
-        # The busy photo is allowed only inside the upper photo card, not under the title.
+        # Background photos are no longer drawn. The former photo band stays off the title
+        # and is either navy or a presenter, never a full-bleed typographic photo.
         card = arr[CARD_Y0 + 20:CARD_Y1 - 20, SAFE_X0 + 20:SAFE_X1 - 20]
-        self.assertGreater(card.std(), arr[0:80, 0:80].std())
+        self.assertLess(card.mean() / 255.0, 0.55)
 
         # Stack: header, photo, lower stage, captions, credit, all in the safe box.
         self.assertEqual(SAFE_X0, 54)

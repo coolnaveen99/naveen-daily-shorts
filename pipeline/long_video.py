@@ -396,6 +396,9 @@ def pick_long(api_key: str | None = None, topic_id: str | None = None, path: Pat
         if logo:
             script["logo_path"] = logo
         script = attach_backgrounds(script, min_count=5, max_count=8)
+        from pipeline.common import load_state
+        from pipeline.presenters import assign_presenter
+        script = assign_presenter(script, load_state(), kind="long")
         script["description"] = ""  # rebuilt after render, when chapter times are known
         return script
     raise SkipLong("no long topic produced a valid script this run")

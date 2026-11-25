@@ -495,6 +495,9 @@ def pick_tutorial(api_key: str | None = None, topic_id: str | None = None,
         script["image_urls"] = list(topic.get("image_urls") or [])
         link_long_teaser(script, topic, rows)
         script = attach_backgrounds(script)
+        from pipeline.common import load_state
+        from pipeline.presenters import assign_presenter
+        script = assign_presenter(script, load_state(), kind="tutorial")
         return script
     raise SkipTutorial("No tutorial topic had a reachable official source this run")
 

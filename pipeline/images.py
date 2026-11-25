@@ -679,7 +679,17 @@ def assign_backgrounds(scenes: list[dict], images: list[dict]) -> list[dict]:
 
 def attach_backgrounds(script: dict, *, cache_dir: Path | None = None, get_fn=_request,
                        min_count: int = MIN_BACKGROUNDS, max_count: int = MAX_BACKGROUNDS) -> dict:
-    """Collect photos for a finished script and stamp credits into the description."""
+    """No-op photo attach: Shorts and long videos use cartoon presenters on navy, not photos.
+
+    collect_backgrounds() is still available for tests and one-off tools.
+    """
+    from pipeline.presenters import strip_backgrounds
+    return strip_backgrounds(script)
+
+
+def _legacy_attach_backgrounds(script: dict, *, cache_dir: Path | None = None, get_fn=_request,
+                       min_count: int = MIN_BACKGROUNDS, max_count: int = MAX_BACKGROUNDS) -> dict:
+    """Unused: previous official/CC photo attach path, kept for tests that import helpers."""
     page_urls = list(script.get("source_urls") or [])
     if script.get("source_url") and script["source_url"] not in page_urls:
         page_urls.insert(0, script["source_url"])

@@ -27,11 +27,11 @@ Renders a vertical YouTube Short from a script JSON.
 
 - **Input:** a JSON file with at least `script` (spoken text) and `scenes`. Optional `topic` selects colours from `themes.json` (default TECH). Optional `tts` overrides the voice.
 - **Output:** `out/<slug>.mp4`, `out/<slug>-contact.png`, `out/<slug>.json`. Work files go under `work/<slug>/` (WAV, word timings, cache stamp).
-- **Format:** 1080×1920, 30 fps, H.264. Layout A split-stage deck on a brand-navy canvas (#0A1128): progress bar, header (ND logo + 2-line title, key word green, step pill N/M), upper photo card, lower terminal/step card. Result-first hook when a `result` line is present. Captions are 2–3 word ALL CAPS with the active word in green. Contrast ≥ 7:1. Text stays out of YouTube overlay zones (top 15%, right 15%, bottom 25%). Cross-fade 0.35 s; 0.40 s hold after the last word. No music. Long-form layout is unchanged.
-- **Voice:** edge-tts first (default `en-IN-NeerjaExpressiveNeural`, fallback `en-IN-NeerjaNeural`). If that fails, piper-tts if a voice file is present. Captions use edge-tts WordBoundary timings, or faster-whisper if piper was used.
-- **Pictures:** each scene can have a `background` photo (Ken Burns + dark scrim). If there is none, the theme colour gradient is used. A small official logo badge can be drawn when `logo_path` is set.
+- **Format:** 1080×1920, 30 fps, H.264. Layout A split-stage deck on a brand-navy canvas (#0A1128): progress bar, header (ND logo + 2-line title, key word green, step pill N/M), talking presenter in the former photo-card band, lower terminal/step card. Result-first hook when a `result` line is present. Captions are 2–3 word ALL CAPS with the active word in green. Contrast ≥ 7:1. Text stays out of YouTube overlay zones (top 15%, right 15%, bottom 25%). Cross-fade 0.35 s; 0.40 s hold after the last word. No music. The end card names Naveen Daily and does not show a presenter.
+- **Voice:** assigned from the presenter: `en-IN-NeerjaNeural` (fallback `en-IN-NeerjaExpressiveNeural`) for the saree teacher, `en-IN-PrabhatNeural` (fallback `en-IN-GurpreetNeural`) for the young teacher. edge-tts first; piper-tts if a voice file is present. Captions use edge-tts WordBoundary timings, or faster-whisper if piper was used. `pick_presentation()` may still name Jenny for motion/CTA seed stability; spoken TTS is overwritten by `assign_presenter`.
+- **Pictures:** background photos are not fetched or drawn. The host (PNG cutout from `assets/presenters/`) stands in the mid band with a gentle amplitude-driven bob/scale/tilt. A small official logo badge can still be drawn when `logo_path` is set.
 
-CLI: `python make_short.py <script.json> [--out-dir] [--work-dir] [--output-name] [--themes] [--voice] [--logo] [--skip-tts] [--piper-voice]`.
+CLI: `python make_short.py <script.json> [--out-dir] [--work-dir] [--output-name] [--themes] [--voice] [--logo] [--skip-tts] [--piper-voice] [--presenter] [--outfit]`.
 
 ### `make_long.py`
 
@@ -41,12 +41,12 @@ Renders a 16:9 long tutorial from a long script JSON (`kind` is `long`, with `sc
 |---|---|
 | `synth_scene(idx, text, voice, work)` | Speaks one slide with edge-tts; caches WAV and word JSON by a hash of text + voice. |
 | `concat_wavs(paths, dest)` | Joins per-slide WAVs (0.45 s gap already padded on each slide). |
-| `render_slide(...)` | Draws one 1920×1080 still: photo, scrim, chapter rail, step text, verified command, logo. Layout comes from `presentation.layout` (`sidebar-left`, `sidebar-right`, or `card-bottom`). |
-| `render_thumbnail(...)` | Writes a 1280×720 JPEG (`FULL GUIDE` badge + `thumb_text`). |
-| `render_long(script, out_dir, work_dir, name)` | Full render. Speaks slides in a 4-worker pool, builds an ffmpeg concat of stills, burns libass captions and a progress bar, writes the thumbnail and `out/<name>.json`. |
+| `render_slide(...)` | Draws one 1920×1080 still on brand navy (no photos): chapter rail, step text, verified command, logo. A right (or left) column is reserved for the talking presenter overlay. Layout comes from `presentation.layout` (`sidebar-left`, `sidebar-right`, or `card-bottom`). |
+| `render_thumbnail(...)` | Writes a 1280×720 JPEG (`FULL GUIDE` badge + `thumb_text` + presenter on the right). |
+| `render_long(script, out_dir, work_dir, name)` | Full render. Speaks slides in a 4-worker pool, builds an ffmpeg concat of stills, composites a qtrle presenter overlay from TTS amplitude, burns libass captions and a progress bar, writes the thumbnail and `out/<name>.json`. |
 | `main()` | CLI wrapper. |
 
-CLI: `python make_long.py <script.json> [--out-dir] [--work-dir] [--output-name]`.
+CLI: `python make_long.py <script.json> [--out-dir] [--work-dir] [--output-name] [--presenter] [--outfit]`.
 
 **Output info JSON:** `mp4`, `thumbnail`, `duration` (seconds), `size_mb`, `scenes` (with start/end, no word arrays).
 
@@ -152,14 +152,12 @@ Daily long-form 16:9 tutorial from `data/long_topics.json`.
 | `build_long_prompt` / `validate_long` | 5–9 chapters, 2–4 steps each, mistakes + recap. Spoken words must land in 900–1900. Too many dropped commands (`> max(2, total_cmds/4)`) rejects the script. Hashtags never include `#Shorts`. |
 | `fmt_ts` / `chapter_marks` | Chapter timestamps; first mark is 00:00; chapters shorter than 10 s are merged (YouTube's minimum). |
 | `build_long_description` | Intro, chapter list, commands, official docs, trademark and synthetic-voice notes, image credits, hashtags. |
-| `pick_long(...)` | Tries up to 2 topics. Fetches up to 24,000 characters of docs. Attaches 5–8 backgrounds. Description is filled in after render, when times are known. |
+| `pick_long(...)` | Tries up to 2 topics. Fetches up to 24,000 characters of docs. Assigns a presenter (photos are no longer attached). Description is filled in after render, when times are known. |
 | `main()` | CLI: `--topic`, `--out`. |
 
 ### `pipeline/images.py`
 
-Full-screen background photos. Never uses Google Images.
-
-Priority: official `image_urls` and page `og:image` / in-page photos, then Wikimedia Commons and Openverse (CC0, public domain, CC BY, CC BY-SA only — no NC/ND/fair use), then Pexels or Pixabay **only** if `PEXELS_API_KEY` or `PIXABAY_API_KEY` is already in the environment. If nothing usable is found, the renderer keeps the colour template.
+Background photo fetching is disabled for Shorts and long videos. `attach_backgrounds` is a no-op that calls `strip_backgrounds` so existing call sites keep working. `collect_backgrounds` remains for tests and unused `_legacy_attach_backgrounds`.
 
 | Function | Notes |
 |---|---|
@@ -229,6 +227,8 @@ Local helper that dispatches the workflow every 30 minutes. **It is not tracked 
 | `themes.json` | Default edge-tts voice plus colour/playlist table for TECH, CAREER, AI, SECURITY, MOBILE, SPACE, QUICK, EV, GAMING, APPS, UPCOMING, and TUTORIAL (`tag` HOW-TO, green accent). |
 | `data/` | See [data-files.md](data-files.md). |
 | `assets/logo.jpg` | Channel mark used on Shorts. |
+| `assets/presenters/` | Saree teacher and young tech teacher stills + transparent cutouts (original plus four outfits each). |
+| `pipeline/presenters.py` | Alternate presenters and outfits, en-IN voices, talking motion, strip photo backgrounds. |
 | `assets/logos/` | Unmodified official product logos. Sources are listed in `assets/logos/ATTRIBUTION.md`. |
 | `fonts/` | Shorts type: Montserrat, Inter, JetBrains Mono (each with `OFL.txt`). Poppins is kept for long-form slides and as a fallback. |
 | `requirements.txt` | `google-genai`, `edge-tts`, `Pillow`, `numpy`, `feedparser`, `google-api-python-client`, `google-auth`, `google-auth-oauthlib`, `google-auth-httplib2`. |

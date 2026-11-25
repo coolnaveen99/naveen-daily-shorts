@@ -82,9 +82,9 @@ The Short script is written to `work/<slug>.json`, rendered with `make_short.py`
 |---|---|---|
 | Writer | Gemini flash models via `pipeline/pick_story.generate_script` | Same failover, 180 s timeout |
 | Grounding | Tutorial: official docs from `docfetch`. News: RSS title, summary and link only (no search tools) | Official docs, up to 24,000 characters |
-| Images | `attach_backgrounds` wants 2–4 photos | `attach_backgrounds` wants 5–8 photos |
-| Voice | edge-tts (rotating Indian / US English voices); piper only if edge-tts fails | edge-tts per slide, rate `+5%` |
-| Renderer | `make_short.py`: 1080×1920, 30 fps, Ken Burns photos, word-timed captions | `make_long.py`: 1920×1080, 30 fps, still slides, libass captions, progress bar, 1280×720 thumbnail |
+| Images | No background photos; cartoon presenter in the mid band | No background photos; presenter overlay in a reserved side column |
+| Voice | edge-tts en-IN from the presenter (Neerja / Prabhat); piper only if edge-tts fails | edge-tts en-IN from the presenter, rate `+5%` |
+| Renderer | `make_short.py`: 1080×1920, 30 fps, talking presenter, word-timed captions | `make_long.py`: 1920×1080, 30 fps, navy slides + presenter overlay, libass captions, progress bar, 1280×720 thumbnail |
 | Output | `out/<slug>.mp4` plus contact sheet and JSON | `out/<slug>.mp4`, `out/<slug>-thumb.jpg`, `out/<slug>.json` |
 
 ## Upload and record

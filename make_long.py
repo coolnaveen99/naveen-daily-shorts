@@ -2,8 +2,7 @@
 """Render a long-form 16:9 tutorial (1920x1080, 30 fps) from a long script JSON.
 
 Reuses the Shorts toolkit (make_short.py): edge-tts voices with WordBoundary
-timings, Poppins fonts, logo loading, and the real-photo backgrounds collected
-by pipeline/images.py. Each step is one slide (photo + scrim + chapter rail +
+timings, Poppins fonts, logo loading, and cartoon presenters (no background photos). Each step is one slide (navy canvas + chapter rail +
 step text + verified command); narration is synthesised per slide so chapter
 times are exact. Word-timed captions are burned in with libass, a progress bar
 is drawn by ffmpeg, and a 1280x720 thumbnail is written next to the MP4.
@@ -34,6 +33,7 @@ W, H = 1920, 1080
 FPS = 30
 GAP = 0.45  # silence after each slide's narration
 CAPTION_ZONE = 170  # bottom pixels kept free for burned-in captions
+PRESENTER_RESERVE = 680  # right (or left) column kept clear for the host
 FONT_DIR = ROOT / "fonts" / "Poppins"
 
 
@@ -154,21 +154,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 # ---------------------------------------------------------------------------
 
 def background(scene: dict, palette: dict, cache: dict) -> Image.Image:
-    path = scene.get("background") or ""
-    if path and Path(path).exists():
-        if path not in cache:
-            try:
-                im = prepare_cover(Image.open(path), W, H)
-                im = im.filter(ImageFilter.GaussianBlur(5))
-                im = ImageEnhance.Brightness(im).enhance(0.36)
-                cache[path] = im
-            except Exception as exc:  # noqa: BLE001
-                print(f"Background {path} unusable: {exc}", flush=True)
-                cache[path] = None
-        if cache.get(path) is not None:
-            return cache[path].copy()
-    c1 = hex_rgb(palette["bg"])
-    c2 = tuple(min(255, int(v * 1.8) + 20) for v in c1)
+    """Navy canvas only — long videos no longer use background photos."""
+    # Prefer the shared Shorts navy so the presenter cutouts sit on a matching field.
+    c1 = getattr(ms, "BRAND_NAVY", (10, 17, 40))
+    c2 = getattr(ms, "BRAND_NAVY_DEEP", (7, 12, 30))
     return ms.build_gradient(W, H, c1, c2)
 
 
@@ -219,15 +208,19 @@ def render_slide(scene: dict, script: dict, chapters: list[str], logo: Image.Ima
     visual = scene.get("visual")
 
     if visual == "title":
-        _panel(im, (120, 260, W - 120, 820), palette["bg"], 190, radius=36)
+        panel_r = W - PRESENTER_RESERVE
+        _panel(im, (120, 260, panel_r, 820), palette["bg"], 190, radius=36)
         draw = ImageDraw.Draw(im)
         draw.text((180, 310), "FULL STEP-BY-STEP TUTORIAL", font=ms.font("bold", 40), fill=hex_rgb(accent))
-        draw_text_block(draw, 180, 380, scene.get("headline") or "", "black", W - 360, 96, 56, (255, 255, 255), max_lines=3)
-        draw.text((180, 730), f"{len(chapters)} chapters  ·  official docs only", font=ms.font("semibold", 36), fill=hex_rgb(accent2))
+        draw_text_block(draw, 180, 380, scene.get("headline") or "", "black", panel_r - 220, 96, 56, (255, 255, 255), max_lines=3)
+        n_ch = len(chapters)
+        ch_label = f"{n_ch} chapter{'s' if n_ch != 1 else ''}  ·  official docs only"
+        draw.text((180, 730), ch_label, font=ms.font("semibold", 36), fill=hex_rgb(accent2))
         return finish(im)
 
     if visual == "recap":
-        _panel(im, (120, 150, W - 120, H - CAPTION_ZONE - 20), palette["bg"], 200, radius=36)
+        panel_r = W - PRESENTER_RESERVE
+        _panel(im, (120, 150, panel_r, H - CAPTION_ZONE - 20), palette["bg"], 200, radius=36)
         draw = ImageDraw.Draw(im)
         draw.text((180, 190), "RECAP", font=ms.font("bold", 40), fill=hex_rgb(accent))
         y = 260
@@ -255,10 +248,15 @@ def render_slide(scene: dict, script: dict, chapters: list[str], logo: Image.Ima
             label = name if len(name) <= 26 else name[:25] + "…"
             draw.text((rx + 50, y), ("> " if active else "   ") + label, font=fnt, fill=col)
             y += int(size * 1.75)
-        cx = (rail_w + 90) if layout == "sidebar-left" else 90
-        cw = W - rail_w - 180
+        if layout == "sidebar-left":
+            cx = rail_w + 90
+            cw = (W - PRESENTER_RESERVE) - cx
+        else:
+            # Host sits in the left column; content starts after it.
+            cx = PRESENTER_RESERVE
+            cw = (W - rail_w - 90) - cx
     else:
-        cx, cw = 140, W - 280
+        cx, cw = 140, (W - PRESENTER_RESERVE) - 140
         _panel(im, (100, 110, W - 100, 180), palette["bg"], 200, radius=20)
         draw = ImageDraw.Draw(im)
         idx = (chapters.index(current) + 1) if current in chapters else None
@@ -275,23 +273,23 @@ def render_slide(scene: dict, script: dict, chapters: list[str], logo: Image.Ima
     elif visual == "mistake":
         draw = ImageDraw.Draw(im)
         draw.text((cx, y), "Avoid this - here is the fix", font=ms.font("semibold", 40), fill=hex_rgb(accent2))
-    credit = scene.get("image_credit") or ""
-    if credit and scene.get("background"):
-        draw = ImageDraw.Draw(im)
-        draw.text((W - 20 - min(900, len(credit) * 11), H - 30), credit[:80], font=ms.font("regular", 20), fill=(190, 190, 190))
     return finish(im)
 
 
 def render_thumbnail(script: dict, scenes: list[dict], logo_path: str | None, dest: Path) -> Path:
     pres = script.get("presentation") or {}
     palette = pres.get("palette") or {"bg": "#0A1F44", "accent": "#FFB300", "accent2": "#4FC3F7"}
-    bg_path = next((s.get("background") for s in scenes if s.get("background") and Path(s["background"]).exists()), None)
-    if bg_path:
-        im = prepare_cover(Image.open(bg_path), 1280, 720)
-        im = ImageEnhance.Brightness(im).enhance(0.55)
-    else:
-        im = ms.build_gradient(1280, 720, hex_rgb(palette["bg"]), hex_rgb(palette["accent2"]))
+    im = ms.build_gradient(1280, 720, getattr(ms, "BRAND_NAVY", (10, 17, 40)), getattr(ms, "BRAND_NAVY_DEEP", (7, 12, 30)))
     im = im.convert("RGBA")
+    pres = script.get("presenter") or {}
+    if pres.get("id") and pres.get("outfit"):
+        try:
+            from pipeline.presenters import load_cutout, transform_cutout, paste_cutout
+            cut = load_cutout(pres["id"], pres["outfit"])
+            posed = transform_cutout(cut, scale=1.0, tilt=-2.0, blink=1.0, target_h=620)
+            paste_cutout(im, posed, 1280 - posed.size[0] - 20, 720 - posed.size[1] + 20)
+        except Exception as exc:  # noqa: BLE001
+            print(f"NOTE: thumbnail presenter skipped ({exc})", flush=True)
     shade = Image.new("RGBA", im.size, (0, 0, 0, 0))
     sd = ImageDraw.Draw(shade)
     for x in range(1280):
@@ -326,6 +324,9 @@ def render_long(script: dict, out_dir: Path, work_dir: Path, name: str) -> dict:
     work.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
     scenes = [dict(s) for s in script.get("scenes") or []]
+    if not (script.get("presenter") or {}).get("path"):
+        from pipeline.presenters import assign_presenter
+        script = assign_presenter(script, kind="long")
     voice = script.get("tts") or (script.get("presentation") or {}).get("voice") or ms.DEFAULT_VOICE
 
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -360,18 +361,50 @@ def render_long(script: dict, out_dir: Path, work_dir: Path, name: str) -> dict:
     write_ass(work / "captions.ass", caption_events(scenes), accent)
     mp4 = out_dir / f"{name}.mp4"
     acc = accent.lstrip("#")
+
+    overlay_inputs = []
+    overlay_filter = ""
+    base_label = "base"
+    pres = script.get("presenter") or {}
+    if pres.get("id") and pres.get("outfit"):
+        try:
+            from pipeline.presenters import (
+                amplitude_envelope, load_cutout, write_overlay_video,
+            )
+            cut = load_cutout(pres["id"], pres["outfit"])
+            samples, sr = ms.load_wav(voice_wav)
+            env = amplitude_envelope(samples, sr, FPS, total)
+            ov_path = work / "presenter.mov"
+            seed = sum(ord(c) for c in (pres.get("id") or "nd")) % 50
+            ow, oh = write_overlay_video(cut, env, ov_path, total, fps=FPS, target_h=560, seed=seed)
+            layout = ((script.get("presentation") or {}).get("layout") or "sidebar-left")
+            oy = max(80, H - CAPTION_ZONE - 8 - oh)
+            ox = 24 if layout == "sidebar-right" else (W - ow - 36)
+            overlay_inputs = ["-i", str(ov_path)]
+            overlay_filter = (
+                f"[2:v]format=rgba[ov];"
+                f"[base][ov]overlay=x={ox}:y={oy}:format=auto[withp];"
+            )
+            base_label = "withp"
+            print(f"Presenter overlay {pres['id']}/{pres['outfit']} at ({ox},{oy})", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"NOTE: presenter overlay skipped ({exc})", flush=True)
+            overlay_inputs, overlay_filter, base_label = [], "", "base"
+
     graph = (
         f"[0:v]fps={FPS},format=yuv420p[base];"
+        f"{overlay_filter}"
         f"color=c=0x{acc}:s={W}x10:r={FPS}[bar];"
-        f"[base][bar]overlay=x='-W+W*t/{total:.3f}':y=H-10:shortest=1[pb];"
+        f"[{base_label}][bar]overlay=x='-W+W*t/{total:.3f}':y=H-10:shortest=1[pb];"
         f"[pb]subtitles=captions.ass:fontsdir={FONT_DIR}[v]"
     )
     cmd = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-f", "concat", "-safe", "0", "-i", "slides.txt",
         "-i", "voice.wav",
+        *overlay_inputs,
         "-filter_complex", graph, "-map", "[v]", "-map", "1:a",
-        "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "22",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
         "-r", str(FPS), "-g", str(FPS * 4), "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
         "-shortest", "-movflags", "+faststart", str(mp4.resolve()),
@@ -397,8 +430,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out-dir", type=Path, default=ROOT / "out")
     p.add_argument("--work-dir", type=Path, default=ROOT / "work")
     p.add_argument("--output-name", default=None)
+    p.add_argument("--presenter", default=None, help="Force presenter id: saree or young")
+    p.add_argument("--outfit", default=None, help="Force an outfit id for that presenter")
     a = p.parse_args(argv)
     script = json.loads(a.script.read_text(encoding="utf-8"))
+    from pipeline.presenters import assign_presenter
+    if a.presenter or a.outfit or not (script.get("presenter") or {}).get("path"):
+        script = assign_presenter(script, presenter_id=a.presenter, outfit_id=a.outfit, kind="long")
     name = a.output_name or script.get("slug") or a.script.stem
     info = render_long(script, a.out_dir, a.work_dir, name)
     print(json.dumps({k: info[k] for k in ("mp4", "thumbnail", "duration", "size_mb")}))
