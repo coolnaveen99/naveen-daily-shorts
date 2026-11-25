@@ -40,3 +40,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-11-25,"Open WebUI: Install, Models and User Accounts",https://docs.openwebui.com/getting-started/,https://www.youtube.com/watch?v=_LSWiyuJ8kU,none,LONG_TUTORIAL,2026-11-25T04:16:19.117148+00:00,long
 2026-11-25,"Claude API: Messages, System Prompts and Tool Use",https://docs.anthropic.com/en/api/getting-started,https://www.youtube.com/watch?v=KnMqc28R2xg,none,LONG_TUTORIAL,2026-11-25T04:58:00.888552+00:00,long
 2026-11-25,Ask AI About Images Locally in 60s (Ollama),https://docs.ollama.com/capabilities/vision,https://youtube.com/shorts/leJYAw56yJ8,none,TUTORIAL,2026-11-25T05:52:04.321419+00:00,short
+2026-11-25,Host a Free AI Demo on Hugging Face Spaces,https://huggingface.co/docs/hub/en/spaces-overview,https://youtube.com/shorts/P1fgbfoG_kw,none,TUTORIAL,2026-11-25T06:48:49.476567+00:00,short
