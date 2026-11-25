@@ -996,7 +996,9 @@
         "#Embeddings",
         "#RAG"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-11-25",
+      "video_url": "https://youtube.com/shorts/6nJ4YHfBYTM"
     },
     {
       "id": "ollama-tool-calling",
