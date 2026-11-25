@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Cartoon presenters for Naveen Daily Shorts and long 16:9 tutorials.
 
-Two characters alternate equally. Each has a set of outfit variants; a character
-does not wear the same outfit as last time. Voices are Indian English (en-IN):
-Neerja for the saree teacher, Prabhat for the young teacher. Background photos
-are no longer used — the presenter stands on a navy canvas.
+Seven characters rotate equally. The saree teacher and the young teacher each
+have five outfits; the five college women have one outfit each. A character
+does not wear the same outfit as last time, and the last presenter is never
+repeated. Voices are Indian English (en-IN). Background photos are no longer
+used — the presenter stands on a navy canvas.
 """
 
 from __future__ import annotations
@@ -20,9 +21,23 @@ ASSETS = ROOT / "assets" / "presenters"
 
 SAREE = "saree"
 YOUNG = "young"
-PRESENTER_ORDER = (SAREE, YOUNG)
+WOMAN_DENIM = "woman-denim"
+WOMAN_PINK = "woman-pink"
+WOMAN_YELLOW = "woman-yellow"
+WOMAN_STRIPED = "woman-striped"
+WOMAN_TEAL = "woman-teal"
+PRESENTER_ORDER = (
+    SAREE,
+    YOUNG,
+    WOMAN_DENIM,
+    WOMAN_PINK,
+    WOMAN_YELLOW,
+    WOMAN_STRIPED,
+    WOMAN_TEAL,
+)
 
-# en-IN only. Female = Neerja, male = Prabhat (Gurpreet is a second en-IN male).
+# en-IN only. Female voices: Neerja and NeerjaExpressive (the only two
+# en-IN female edge-tts voices). Male = Prabhat (Gurpreet is a second en-IN male).
 VOICE_SAREE = {
     "name": "en-IN-NeerjaNeural",
     "fallback": "en-IN-NeerjaExpressiveNeural",
@@ -37,6 +52,16 @@ VOICE_YOUNG = {
     "lang": "en-IN",
     "tutorial_rate": "+12%",
     "news_rate": "+14%",
+    "long_rate": "+5%",
+}
+# Alternate the two en-IN female voices across the five college women.
+VOICE_NEERJA = VOICE_SAREE
+VOICE_NEERJA_EXPRESSIVE = {
+    "name": "en-IN-NeerjaExpressiveNeural",
+    "fallback": "en-IN-NeerjaNeural",
+    "lang": "en-IN",
+    "tutorial_rate": "+12%",
+    "news_rate": "+15%",
     "long_rate": "+5%",
 }
 
@@ -65,6 +90,51 @@ PRESENTERS: dict[str, dict] = {
             {"id": "denim-jacket", "file": "young/denim-jacket.png", "label": "White shirt and denim jacket"},
             {"id": "maroon-checked", "file": "young/maroon-checked.png", "label": "Maroon tee and checked overshirt"},
             {"id": "grey-hoodie", "file": "young/grey-hoodie.png", "label": "Grey hoodie"},
+        ),
+    },
+    WOMAN_DENIM: {
+        "id": WOMAN_DENIM,
+        "label": "Woman in a denim jacket",
+        "gender": "female",
+        "voice": VOICE_NEERJA,
+        "outfits": (
+            {"id": "denim-jacket", "file": "woman-denim/denim-jacket.png", "label": "Light wash denim jacket"},
+        ),
+    },
+    WOMAN_PINK: {
+        "id": WOMAN_PINK,
+        "label": "Woman in a navy blazer",
+        "gender": "female",
+        "voice": VOICE_NEERJA_EXPRESSIVE,
+        "outfits": (
+            {"id": "pink-hoodie", "file": "woman-pink/pink-hoodie.png", "label": "Navy blazer and pink top"},
+        ),
+    },
+    WOMAN_YELLOW: {
+        "id": WOMAN_YELLOW,
+        "label": "Woman in a yellow kurti",
+        "gender": "female",
+        "voice": VOICE_NEERJA,
+        "outfits": (
+            {"id": "yellow-kurti", "file": "woman-yellow/yellow-kurti.png", "label": "Yellow kurti"},
+        ),
+    },
+    WOMAN_STRIPED: {
+        "id": WOMAN_STRIPED,
+        "label": "Woman in a striped tee",
+        "gender": "female",
+        "voice": VOICE_NEERJA_EXPRESSIVE,
+        "outfits": (
+            {"id": "striped-tee", "file": "woman-striped/striped-tee.png", "label": "Black and white striped tee"},
+        ),
+    },
+    WOMAN_TEAL: {
+        "id": WOMAN_TEAL,
+        "label": "Woman in a teal sweatshirt",
+        "gender": "female",
+        "voice": VOICE_NEERJA,
+        "outfits": (
+            {"id": "teal-sweatshirt", "file": "woman-teal/teal-sweatshirt.png", "label": "Teal knit sweatshirt"},
         ),
     },
 }

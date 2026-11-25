@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CLIPS_ROOT = ROOT / "assets" / "presenters" / "clips"
 
 CLIP_KINDS = ("talking", "pointing", "idle", "wave")
+CLIP_SIZE = (480, 640)  # library size; sources are cropped/scaled to this
 # Fallback when a requested kind is missing.
 KIND_FALLBACK = {
     "pointing": ("talking", "idle"),
@@ -168,10 +169,65 @@ def encode_rgb_frames(frames: list[Image.Image], dest: Path, fps: float, crf: in
     return dest
 
 
-def ingest_clip(src: Path, dest: Path, *, fade: int = LOOP_FADE_FRAMES, crf: int = 28) -> dict:
-    """Strip audio, bake a loop crossfade, write a lean H.264 file."""
+def scale_to_clip_size(
+    im: Image.Image,
+    size: tuple[int, int] = CLIP_SIZE,
+    *,
+    crop_top: int | None = None,
+) -> Image.Image:
+    """Crop a taller frame to the library aspect, then scale to `size`.
+
+    9:16 sources are cropped to 3:4 starting at `crop_top` (kept high enough
+    that hair stays in frame) and resized to 480×640. Sources already at
+    `size` are returned unchanged.
+    """
+    im = im.convert("RGB")
+    tw, th = size
+    w, h = im.size
+    if (w, h) == (tw, th):
+        return im
+    target_aspect = tw / float(th)
+    if w / float(h) < target_aspect - 0.01:
+        # Taller than 3:4 (e.g. 720×1280): crop height, keep full width.
+        ch = max(1, int(round(w / target_aspect)))
+        if ch < h:
+            top = 0 if crop_top is None else int(crop_top)
+            top = max(0, min(top, h - ch))
+            im = im.crop((0, top, w, top + ch))
+    elif w / float(h) > target_aspect + 0.01:
+        cw = max(1, int(round(h * target_aspect)))
+        left = max(0, (w - cw) // 2)
+        im = im.crop((left, 0, left + cw, h))
+    if im.size != (tw, th):
+        im = im.resize((tw, th), Image.Resampling.LANCZOS)
+    return im
+
+
+def ingest_clip(
+    src: Path,
+    dest: Path,
+    *,
+    fade: int = LOOP_FADE_FRAMES,
+    crf: int = 28,
+    target_size: tuple[int, int] | None = CLIP_SIZE,
+    crop_top: int | None = None,
+    process_frame=None,
+) -> dict:
+    """Strip audio, bake a loop crossfade, write a lean H.264 file.
+
+    Frames are optionally processed (e.g. watermark removal) then cropped
+    and scaled to `target_size`. Existing 480×640 library clips are a no-op
+    for the scale step.
+    """
     frames, fps = read_mp4_frames(Path(src))
-    looped = bake_loop_frames(frames, fade=fade)
+    out: list[Image.Image] = []
+    for fr in frames:
+        if process_frame is not None:
+            fr = process_frame(fr)
+        if target_size is not None:
+            fr = scale_to_clip_size(fr, target_size, crop_top=crop_top)
+        out.append(fr)
+    looped = bake_loop_frames(out, fade=fade)
     encode_rgb_frames(looped, dest, fps, crf=crf)
     return {
         "src": str(src),
@@ -180,6 +236,7 @@ def ingest_clip(src: Path, dest: Path, *, fade: int = LOOP_FADE_FRAMES, crf: int
         "out_frames": len(looped),
         "fps": fps,
         "bytes": Path(dest).stat().st_size,
+        "size": list(looped[0].size) if looped else None,
     }
 
 

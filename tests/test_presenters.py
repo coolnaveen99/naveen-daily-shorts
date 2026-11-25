@@ -19,6 +19,11 @@ from pipeline.presenters import (  # noqa: E402
     PRESENTER_ORDER,
     PRESENTERS,
     SAREE,
+    WOMAN_DENIM,
+    WOMAN_PINK,
+    WOMAN_STRIPED,
+    WOMAN_TEAL,
+    WOMAN_YELLOW,
     YOUNG,
     amplitude_envelope,
     assign_presenter,
@@ -49,13 +54,25 @@ import make_short as ms  # noqa: E402
 
 
 class CatalogTests(unittest.TestCase):
-    def test_two_presenters_with_five_outfits_each(self):
-        self.assertEqual(PRESENTER_ORDER, (SAREE, YOUNG))
+    def test_seven_presenters_with_cutouts(self):
+        women = (WOMAN_DENIM, WOMAN_PINK, WOMAN_YELLOW, WOMAN_STRIPED, WOMAN_TEAL)
+        self.assertEqual(PRESENTER_ORDER, (SAREE, YOUNG) + women)
         self.assertEqual(PRESENTERS[SAREE]["gender"], "female")
         self.assertEqual(PRESENTERS[YOUNG]["gender"], "male")
+        self.assertEqual(len(PRESENTERS[SAREE]["outfits"]), 5)
+        self.assertEqual(len(PRESENTERS[YOUNG]["outfits"]), 5)
+        woman_voices = set()
+        for pid in women:
+            self.assertEqual(PRESENTERS[pid]["gender"], "female")
+            self.assertEqual(len(PRESENTERS[pid]["outfits"]), 1)
+            voice = PRESENTERS[pid]["voice"]["name"]
+            self.assertTrue(voice.startswith("en-IN-"))
+            self.assertIn("Neerja", voice)
+            woman_voices.add(voice)
+        self.assertGreaterEqual(len(woman_voices), 2)
         for pid in PRESENTER_ORDER:
             outfits = PRESENTERS[pid]["outfits"]
-            self.assertGreaterEqual(len(outfits), 5)
+            self.assertGreaterEqual(len(outfits), 1)
             for outfit in outfits:
                 path = cutout_path(pid, outfit["id"])
                 self.assertTrue(path.exists(), f"missing {path}")
@@ -70,7 +87,17 @@ class RotationTests(unittest.TestCase):
     def test_presenters_alternate_and_outfits_skip_the_last(self):
         self.assertEqual(next_presenter_id(None), SAREE)
         self.assertEqual(next_presenter_id(SAREE), YOUNG)
-        self.assertEqual(next_presenter_id(YOUNG), SAREE)
+        self.assertEqual(next_presenter_id(YOUNG), WOMAN_DENIM)
+        self.assertEqual(next_presenter_id(WOMAN_TEAL), SAREE)
+        seen_p, cur_p = [], None
+        for _ in range(len(PRESENTER_ORDER) + 2):
+            cur_p = next_presenter_id(cur_p)
+            if seen_p:
+                self.assertNotEqual(cur_p, seen_p[-1])
+            seen_p.append(cur_p)
+        self.assertEqual(len(set(seen_p[: len(PRESENTER_ORDER)])), len(PRESENTER_ORDER))
+        # A one-outfit character keeps that outfit (no other variant to rotate to).
+        self.assertEqual(next_outfit_id(WOMAN_DENIM, "denim-jacket"), "denim-jacket")
         last = "green-gold"
         nxt = next_outfit_id(SAREE, last)
         self.assertNotEqual(nxt, last)
@@ -118,6 +145,13 @@ class RotationTests(unittest.TestCase):
         self.assertEqual(young["tts"]["voice"], "en-IN-PrabhatNeural")
         self.assertTrue(str(young["tts"]["fallback"]).startswith("en-IN-"))
         self.assertEqual(voice_for(YOUNG, kind="long")["lang"], "en-IN")
+        denim = assign_presenter({"mode": "tutorial", "scenes": []}, {}, presenter_id=WOMAN_DENIM)
+        self.assertIn("Neerja", denim["tts"]["voice"])
+        self.assertTrue(str(denim["tts"]["fallback"]).startswith("en-IN-"))
+        self.assertEqual(denim["defaultAudioLanguage"], "en-IN")
+        pink = assign_presenter({"mode": "tutorial", "scenes": []}, {}, presenter_id=WOMAN_PINK)
+        self.assertIn("Neerja", pink["tts"]["voice"])
+        self.assertNotEqual(denim["tts"]["voice"], pink["tts"]["voice"])
 
     def test_attach_backgrounds_no_longer_fetches_photos(self):
         script = {
@@ -190,19 +224,25 @@ class MotionAndRenderTests(unittest.TestCase):
 
 
 class ClipLibraryTests(unittest.TestCase):
-    def test_every_outfit_has_all_four_clips(self):
-        from pipeline.presenter_clips import CLIP_KINDS, clip_kinds_for, clip_path, outfit_has_clips
+    def test_every_outfit_has_clips_and_fallback_covers_gaps(self):
+        from pipeline.presenter_clips import CLIP_KINDS, KIND_FALLBACK, clip_kinds_for, clip_path, outfit_has_clips
         for pid, info in PRESENTERS.items():
             for outfit in info["outfits"]:
                 oid = outfit["id"]
                 self.assertTrue(outfit_has_clips(pid, oid), f"{pid}/{oid}")
-                kinds = clip_kinds_for(pid, oid)
-                self.assertEqual(set(kinds), set(CLIP_KINDS), f"{pid}/{oid}")
+                kinds = set(clip_kinds_for(pid, oid))
+                self.assertIn("talking", kinds, f"{pid}/{oid}")
                 for kind in CLIP_KINDS:
                     path = clip_path(pid, oid, kind)
-                    self.assertTrue(path.is_file(), path)
-                    self.assertGreater(path.stat().st_size, 10_000)
-                    self.assertLess(path.stat().st_size, 1_200_000)
+                    if path.is_file():
+                        self.assertGreater(path.stat().st_size, 10_000, path)
+                        self.assertLess(path.stat().st_size, 1_200_000, path)
+                    else:
+                        alts = KIND_FALLBACK.get(kind, ())
+                        self.assertTrue(
+                            any(alt in kinds for alt in alts),
+                            f"{pid}/{oid} missing {kind} with no fallback",
+                        )
 
     def test_assign_stamps_clip_kinds_for_any_outfit(self):
         script = assign_presenter({"mode": "tutorial", "scenes": []}, {}, presenter_id=SAREE)

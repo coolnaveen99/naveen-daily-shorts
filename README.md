@@ -40,7 +40,7 @@ never stated as fact.
 
 Videos are 1080×1920, 30 fps, H.264, about 25–45 seconds (max 60). There is
 no music, no logos from other brands, and no game or trailer footage — only
-text-led graphics on a brand-navy canvas in Layout A (split-stage command deck). A cartoon presenter (alternating saree teacher / young tech teacher, en-IN voices) stands in the upper band; there are no background photos. Titles, the terminal/step card and captions sit on the navy canvas. On-screen text stays out of YouTube's overlays (top 15%, right 15%, bottom 25%).
+text-led graphics on a brand-navy canvas in Layout A (split-stage command deck). A cartoon presenter (seven characters rotating equally — saree teacher, young tech teacher, and five college women — with Indian English voices) stands in the upper band; there are no background photos. Titles, the terminal/step card and captions sit on the navy canvas. On-screen text stays out of YouTube's overlays (top 15%, right 15%, bottom 25%).
 
 This repository is private. Do not put API keys or tokens in the code.
 
@@ -163,9 +163,9 @@ to this repo so the same story is not used twice. If YouTube returns
    or hiring/layoffs). If a feed is empty, it rotates to the next theme.
    If nothing new is found, the run stops cleanly.
 2. `make_short.py` speaks the script with the presenter's Indian English
-   Edge TTS voice (Neerja for the saree teacher, Prabhat for the young
-   teacher) and renders a vertical Short. Presenters alternate each video
-   and rotate outfits. The first line is a punchy hook. When a result line
+   Edge TTS voice (Neerja or NeerjaExpressive for the women, Prabhat for the young
+   teacher) and renders a vertical Short. Presenters rotate equally across all
+   seven characters each video; saree and young also rotate outfits. The first line is a punchy hook. When a result line
    is available the first ~2 seconds open on that outcome in the terminal
    card (WATCH THIS); otherwise the hook question is shown. Word-synced
    captions are 2–3 word ALL CAPS. The host stands in the former photo-card

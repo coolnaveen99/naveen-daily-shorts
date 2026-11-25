@@ -28,7 +28,7 @@ Renders a vertical YouTube Short from a script JSON.
 - **Input:** a JSON file with at least `script` (spoken text) and `scenes`. Optional `topic` selects colours from `themes.json` (default TECH). Optional `tts` overrides the voice.
 - **Output:** `out/<slug>.mp4`, `out/<slug>-contact.png`, `out/<slug>.json`. Work files go under `work/<slug>/` (WAV, word timings, cache stamp).
 - **Format:** 1080×1920, 30 fps, H.264. Layout A split-stage deck on a brand-navy canvas (#0A1128): progress bar, header (ND logo + 2-line title, key word green, step pill N/M), talking presenter in the former photo-card band, lower terminal/step card. Result-first hook when a `result` line is present. Captions are 2–3 word ALL CAPS with the active word in green. Contrast ≥ 7:1. Text stays out of YouTube overlay zones (top 15%, right 15%, bottom 25%). Cross-fade 0.35 s; 0.40 s hold after the last word. No music. The end card names Naveen Daily and does not show a presenter.
-- **Voice:** assigned from the presenter: `en-IN-NeerjaNeural` (fallback `en-IN-NeerjaExpressiveNeural`) for the saree teacher, `en-IN-PrabhatNeural` (fallback `en-IN-GurpreetNeural`) for the young teacher. edge-tts first; piper-tts if a voice file is present. Captions use edge-tts WordBoundary timings, or faster-whisper if piper was used. `pick_presentation()` may still name Jenny for motion/CTA seed stability; spoken TTS is overwritten by `assign_presenter`.
+- **Voice:** assigned from the presenter. Saree teacher and three of the college women use `en-IN-NeerjaNeural` (fallback `en-IN-NeerjaExpressiveNeural`); the other two college women use `en-IN-NeerjaExpressiveNeural` (fallback `en-IN-NeerjaNeural`); the young teacher uses `en-IN-PrabhatNeural` (fallback `en-IN-GurpreetNeural`). edge-tts first; piper-tts if a voice file is present. Captions use edge-tts WordBoundary timings, or faster-whisper if piper was used. `pick_presentation()` may still name Jenny for motion/CTA seed stability; spoken TTS is overwritten by `assign_presenter`.
 - **Pictures:** background photos are not fetched or drawn. The host stands in the mid band: a pre-recorded gesture clip for the assigned outfit (soft-edged into the navy canvas), otherwise the PNG cutout with a gentle amplitude-driven bob/scale/tilt. A small official logo badge can still be drawn when `logo_path` is set.
 
 CLI: `python make_short.py <script.json> [--out-dir] [--work-dir] [--output-name] [--themes] [--voice] [--logo] [--skip-tts] [--piper-voice] [--presenter] [--outfit]`.
@@ -227,8 +227,8 @@ Local helper that dispatches the workflow every 30 minutes. **It is not tracked 
 | `themes.json` | Default edge-tts voice plus colour/playlist table for TECH, CAREER, AI, SECURITY, MOBILE, SPACE, QUICK, EV, GAMING, APPS, UPCOMING, and TUTORIAL (`tag` HOW-TO, green accent). |
 | `data/` | See [data-files.md](data-files.md). |
 | `assets/logo.jpg` | Channel mark used on Shorts. |
-| `assets/presenters/` | Stills + cutouts (five outfits each) and loopable gesture clips for every outfit under `clips/`. |
-| `pipeline/presenters.py` | Alternate presenters and outfits, en-IN voices, talking clips or still motion, strip photo backgrounds. |
+| `assets/presenters/` | Stills + cutouts (five outfits each for saree and young, one each for the five college women) and loopable gesture clips under `clips/`. |
+| `pipeline/presenters.py` | Rotate seven presenters equally (and outfits for saree/young), en-IN voices, talking clips or still motion, strip photo backgrounds. |
 | `assets/logos/` | Unmodified official product logos. Sources are listed in `assets/logos/ATTRIBUTION.md`. |
 | `fonts/` | Shorts type: Montserrat, Inter, JetBrains Mono (each with `OFL.txt`). Poppins is kept for long-form slides and as a fallback. |
 | `requirements.txt` | `google-genai`, `edge-tts`, `Pillow`, `numpy`, `feedparser`, `google-api-python-client`, `google-auth`, `google-auth-oauthlib`, `google-auth-httplib2`. |
