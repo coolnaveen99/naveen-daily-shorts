@@ -298,7 +298,9 @@
         "#LocalAI",
         "#AIAgents"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-11-25",
+      "video_url": "https://www.youtube.com/watch?v=tCWBjZuqBys"
     },
     {
       "id": "long-huggingface-beginners",
