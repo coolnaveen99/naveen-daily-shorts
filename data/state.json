@@ -1,6 +1,10 @@
 {
-  "last_posted_at": "2026-11-25T06:48:49.476567+00:00",
+  "last_posted_at": "2026-11-25T07:45:23.592345+00:00",
   "upload_blocked_until": "2026-11-24T15:44:06.654190+00:00",
   "upload_block_reason": "uploadLimitExceeded",
-  "upload_blocked_at": "2026-11-24T03:44:06.654190+00:00"
+  "upload_blocked_at": "2026-11-24T03:44:06.654190+00:00",
+  "last_presenter": "saree",
+  "last_outfit": {
+    "saree": "green-gold"
+  }
 }
