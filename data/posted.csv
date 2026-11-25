@@ -36,3 +36,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-11-24,"LM Studio Complete Tutorial: Offline AI, Local API and CLI",https://lmstudio.ai/docs/app/basics,https://www.youtube.com/watch?v=0qZOVLYa9Fg,none,LONG_TUTORIAL,2026-11-24T16:16:59.598670+00:00,long
 2026-11-25,Gemini for Developers: Python SDK and Gemini CLI Tutorial,https://raw.githubusercontent.com/googleapis/python-genai/main/README.md,https://www.youtube.com/watch?v=MiBNYH5gZCs,none,LONG_TUTORIAL,2026-11-25T01:46:40.625486+00:00,long
 2026-11-25,"Ollama Advanced: Vision, Embeddings, Tool Calling and Structured Output",https://docs.ollama.com/capabilities/vision,https://www.youtube.com/watch?v=tCWBjZuqBys,none,LONG_TUTORIAL,2026-11-25T02:49:00.843003+00:00,long
+2026-11-25,"Hugging Face for Beginners: Transformers, Hub CLI and Spaces",https://huggingface.co/docs/transformers/quicktour,https://www.youtube.com/watch?v=KeeMEviya1A,none,LONG_TUTORIAL,2026-11-25T03:45:43.256603+00:00,long
