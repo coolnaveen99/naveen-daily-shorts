@@ -1057,7 +1057,9 @@
         "#Anthropic",
         "#AI"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-11-25",
+      "video_url": "https://www.youtube.com/watch?v=KnMqc28R2xg"
     },
     {
       "id": "long-xai-grok-api",
