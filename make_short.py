@@ -877,6 +877,8 @@ class Chrome:
     presenter: Image.Image | None = None
     presenter_id: str = ""
     amplitude: object = None  # np.ndarray of per-frame RMS, or None
+    clip_pack: object = None  # pipeline.presenter_clips.ClipPack or None
+    scenes: list | None = None
 
 
 def load_brand_logo(path: Path, box: int) -> Image.Image | None:
@@ -1975,27 +1977,51 @@ def _layout_fallbacks(scene: dict, chrome: "Chrome") -> dict:
 
 
 def draw_talking_presenter(im: Image.Image, chrome: Chrome, scene: dict, t_local: float) -> None:
-    """Place the presenter in the former photo-card band with a cheap talk pulse."""
-    sprite = chrome.presenter
-    if sprite is None:
-        return
+    """Place the presenter in the former photo-card band.
+
+    Uses a pre-recorded gesture clip when the assigned outfit has a library;
+    otherwise the still cutout with a cheap amplitude-driven talk pulse.
+    """
     from pipeline.presenters import motion_at, transform_cutout, paste_cutout
     t_abs = float(scene.get("start") or 0.0) + max(0.0, t_local)
-    amp = 0.0
-    env = chrome.amplitude
-    if env is not None and len(env) > 0:
-        idx = int(round(t_abs * FPS))
-        idx = max(0, min(int(len(env) - 1), idx))
-        amp = float(env[idx])
-    seed = sum(ord(c) for c in (chrome.presenter_id or "nd")) % 50
-    motion = motion_at(t_abs, amp, seed=seed)
     band_h = PHOTO_Y1 - PHOTO_Y0
     target_h = max(80, band_h - 8)
-    posed = transform_cutout(
-        sprite, scale=motion["scale"], tilt=motion["tilt"], blink=motion["blink"], target_h=target_h,
-    )
+    posed = None
+    bob = 0.0
+    pack = chrome.clip_pack
+    if pack is not None:
+        from pipeline.presenter_clips import fit_clip_frame, kind_track, sample_clip_frame
+        env = chrome.amplitude
+        duration = t_abs
+        if chrome.scenes:
+            duration = max(duration, max(float(s.get("end") or 0.0) for s in chrome.scenes))
+        if env is not None and len(env) > 0:
+            duration = max(duration, (len(env) - 1) / float(FPS))
+        duration = max(duration, t_abs + 0.05)
+        kinds = kind_track(chrome.scenes or [scene], env, FPS, duration, pack)
+        idx = int(round(t_abs * FPS))
+        idx = max(0, min(len(kinds) - 1, idx))
+        rgb = sample_clip_frame(pack, kinds, FPS, idx)
+        if rgb is not None:
+            posed = fit_clip_frame(rgb, target_h)
+    if posed is None:
+        sprite = chrome.presenter
+        if sprite is None:
+            return
+        amp = 0.0
+        env = chrome.amplitude
+        if env is not None and len(env) > 0:
+            idx = int(round(t_abs * FPS))
+            idx = max(0, min(int(len(env) - 1), idx))
+            amp = float(env[idx])
+        seed = sum(ord(c) for c in (chrome.presenter_id or "nd")) % 50
+        motion = motion_at(t_abs, amp, seed=seed)
+        posed = transform_cutout(
+            sprite, scale=motion["scale"], tilt=motion["tilt"], blink=motion["blink"], target_h=target_h,
+        )
+        bob = motion["bob"]
     x = SAFE_X0 + (SAFE_W - posed.size[0]) // 2
-    y = int(PHOTO_Y1 - posed.size[1] + motion["bob"])
+    y = int(PHOTO_Y1 - posed.size[1] + bob)
     # Keep the figure inside the photo band (below the header, above the terminal).
     y = min(max(y, PHOTO_Y0), PHOTO_Y1 - 40)
     paste_cutout(im, posed, x, y)
@@ -2594,6 +2620,7 @@ def main(argv: list[str] | None = None) -> int:
     chrome.result_line = data.get("result") or ""
     pres = data.get("presenter") or {}
     chrome.presenter_id = pres.get("id") or ""
+    chrome.scenes = scenes
     if pres.get("path") and Path(pres["path"]).exists():
         try:
             from pipeline.presenters import load_cutout
@@ -2601,6 +2628,15 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:  # noqa: BLE001
             print(f"NOTE: could not load presenter {pres}: {exc}")
             chrome.presenter = None
+    if pres.get("id") and pres.get("outfit"):
+        try:
+            from pipeline.presenter_clips import load_clip_pack
+            chrome.clip_pack = load_clip_pack(pres["id"], pres["outfit"])
+            if chrome.clip_pack:
+                print(f"Presenter clips {pres['id']}/{pres['outfit']}: {', '.join(chrome.clip_pack.kinds())}", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"NOTE: presenter clips unavailable ({exc}); using still")
+            chrome.clip_pack = None
     for note in logo_notes:
         print("NOTE:", note)
 

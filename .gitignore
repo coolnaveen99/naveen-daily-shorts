@@ -12,3 +12,6 @@ token.json
 *.wav
 .DS_Store
 .secrets/
+
+# Presenter library clips are tracked (runtime assets, not render output).
+!assets/presenters/**/*.mp4

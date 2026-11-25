@@ -15,3 +15,12 @@ source still (plain navy `#0B1A3A`, 3:4, waist-up).
 The pipeline alternates the two presenters equally (`data/state.json`
 `last_presenter`) and rotates outfits so a character does not wear the same
 outfit as last time (`last_outfit`).
+
+Original outfits (`saree/green-gold`, `young/green-hoodie`) also have a small
+library of loopable gesture clips under `assets/presenters/clips/` (`talking`,
+`pointing`, `idle`, `wave`). Audio is stripped; a short crossfade is pre-baked
+so each file loops cleanly. The renderer prefers a clip-backed outfit when
+assigning a presenter, plays mouth-moving clips while TTS is active, switches
+to `idle` during silences, and falls back to the still cutout + talk pulse
+when no clips exist for that outfit.
+

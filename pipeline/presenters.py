@@ -113,14 +113,23 @@ def next_presenter_id(last: str | None, prefer: str | None = None) -> str:
 
 
 def next_outfit_id(presenter_id: str, last_outfit: str | None, prefer: str | None = None) -> str:
+    """Rotate outfits, preferring those that have a talking-clip library.
+
+    A forced `prefer` is honoured even without clips (the renderer falls back
+    to the still + bob). If no outfit has clips, every outfit rotates as before.
+    """
     ids = outfit_ids(presenter_id)
     if prefer in ids:
         return prefer
     if not ids:
         raise ValueError(f"Presenter {presenter_id} has no outfits")
-    if last_outfit in ids and len(ids) > 1:
-        return ids[(ids.index(last_outfit) + 1) % len(ids)]
-    return ids[0]
+    from pipeline.presenter_clips import clip_outfit_ids
+    pool = clip_outfit_ids(presenter_id, ids) or ids
+    if last_outfit in pool and len(pool) > 1:
+        return pool[(pool.index(last_outfit) + 1) % len(pool)]
+    if last_outfit not in pool:
+        return pool[0]
+    return pool[0]
 
 
 def voice_for(presenter_id: str, *, kind: str = "tutorial") -> dict:
@@ -170,6 +179,8 @@ def assign_presenter(
     outfit = get_outfit(pid, oid)
     path = cutout_path(pid, oid)
     script = strip_backgrounds(script)
+    from pipeline.presenter_clips import clip_kinds_for
+    kinds = clip_kinds_for(pid, oid)
     script["presenter"] = {
         "id": pid,
         "label": pres["label"],
@@ -177,6 +188,8 @@ def assign_presenter(
         "outfit": oid,
         "outfit_label": outfit["label"],
         "path": str(path),
+        "has_clips": bool(kinds),
+        "clip_kinds": list(kinds),
     }
     script["tts"] = {
         "engine": "edge-tts",
@@ -311,16 +324,24 @@ def write_overlay_video(
     fps: int = 30,
     target_h: int = 620,
     seed: int = 0,
+    pack=None,
+    scenes: list | None = None,
 ) -> tuple[int, int]:
     """Write a transparent talking-presenter track (qtrle) for ffmpeg overlay.
 
     Returns (width, height) of the overlay canvas. Fast enough for a 50-min job:
-    only the sprite is composited, not a full 16:9 typography frame.
+    only the sprite is composited, not a full 16:9 typography frame. When a
+    clip pack is provided, pre-recorded gesture clips are used (still + bob
+    remains the fallback).
     """
     import subprocess
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     n = max(1, int(round(duration * fps)))
+    kinds = None
+    if pack is not None:
+        from pipeline.presenter_clips import kind_track
+        kinds = kind_track(scenes, envelope, fps, duration, pack)
     # Pad the canvas so bob/tilt/expand rotation does not clip.
     canvas_w = int(target_h * 0.95) + 80
     canvas_h = int(target_h) + 40
@@ -335,17 +356,27 @@ def write_overlay_video(
     assert proc.stdin is not None
     err = b""
     try:
+        from pipeline.presenter_clips import fit_clip_frame, sample_clip_frame
         for i in range(n):
-            now = i / float(fps)
-            amp = float(envelope[min(i, len(envelope) - 1)]) if envelope is not None and len(envelope) else 0.0
-            motion = motion_at(now, amp, seed=seed)
-            posed = transform_cutout(
-                cutout, scale=motion["scale"], tilt=motion["tilt"], blink=motion["blink"], target_h=target_h,
-            )
             frame = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
-            x = (canvas_w - posed.size[0]) // 2
-            y = int(canvas_h - posed.size[1] - 8 + motion["bob"])
-            paste_cutout(frame, posed, x, y)
+            posed = None
+            bob = 0.0
+            if kinds is not None and pack is not None:
+                rgb = sample_clip_frame(pack, kinds, fps, i)
+                if rgb is not None:
+                    posed = fit_clip_frame(rgb, target_h)
+            if posed is None and cutout is not None:
+                now = i / float(fps)
+                amp = float(envelope[min(i, len(envelope) - 1)]) if envelope is not None and len(envelope) else 0.0
+                motion = motion_at(now, amp, seed=seed)
+                posed = transform_cutout(
+                    cutout, scale=motion["scale"], tilt=motion["tilt"], blink=motion["blink"], target_h=target_h,
+                )
+                bob = motion["bob"]
+            if posed is not None:
+                x = (canvas_w - posed.size[0]) // 2
+                y = int(canvas_h - posed.size[1] - 8 + bob)
+                paste_cutout(frame, posed, x, y)
             proc.stdin.write(frame.tobytes())
         proc.stdin.close()
         proc.stdin = None

@@ -371,12 +371,19 @@ def render_long(script: dict, out_dir: Path, work_dir: Path, name: str) -> dict:
             from pipeline.presenters import (
                 amplitude_envelope, load_cutout, write_overlay_video,
             )
+            from pipeline.presenter_clips import load_clip_pack
             cut = load_cutout(pres["id"], pres["outfit"])
             samples, sr = ms.load_wav(voice_wav)
             env = amplitude_envelope(samples, sr, FPS, total)
             ov_path = work / "presenter.mov"
             seed = sum(ord(c) for c in (pres.get("id") or "nd")) % 50
-            ow, oh = write_overlay_video(cut, env, ov_path, total, fps=FPS, target_h=560, seed=seed)
+            pack = load_clip_pack(pres["id"], pres["outfit"])
+            if pack:
+                print(f"Presenter clips {pres['id']}/{pres['outfit']}: {', '.join(pack.kinds())}", flush=True)
+            ow, oh = write_overlay_video(
+                cut, env, ov_path, total, fps=FPS, target_h=560, seed=seed,
+                pack=pack, scenes=scenes,
+            )
             layout = ((script.get("presentation") or {}).get("layout") or "sidebar-left")
             oy = max(80, H - CAPTION_ZONE - 8 - oh)
             ox = 24 if layout == "sidebar-right" else (W - ow - 36)
