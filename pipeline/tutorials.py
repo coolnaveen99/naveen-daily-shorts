@@ -36,7 +36,7 @@ from pipeline.common import (
 
     prefer_open_llm_topics,
 )
-from pipeline.growth import finalize_script, has_meta_phrase, normalize_hook, sanitize_spoken_text, series_line
+from pipeline.growth import collapse_adjacent_repeats, finalize_script, has_meta_phrase, normalize_hook, sanitize_spoken_text, series_line, trim_adjacent_overlap
 from pipeline.images import attach_backgrounds
 from pipeline.docfetch import DocFetchError, fetch_doc_text
 from pipeline.dedup import long_teaser_of, short_conflict
@@ -248,6 +248,8 @@ Rules:
 - "hook": at most 12 spoken words. Ask a question or promise the result, with
   no intro ("hey guys", "in this video"). Example:
   "Run ChatGPT-style AI on your own laptop, free and offline."
+  Do not end the hook with "here is how", and do not start the first step
+  by repeating the last words of the hook.
   Put only words the host should say. Never include writing instructions,
   the labels hook or CTA, or timing notes.
 - "result": optional. One short on-screen outcome line the viewer should see
@@ -326,7 +328,21 @@ def validate_tutorial(raw: dict, topic: dict, doc_text: str, backlog: dict) -> d
     if dropped > 1:
         raise ValueError(f"{dropped} commands were not in the official source")
 
+    hook = collapse_adjacent_repeats(hook)
+    for i, step in enumerate(steps):
+        step["say"] = collapse_adjacent_repeats(step["say"])
+        prev = hook if i == 0 else steps[i - 1]["say"]
+        left, right = trim_adjacent_overlap(prev, step["say"], keep_left=True)
+        if i == 0:
+            hook = left
+        else:
+            steps[i - 1]["say"] = left
+        step["say"] = right
+    steps = [s for s in steps if s["say"]]
+    if len(steps) < MIN_STEPS:
+        raise ValueError(f"Only {len(steps)} usable steps")
     script = re.sub(r"\s+", " ", " ".join([hook] + [s["say"] for s in steps])).strip()
+    script = collapse_adjacent_repeats(script)
 
     series = topic.get("series") or "Tech in 60s"
     number = series_number(backlog, series)

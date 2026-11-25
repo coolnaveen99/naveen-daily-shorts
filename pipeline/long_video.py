@@ -30,7 +30,7 @@ from pipeline.common import (
 )
 from pipeline.dedup import long_conflict
 from pipeline.docfetch import DocFetchError, fetch_doc_text
-from pipeline.growth import VOICES, normalize_hook, series_line, stable_index
+from pipeline.growth import VOICES, collapse_adjacent_repeats, collapse_scene_narrations, normalize_hook, series_line, stable_index
 from pipeline.images import attach_backgrounds
 from pipeline.tutorials import command_in_source, fetch_sources, resolve_logo
 
@@ -142,6 +142,8 @@ Rules:
   "command": exact command, shortcut or settings path copied character-for-character
          from the docs (no $ prompt), or "" if none.
 - "hook": max 25 spoken words: the concrete result the viewer will have at the end.
+  Do not end the hook with "here is how", and do not start the first chapter
+  by repeating the last words of the hook.
 - "mistakes": 3 items, each {{"label": max 8 words, "say": 25-60 words}}, taken from or implied by the docs.
 - "recap": 40-70 words summarising the chapters.
 - Total spoken words 1150-1600. No hype, no "hey guys", no "in this video".
@@ -240,14 +242,16 @@ def validate_long(raw: dict, topic: dict, doc_text: str) -> dict:
     brand = topic.get("brand") or ""
     scenes: list[dict] = [{
         "id": "intro", "chapter": "Intro", "kicker": brand.upper() or "TUTORIAL",
-        "headline": topic["title"], "narration": f"{hook} {pres['intro_line']}", "visual": "title",
+        "headline": topic["title"],
+        "narration": collapse_adjacent_repeats(f"{hook} {pres['intro_line']}"),
+        "visual": "title",
     }]
     for ci, ch in enumerate(chapters, 1):
         for si, st in enumerate(ch["steps"], 1):
             scenes.append({
                 "id": f"c{ci}s{si}", "chapter": ch["title"], "chapter_no": ci,
                 "kicker": f"CHAPTER {ci} - STEP {si}", "headline": st["label"],
-                "narration": st["say"], "command": st["command"], "visual": "step",
+                "narration": collapse_adjacent_repeats(st["say"]), "command": st["command"], "visual": "step",
             })
     if mistakes:
         for mi, m in enumerate(mistakes, 1):
@@ -257,9 +261,15 @@ def validate_long(raw: dict, topic: dict, doc_text: str) -> dict:
             })
     scenes.append({
         "id": "recap", "chapter": "Recap", "kicker": "RECAP", "headline": "What you learned",
-        "narration": f"{recap} {pres['outro_line']}".strip(), "visual": "recap",
+        "narration": collapse_adjacent_repeats(f"{recap} {pres['outro_line']}".strip()), "visual": "recap",
         "bullets": [c["title"] for c in chapters],
     })
+    collapse_scene_narrations(scenes)
+    # Drop body scenes whose narration was a complete duplicate of the previous line.
+    scenes = [
+        s for s in scenes
+        if (s.get("narration") or "").strip() or s.get("visual") in {"title", "recap"}
+    ]
     script_text = " ".join(s["narration"] for s in scenes)
     words = _words(script_text)
     if words < MIN_WORDS or words > MAX_WORDS:

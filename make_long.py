@@ -477,6 +477,15 @@ def render_long(script: dict, out_dir: Path, work_dir: Path, name: str) -> dict:
     if not (script.get("presenter") or {}).get("path"):
         from pipeline.presenters import assign_presenter
         script = assign_presenter(script, kind="long")
+    from pipeline.growth import collapse_scene_narrations
+    collapse_scene_narrations(scenes)
+    scenes = [
+        s for s in scenes
+        if (s.get("narration") or "").strip() or s.get("visual") in {"title", "recap"}
+    ]
+    script["scenes"] = scenes
+    if script.get("script") is not None:
+        script["script"] = " ".join((s.get("narration") or "") for s in scenes)
     voice = script.get("tts") or (script.get("presentation") or {}).get("voice") or ms.DEFAULT_VOICE
 
     with ThreadPoolExecutor(max_workers=4) as pool:

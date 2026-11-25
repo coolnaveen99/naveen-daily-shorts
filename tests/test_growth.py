@@ -22,6 +22,9 @@ from pipeline.growth import (  # noqa: E402
     COMMENT_SCOPE_HINT,
     TITLE_LIMIT,
     build_engagement_comment,
+    collapse_adjacent_repeats,
+    collapse_scene_narrations,
+    dedupe_spoken_script,
     finalize_script,
     format_short_title,
     has_meta_phrase,
@@ -31,6 +34,7 @@ from pipeline.growth import (  # noqa: E402
     normalize_hook,
     pick_presentation,
     sanitize_spoken_text,
+    trim_adjacent_overlap,
 )
 from pipeline.images import (  # noqa: E402
     append_image_credits,
@@ -131,6 +135,109 @@ class HookTitleCtaTests(unittest.TestCase):
         self.assertFalse(has_meta_phrase(out["script"]))
         self.assertIn("comment", out)
         self.assertTrue(out["comment"])
+
+
+class CollapseAdjacentRepeatsTests(unittest.TestCase):
+    def test_collapses_repeated_here_is_how_sentence(self):
+        self.assertEqual(
+            collapse_adjacent_repeats("Here is how. Here is how."),
+            "Here is how.",
+        )
+        self.assertEqual(
+            collapse_adjacent_repeats("Here is how, here is how."),
+            "Here is how.",
+        )
+
+    def test_collapses_hook_then_step_overlap(self):
+        spoken = collapse_adjacent_repeats(
+            "Want a local API? Here is how. Here is how you start the server."
+        )
+        self.assertEqual(spoken, "Want a local API? Here is how you start the server.")
+        self.assertEqual(spoken.lower().count("here is how"), 1)
+
+    def test_is_case_and_punctuation_insensitive(self):
+        spoken = collapse_adjacent_repeats("HERE IS HOW! here is how, you install Ollama.")
+        self.assertEqual(spoken.lower().count("here is how"), 1)
+        self.assertRegex(spoken, r"(?i)you install ollama")
+        self.assertNotRegex(spoken, r"(?i)here is how[,!.]?\s+here is how")
+
+    def test_does_not_collapse_a_run_of_the_same_word(self):
+        filler = " ".join(["word"] * 60) + "."
+        self.assertEqual(collapse_adjacent_repeats(filler), filler)
+        scenes = [
+            {"id": "a", "narration": filler},
+            {"id": "b", "narration": filler},
+        ]
+        collapse_scene_narrations(scenes)
+        self.assertEqual(scenes[0]["narration"], filler)
+        self.assertEqual(scenes[1]["narration"], filler)
+
+    def test_does_not_strip_nonadjacent_or_distinct_phrases(self):
+        kept = collapse_adjacent_repeats("Open the app. Then open the settings.")
+        self.assertEqual(kept, "Open the app. Then open the settings.")
+        # A later, non-adjacent reuse of the same phrase should stay.
+        later = collapse_adjacent_repeats(
+            "Here is how you install it. Then restart. Here is how you run it."
+        )
+        self.assertEqual(later.lower().count("here is how"), 2)
+
+    def test_trim_adjacent_overlap_keeps_hook_scene(self):
+        hook, step = trim_adjacent_overlap(
+            "Want a local API? Here is how.",
+            "Here is how you start the server.",
+            keep_left=True,
+        )
+        self.assertEqual(hook, "Want a local API?")
+        self.assertEqual(step, "Here is how you start the server.")
+        hook, step = trim_adjacent_overlap(
+            "Here is how.",
+            "Here is how you start the server.",
+            keep_left=True,
+        )
+        self.assertEqual(hook, "Here is how.")
+        self.assertEqual(step, "You start the server.")
+
+    def test_collapse_scene_narrations_across_hook_and_step(self):
+        scenes = [
+            {"id": "hook", "narration": "Want a local API? Here is how."},
+            {"id": "step1", "narration": "Here is how you start the server."},
+            {"id": "step2", "narration": "Then save the file."},
+        ]
+        collapse_scene_narrations(scenes)
+        spoken = " ".join(s["narration"] for s in scenes)
+        self.assertEqual(spoken.lower().count("here is how"), 1)
+        self.assertEqual(scenes[0]["narration"], "Want a local API?")
+        self.assertEqual(scenes[1]["narration"], "Here is how you start the server.")
+        self.assertEqual(scenes[2]["narration"], "Then save the file.")
+
+    def test_finalize_and_dedupe_strip_repeated_here_is_how(self):
+        raw = {
+            "title": "Start a local API in 60s",
+            "headline": "Start a local API in 60s",
+            "script": (
+                "Want a local API? Here is how. Here is how you start the server. "
+                "Follow Naveen Daily for a new tech trick every day."
+            ),
+            "scenes": [
+                {"id": "hook", "narration": "Want a local API? Here is how.", "visual": "hook"},
+                {"id": "step1", "narration": "Here is how you start the server.", "visual": "terminal"},
+                {"id": "end", "narration": "Follow Naveen Daily for a new tech trick every day.", "visual": "endcard"},
+            ],
+            "playlist": "AI Builds & Tools",
+            "tutorial_id": "local-api",
+        }
+        out = finalize_script(raw, tutorial=True, seed="local-api", max_words=140)
+        self.assertEqual(out["script"].lower().count("here is how"), 1)
+        self.assertNotRegex(out["script"], r"(?i)here is how[,!.]?\s+here is how")
+        # Stale render-time scripts are cleaned the same way.
+        stale = dedupe_spoken_script({
+            "script": "Here is how, here is how you install Ollama.",
+            "scenes": [
+                {"id": "hook", "narration": "Here is how, here is how you install Ollama."},
+            ],
+        })
+        self.assertEqual(stale["script"].lower().count("here is how"), 1)
+        self.assertNotRegex(stale["script"], r"(?i)here is how,\s+here is how")
 
 
 class ImageBackgroundTests(unittest.TestCase):

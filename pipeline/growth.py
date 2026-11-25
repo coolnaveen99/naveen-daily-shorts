@@ -143,6 +143,177 @@ def first_sentence(text: str) -> str:
     return parts[0] if parts else ""
 
 
+_WORD_RE = re.compile(r"[A-Za-z0-9]+(?:['’][A-Za-z]+)?")
+
+
+def _norm_words(text: str) -> list[str]:
+    return [m.group().lower().replace("’", "'") for m in _WORD_RE.finditer(text or "")]
+
+
+def _strip_first_words(text: str, n: int) -> str:
+    if n <= 0:
+        return text
+    matches = list(_WORD_RE.finditer(text))
+    if n >= len(matches):
+        return ""
+    out = text[matches[n].start():].lstrip(" ,;:.-–—")
+    if out and out[0].islower():
+        out = out[0].upper() + out[1:]
+    return out
+
+
+def _strip_last_words(text: str, n: int) -> str:
+    if n <= 0:
+        return text
+    matches = list(_WORD_RE.finditer(text))
+    if n >= len(matches):
+        return ""
+    out = text[: matches[-n].start()].rstrip(" ,;:.-–—")
+    return out
+
+
+def _collapse_immediate_phrase_repeats(text: str, min_words: int = 2) -> str:
+    """Drop an immediately repeated phrase ('Here is how, here is how …')."""
+    matches = list(_WORD_RE.finditer(text))
+    words = [m.group().lower().replace("’", "'") for m in matches]
+    if len(words) < min_words * 2:
+        return text
+    drop = [False] * len(words)
+    i = 0
+    while i < len(words):
+        best = 0
+        max_k = (len(words) - i) // 2
+        for k in range(max_k, min_words - 1, -1):
+            phrase = words[i : i + k]
+            if phrase == words[i + k : i + 2 * k] and len(set(phrase)) >= 2:
+                best = k
+                break
+        if best:
+            for j in range(i, i + best):
+                drop[j] = True
+            i += best
+            continue
+        i += 1
+    if not any(drop):
+        return text
+    # Delete the first copy, including punctuation up to the second copy.
+    pieces: list[str] = []
+    last = 0
+    j = 0
+    while j < len(matches):
+        if drop[j]:
+            run = j
+            while run < len(matches) and drop[run]:
+                run += 1
+            # Keep text before this dropped run, including any sentence end mark.
+            chunk = text[last : matches[j].start()].rstrip(" ,;:-–—")
+            pieces.append(chunk)
+            last = matches[run].start() if run < len(matches) else len(text)
+            j = run
+            continue
+        j += 1
+    pieces.append(text[last:])
+    out = " ".join(part.strip() for part in pieces if part.strip())
+    out = re.sub(r"\s+", " ", out).strip()
+    out = re.sub(r"\s+([.!?])", r"\1", out)
+    if drop[0] and out and out[0].islower():
+        out = out[0].upper() + out[1:]
+    return out
+
+
+def trim_adjacent_overlap(
+    left: str,
+    right: str,
+    min_words: int = 2,
+    *,
+    keep_left: bool = False,
+) -> tuple[str, str]:
+    """If the end of left repeats at the start of right, keep one copy.
+
+    When keep_left is True (cross-scene), never empty the left side: strip the
+    repeated prefix from the right instead so a hook or chapter is not blanked.
+    """
+    left = (left or "").strip()
+    right = (right or "").strip()
+    if not left or not right:
+        return left, right
+    aw, bw = _norm_words(left), _norm_words(right)
+    if len(aw) < min_words or len(bw) < min_words:
+        return left, right
+    if aw == bw:
+        # Short echoes ("Here is how." / "Here is how.") collapse; two long
+        # identical chapter narrations are left intact so structure stays.
+        if keep_left and len(aw) > 12:
+            return left, right
+        return left, ""
+    if len(aw) <= len(bw) and bw[: len(aw)] == aw:
+        if keep_left:
+            return left, _strip_first_words(right, len(aw))
+        return "", right
+    if len(bw) <= len(aw) and aw[: len(bw)] == bw:
+        return left, ""
+    max_k = min(len(aw), len(bw))
+    overlap = 0
+    for k in range(max_k, min_words - 1, -1):
+        if aw[-k:] == bw[:k]:
+            overlap = k
+            break
+    if not overlap:
+        return left, right
+    if overlap == len(aw):
+        if keep_left:
+            return left, _strip_first_words(right, overlap)
+        return "", right
+    return _strip_last_words(left, overlap).rstrip(" ,;:"), right
+
+
+def collapse_adjacent_repeats(text: str, *, min_words: int = 2) -> str:
+    """Collapse adjacent duplicate sentences or phrases, ignoring case and punctuation."""
+    raw = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not raw:
+        return ""
+    raw = _collapse_immediate_phrase_repeats(raw, min_words)
+    parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+", raw) if p.strip()]
+    if not parts:
+        return raw
+    out = [parts[0]]
+    for part in parts[1:]:
+        prev, nxt = trim_adjacent_overlap(out[-1], part, min_words)
+        out[-1] = prev
+        if nxt:
+            out.append(nxt)
+    return re.sub(r"\s+", " ", " ".join(p for p in out if p)).strip()
+
+
+def collapse_scene_narrations(scenes: list[dict], key: str = "narration") -> list[dict]:
+    """Apply collapse_adjacent_repeats within and across scene narrations."""
+    texts = [collapse_adjacent_repeats(str(s.get(key) or "")) for s in scenes]
+    for i in range(len(texts) - 1):
+        if not texts[i] or not texts[i + 1]:
+            continue
+        left, right = trim_adjacent_overlap(texts[i], texts[i + 1], keep_left=True)
+        texts[i], texts[i + 1] = left, right
+    for scene, spoken in zip(scenes, texts):
+        if scene.get(key) is not None or spoken:
+            scene[key] = spoken
+    return scenes
+
+
+def dedupe_spoken_script(script: dict) -> dict:
+    """Last-line guard: collapse duplicate spoken phrases in script + scenes."""
+    scenes = script.get("scenes")
+    if isinstance(scenes, list) and scenes:
+        collapse_scene_narrations(scenes)
+        joined = " ".join((s.get("narration") or "").strip() for s in scenes).strip()
+        if joined:
+            script["script"] = collapse_adjacent_repeats(joined)
+        elif script.get("script"):
+            script["script"] = collapse_adjacent_repeats(script["script"])
+    elif script.get("script"):
+        script["script"] = collapse_adjacent_repeats(script["script"])
+    return script
+
+
 def has_meta_phrase(text: str) -> bool:
     """True when spoken copy still contains hook/answer/timing prompt leakage."""
     blob = re.sub(r"\s+", " ", text or "").strip()
@@ -370,7 +541,7 @@ def finalize_script(script: dict, *, tutorial: bool, seed: str, max_words: int) 
         scenes, hook, ending, pres["cta"], pres["motions"], subhead=subhead
     )
     script["comment"] = build_engagement_comment(script)
-    return script
+    return dedupe_spoken_script(script)
 
 
 # Re-export for upload comments (documented channel id).

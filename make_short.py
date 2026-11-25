@@ -2495,10 +2495,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     data = json.loads(args.script_json.read_text())
+    from pipeline.growth import dedupe_spoken_script
     from pipeline.presenters import assign_presenter
     if args.presenter or args.outfit or not (data.get("presenter") or {}).get("path"):
         kind = "tutorial" if (data.get("mode") == "tutorial" or data.get("tutorial_id")) else "news"
         data = assign_presenter(data, presenter_id=args.presenter, outfit_id=args.outfit, kind=kind)
+    data = dedupe_spoken_script(data)
     themes, file_voice = load_config(args.themes)
     theme = resolve_theme(themes, data.get("topic"))
     # Playlist always follows the theme table.
