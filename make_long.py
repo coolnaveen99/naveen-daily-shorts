@@ -33,7 +33,9 @@ W, H = 1920, 1080
 FPS = 30
 GAP = 0.45  # silence after each slide's narration
 CAPTION_ZONE = 170  # bottom pixels kept free for burned-in captions
-PRESENTER_RESERVE = 680  # right (or left) column kept clear for the host
+PRESENTER_RESERVE = 780  # right (or left) column; room for padded gesture overlay
+OVERLAY_TARGET_H = 520
+OVERLAY_CHUNK_S = 20.0  # mux presenter in short segments so RAM stays bounded
 FONT_DIR = ROOT / "fonts" / "Poppins"
 
 
@@ -319,6 +321,154 @@ def render_thumbnail(script: dict, scenes: list[dict], logo_path: str | None, de
 # Main
 # ---------------------------------------------------------------------------
 
+
+def overlay_chunk_ranges(total: float, chunk_s: float = OVERLAY_CHUNK_S) -> list[tuple[float, float]]:
+    """Split a timeline into [start, length] chunks. The last chunk may be shorter."""
+    if total <= 0:
+        return [(0.0, 0.0)]
+    chunk_s = max(0.2, float(chunk_s))
+    out: list[tuple[float, float]] = []
+    t = 0.0
+    while t < total - 1e-6:
+        length = min(chunk_s, total - t)
+        out.append((round(t, 3), round(length, 3)))
+        t += length
+    return out
+
+
+def overlay_position(layout: str, ow: int, oh: int) -> tuple[int, int]:
+    """Place the overlay inside the reserved column, above the caption zone."""
+    oy = max(80, H - CAPTION_ZONE - 8 - oh)
+    if layout == "sidebar-right":
+        ox = 24
+    else:
+        ox = max(W - PRESENTER_RESERVE + 16, W - ow - 24)
+    return ox, oy
+
+
+def _ffmpeg(cmd: list[str], cwd: Path | None = None) -> None:
+    proc = subprocess.run(cmd, cwd=str(cwd) if cwd else None, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if proc.returncode != 0:
+        raise RuntimeError(f"ffmpeg failed: {proc.stderr.decode('utf-8', 'replace')[-2000:]}")
+
+
+def encode_slides_video(work: Path, duration: float) -> Path:
+    """Still-image concat to all-intra H.264 so later -ss cuts are frame-accurate."""
+    dest = work / "slides.mp4"
+    cmd = [
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+        "-f", "concat", "-safe", "0", "-i", "slides.txt",
+        "-t", f"{max(duration, 0.04):.3f}",
+        "-filter_complex", f"[0:v]fps={FPS},format=yuv420p[v]",
+        "-map", "[v]", "-an",
+        "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage",
+        "-crf", "22", "-r", str(FPS), "-g", "1", "-keyint_min", "1",
+        "-pix_fmt", "yuv420p",
+        str(dest),
+    ]
+    _ffmpeg(cmd, cwd=work)
+    return dest
+
+
+def mux_presenter_chunks(
+    work: Path,
+    slides_mp4: Path,
+    *,
+    total: float,
+    ox: int,
+    oy: int,
+    cut,
+    env,
+    pack,
+    scenes: list,
+    seed: int,
+    target_h: int,
+    kinds=None,
+    chunk_s: float = OVERLAY_CHUNK_S,
+    pad_feather: bool = True,
+) -> Path:
+    """Composite the presenter in ~20s chunks and concat with stream copy.
+
+    Each chunk writes a short qtrle overlay, overlays it onto the matching
+    slides segment, then deletes the qtrle so a 10-minute video never holds
+    a gigabyte-scale intermediate. Alpha is taken from qtrle ARGB (not VP9).
+    """
+    from pipeline.presenters import write_overlay_video
+
+    parts_dir = work / "mux-parts"
+    parts_dir.mkdir(parents=True, exist_ok=True)
+    parts: list[Path] = []
+    for i, (start, length) in enumerate(overlay_chunk_ranges(total, chunk_s)):
+        ov = parts_dir / f"ov-{i:03d}.mov"
+        part = parts_dir / f"part-{i:03d}.mp4"
+        write_overlay_video(
+            cut, env, ov, length, fps=FPS, target_h=target_h, seed=seed,
+            pack=pack, scenes=scenes, start=start, kinds=kinds,
+            pad_feather=pad_feather,
+        )
+        cmd = [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-ss", f"{start:.3f}", "-t", f"{length:.3f}", "-i", str(slides_mp4),
+            "-i", str(ov),
+            "-filter_complex",
+            f"[1:v]format=rgba[ov];[0:v][ov]overlay=x={ox}:y={oy}:format=auto[v]",
+            "-map", "[v]", "-an",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+            "-r", str(FPS), "-g", str(FPS), "-pix_fmt", "yuv420p",
+            str(part),
+        ]
+        _ffmpeg(cmd, cwd=work)
+        try:
+            ov.unlink()
+        except OSError:
+            pass
+        parts.append(part)
+        print(f"  overlay chunk {i + 1}/{len(overlay_chunk_ranges(total, chunk_s))} "
+              f"{start:.1f}–{start + length:.1f}s", flush=True)
+    lst = parts_dir / "parts.txt"
+    lst.write_text("".join(f"file '{part.name}'\n" for part in parts))
+    body = work / "video-body.mp4"
+    _ffmpeg(
+        [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-f", "concat", "-safe", "0", "-i", str(lst),
+            "-c", "copy",
+            str(body),
+        ],
+        cwd=parts_dir,
+    )
+    return body
+
+
+def burn_captions_audio(
+    work: Path,
+    video: Path,
+    voice_wav: Path,
+    dest: Path,
+    total: float,
+    accent_hex: str,
+) -> None:
+    acc = accent_hex.lstrip("#")
+    graph = (
+        f"color=c=0x{acc}:s={W}x10:r={FPS}[bar];"
+        f"[0:v][bar]overlay=x='-W+W*t/{total:.3f}':y=H-10:shortest=1[pb];"
+        f"[pb]subtitles=captions.ass:fontsdir={FONT_DIR}[v]"
+    )
+    cmd = [
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+        "-i", str(video),
+        "-i", str(voice_wav),
+        "-filter_complex", graph, "-map", "[v]", "-map", "1:a",
+        "-t", f"{total:.3f}",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+        "-r", str(FPS), "-g", str(FPS * 4), "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+        "-shortest", "-movflags", "+faststart",
+        str(dest.resolve()),
+    ]
+    _ffmpeg(cmd, cwd=work)
+
+
 def render_long(script: dict, out_dir: Path, work_dir: Path, name: str) -> dict:
     work = work_dir / name
     work.mkdir(parents=True, exist_ok=True)
@@ -362,63 +512,39 @@ def render_long(script: dict, out_dir: Path, work_dir: Path, name: str) -> dict:
     mp4 = out_dir / f"{name}.mp4"
     acc = accent.lstrip("#")
 
-    overlay_inputs = []
-    overlay_filter = ""
-    base_label = "base"
+    slides_mp4 = encode_slides_video(work, total)
+    body = slides_mp4
     pres = script.get("presenter") or {}
     if pres.get("id") and pres.get("outfit"):
         try:
             from pipeline.presenters import (
-                amplitude_envelope, load_cutout, write_overlay_video,
+                amplitude_envelope, load_cutout, overlay_canvas_size,
             )
-            from pipeline.presenter_clips import load_clip_pack
+            from pipeline.presenter_clips import kind_track, load_clip_pack
             cut = load_cutout(pres["id"], pres["outfit"])
             samples, sr = ms.load_wav(voice_wav)
             env = amplitude_envelope(samples, sr, FPS, total)
-            ov_path = work / "presenter.mov"
             seed = sum(ord(c) for c in (pres.get("id") or "nd")) % 50
             pack = load_clip_pack(pres["id"], pres["outfit"])
+            kinds = kind_track(scenes, env, FPS, total, pack) if pack else None
             if pack:
                 print(f"Presenter clips {pres['id']}/{pres['outfit']}: {', '.join(pack.kinds())}", flush=True)
-            ow, oh = write_overlay_video(
-                cut, env, ov_path, total, fps=FPS, target_h=560, seed=seed,
-                pack=pack, scenes=scenes,
-            )
+            ow, oh = overlay_canvas_size(OVERLAY_TARGET_H, pad_feather=bool(pack))
             layout = ((script.get("presentation") or {}).get("layout") or "sidebar-left")
-            oy = max(80, H - CAPTION_ZONE - 8 - oh)
-            ox = 24 if layout == "sidebar-right" else (W - ow - 36)
-            overlay_inputs = ["-i", str(ov_path)]
-            overlay_filter = (
-                f"[2:v]format=rgba[ov];"
-                f"[base][ov]overlay=x={ox}:y={oy}:format=auto[withp];"
+            ox, oy = overlay_position(layout, ow, oh)
+            print(f"Presenter overlay {pres['id']}/{pres['outfit']} at ({ox},{oy}) "
+                  f"in {len(overlay_chunk_ranges(total))} chunks", flush=True)
+            body = mux_presenter_chunks(
+                work, slides_mp4, total=total, ox=ox, oy=oy,
+                cut=cut, env=env, pack=pack, scenes=scenes, seed=seed,
+                target_h=OVERLAY_TARGET_H, kinds=kinds,
+                pad_feather=bool(pack),
             )
-            base_label = "withp"
-            print(f"Presenter overlay {pres['id']}/{pres['outfit']} at ({ox},{oy})", flush=True)
         except Exception as exc:  # noqa: BLE001
             print(f"NOTE: presenter overlay skipped ({exc})", flush=True)
-            overlay_inputs, overlay_filter, base_label = [], "", "base"
+            body = slides_mp4
 
-    graph = (
-        f"[0:v]fps={FPS},format=yuv420p[base];"
-        f"{overlay_filter}"
-        f"color=c=0x{acc}:s={W}x10:r={FPS}[bar];"
-        f"[{base_label}][bar]overlay=x='-W+W*t/{total:.3f}':y=H-10:shortest=1[pb];"
-        f"[pb]subtitles=captions.ass:fontsdir={FONT_DIR}[v]"
-    )
-    cmd = [
-        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        "-f", "concat", "-safe", "0", "-i", "slides.txt",
-        "-i", "voice.wav",
-        *overlay_inputs,
-        "-filter_complex", graph, "-map", "[v]", "-map", "1:a",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
-        "-r", str(FPS), "-g", str(FPS * 4), "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
-        "-shortest", "-movflags", "+faststart", str(mp4.resolve()),
-    ]
-    proc = subprocess.run(cmd, cwd=str(work), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if proc.returncode != 0:
-        raise RuntimeError(f"ffmpeg failed: {proc.stderr.decode('utf-8', 'replace')[-2000:]}")
+    burn_captions_audio(work, body, voice_wav, mp4, total, acc)
     thumb = render_thumbnail(script, scenes, script.get("logo_path"), out_dir / f"{name}-thumb.jpg")
     info = {
         "mp4": str(mp4),

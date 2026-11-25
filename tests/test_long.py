@@ -256,6 +256,95 @@ class RendererHelpersTest(unittest.TestCase):
             self.assertIn("PlayResX: 1920", text)
             self.assertIn("Dialogue: 0,0:00:10.00", text)
 
+
+    def test_overlay_chunk_ranges_cover_the_timeline(self):
+        import make_long
+        self.assertEqual(make_long.overlay_chunk_ranges(50, 20), [(0.0, 20.0), (20.0, 20.0), (40.0, 10.0)])
+        self.assertEqual(make_long.overlay_chunk_ranges(20, 20), [(0.0, 20.0)])
+        self.assertEqual(make_long.overlay_chunk_ranges(20.5, 20), [(0.0, 20.0), (20.0, 0.5)])
+        self.assertEqual(make_long.overlay_chunk_ranges(0, 20), [(0.0, 0.0)])
+        spans = make_long.overlay_chunk_ranges(610, 20)
+        self.assertEqual(len(spans), 31)
+        self.assertAlmostEqual(sum(length for _, length in spans), 610)
+
+    def test_padded_overlay_fits_in_the_reserved_column(self):
+        import make_long
+        from pipeline.presenters import overlay_canvas_size
+        ow, oh = overlay_canvas_size(make_long.OVERLAY_TARGET_H, pad_feather=True)
+        self.assertLessEqual(ow + 24, make_long.PRESENTER_RESERVE)
+        ox, oy = make_long.overlay_position("sidebar-left", ow, oh)
+        # Overlay stays in the right column and above the caption zone.
+        self.assertGreaterEqual(ox, make_long.W - make_long.PRESENTER_RESERVE)
+        self.assertLessEqual(ox + ow, make_long.W)
+        self.assertLessEqual(oy + oh, make_long.H - make_long.CAPTION_ZONE + 8)
+        # Step typography still has a readable width.
+        cx = 560 + 90
+        cw = (make_long.W - make_long.PRESENTER_RESERVE) - cx
+        self.assertGreaterEqual(cw, 480)
+
+    def test_chunked_overlay_mux_keeps_alpha_and_duration(self):
+        """A hand sitting on the clip edge stays visible; the plate is not a black box."""
+        import numpy as np
+        from PIL import Image
+        import make_long
+        from pipeline.presenters import overlay_canvas_size
+
+        duration = 2.4
+        chunk_s = 1.0
+        fps = make_long.FPS
+        # Navy slide with a magenta field so a black plate would be obvious.
+        slide = Image.new("RGB", (make_long.W, make_long.H), (10, 17, 40))
+        # Unique hand colour on the LEFT edge of a navy clip plate.
+        plate = Image.new("RGB", (480, 640), (11, 26, 58))
+        for y in range(280, 400):
+            for x in range(0, 24):
+                plate.putpixel((x, y), (230, 70, 40))
+        env = np.zeros(int(duration * fps) + 1, dtype=np.float32)
+        from pipeline.presenter_clips import Clip, ClipPack, _jpeg_bytes
+        talking = Clip(kind="talking", fps=fps)
+        talking.encoded = [_jpeg_bytes(plate)] * 8
+        pack = ClipPack("test", "edge-hand", clips={"talking": talking})
+        kinds = ["talking"] * (int(duration * fps) + 2)
+        cut = plate.convert("RGBA")
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            slide.save(work / "slide-000.png")
+            (work / "slides.txt").write_text(
+                "file 'slide-000.png'\nduration {0:.3f}\nfile 'slide-000.png'\n".format(duration)
+            )
+            slides = make_long.encode_slides_video(work, duration)
+            ow, oh = overlay_canvas_size(make_long.OVERLAY_TARGET_H, pad_feather=True)
+            ox, oy = make_long.overlay_position("sidebar-left", ow, oh)
+            body = make_long.mux_presenter_chunks(
+                work, slides, total=duration, ox=ox, oy=oy,
+                cut=cut, env=env, pack=pack, scenes=[], seed=0,
+                target_h=make_long.OVERLAY_TARGET_H, kinds=kinds,
+                chunk_s=chunk_s, pad_feather=True,
+            )
+
+            self.assertTrue(body.is_file())
+            # Two 1.0s chunks + a 0.4s chunk.
+            self.assertEqual(len(list((work / "mux-parts").glob("part-*.mp4"))), 3)
+            # qtrle intermediates must be deleted after each chunk.
+            self.assertEqual(list((work / "mux-parts").glob("ov-*.mov")), [])
+            frame_path = work / "frame.png"
+            make_long._ffmpeg([
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-ss", "0.8", "-i", str(body), "-frames:v", "1", "-update", "1",
+                str(frame_path),
+            ])
+            frame = Image.open(frame_path).convert("RGB")
+            self.assertEqual(frame.size, (make_long.W, make_long.H))
+            # Canvas corners stay brand navy, not black (alpha was preserved).
+            for pt in ((8, 8), (1911, 8), (8, 1071), (1911, 1071)):
+                r, g, b = frame.getpixel(pt)
+                self.assertLess(abs(r - 10) + abs(g - 17) + abs(b - 40), 30, pt)
+            # Search the reserved column for the orange hand; it must not be faded away.
+            col = frame.crop((ox, oy, ox + ow, oy + oh))
+            arr = np.asarray(col)
+            orange = (arr[:, :, 0] > 160) & (arr[:, :, 1] < 120) & (arr[:, :, 2] < 90)
+            self.assertGreater(int(orange.sum()), 200, "edge hand was cropped or faded")
+
     def test_thumbnail_soft_skips_on_error(self):
         from pipeline.upload import set_custom_thumbnail
 

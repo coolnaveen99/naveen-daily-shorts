@@ -269,6 +269,24 @@ class ClipLibraryTests(unittest.TestCase):
         self.assertEqual(out.getpixel((240, 320))[3], 255)
         self.assertEqual(out.getpixel((240, 320))[:3], (11, 26, 58))
 
+    def test_fit_clip_frame_pad_feather_keeps_edge_hands_opaque(self):
+        from pipeline.presenter_clips import clip_edge_pad, fit_clip_frame
+        # A unique "hand" colour on the left edge must stay fully opaque after padding.
+        plate = Image.new("RGB", (480, 640), (11, 26, 58))
+        for y in range(300, 360):
+            for x in range(0, 18):
+                plate.putpixel((x, y), (220, 80, 40))
+        from pipeline.presenter_clips import clip_edge_pad
+        feather = 40
+        pad = clip_edge_pad(feather)
+        out = fit_clip_frame(plate, 640, feather=feather, pad_feather=True)
+        self.assertEqual(out.size, (480 + 2 * pad, 640 + 2 * pad))
+        # Original left-edge hand, now inset by the pad, is solid.
+        px = out.getpixel((pad + 8, pad + 330))
+        self.assertEqual(px[:3], (220, 80, 40))
+        self.assertGreaterEqual(px[3], 250)
+        self.assertLess(out.getpixel((2, 2))[3], 40)
+
     def test_short_frame_falls_back_to_still_without_clips(self):
         # clip_pack=None forces the still + bob even when the outfit has clips.
         theme = resolve_theme(ms.load_themes(ms.DEFAULT_THEMES), "TUTORIAL")

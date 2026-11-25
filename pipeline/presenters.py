@@ -308,6 +308,15 @@ def paste_cutout(canvas: Image.Image, sprite: Image.Image, x: int, y: int) -> No
     canvas.paste(base.convert(canvas.mode))
 
 
+def overlay_canvas_size(target_h: int, *, pad_feather: bool = False) -> tuple[int, int]:
+    """Transparent overlay size. Padded soft-mask clips need a taller/wider canvas."""
+    from pipeline.presenter_clips import clip_edge_feather, clip_edge_pad
+    pad = clip_edge_pad(clip_edge_feather(target_h)) if pad_feather else 0
+    canvas_w = int(target_h * 0.95) + 80 + 2 * pad
+    canvas_h = int(target_h) + 40 + 2 * pad
+    return canvas_w, canvas_h
+
+
 def write_overlay_video(
     cutout: Image.Image,
     envelope: np.ndarray,
@@ -318,8 +327,16 @@ def write_overlay_video(
     seed: int = 0,
     pack=None,
     scenes: list | None = None,
+    *,
+    start: float = 0.0,
+    kinds=None,
+    pad_feather: bool = False,
 ) -> tuple[int, int]:
     """Write a transparent talking-presenter track (qtrle) for ffmpeg overlay.
+
+    `start`/`duration` select a time span so long videos can be written in
+    short chunks. `kinds`, when provided, is the full-timeline kind track
+    (index 0 is t=0 of the video, not of the chunk).
 
     Returns (width, height) of the overlay canvas. Fast enough for a 50-min job:
     only the sprite is composited, not a full 16:9 typography frame. When a
@@ -329,14 +346,12 @@ def write_overlay_video(
     import subprocess
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
+    start_i = max(0, int(round(start * fps)))
     n = max(1, int(round(duration * fps)))
-    kinds = None
-    if pack is not None:
+    if kinds is None and pack is not None:
         from pipeline.presenter_clips import kind_track
-        kinds = kind_track(scenes, envelope, fps, duration, pack)
-    # Pad the canvas so bob/tilt/expand rotation does not clip.
-    canvas_w = int(target_h * 0.95) + 80
-    canvas_h = int(target_h) + 40
+        kinds = kind_track(scenes, envelope, fps, start + duration, pack)
+    canvas_w, canvas_h = overlay_canvas_size(target_h, pad_feather=pad_feather)
     cmd = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{canvas_w}x{canvas_h}",
@@ -349,14 +364,14 @@ def write_overlay_video(
     err = b""
     try:
         from pipeline.presenter_clips import fit_clip_frame, sample_clip_frame
-        for i in range(n):
+        for i in range(start_i, start_i + n):
             frame = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
             posed = None
             bob = 0.0
             if kinds is not None and pack is not None:
                 rgb = sample_clip_frame(pack, kinds, fps, i)
                 if rgb is not None:
-                    posed = fit_clip_frame(rgb, target_h)
+                    posed = fit_clip_frame(rgb, target_h, pad_feather=pad_feather)
             if posed is None and cutout is not None:
                 now = i / float(fps)
                 amp = float(envelope[min(i, len(envelope) - 1)]) if envelope is not None and len(envelope) else 0.0

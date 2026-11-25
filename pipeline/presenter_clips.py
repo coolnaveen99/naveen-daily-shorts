@@ -407,12 +407,34 @@ def soft_edge_alpha(size: tuple[int, int], feather: int) -> Image.Image:
     return mask.filter(ImageFilter.GaussianBlur(radius=feather / 2))
 
 
-def fit_clip_frame(rgb: Image.Image, target_h: int, *, feather: int | None = None) -> Image.Image:
+def clip_edge_feather(target_h: int) -> int:
+    return max(
+        CLIP_EDGE_FEATHER_MIN,
+        min(CLIP_EDGE_FEATHER_MAX, int(round(target_h * CLIP_EDGE_FEATHER_FRAC))),
+    )
+
+
+def clip_edge_pad(feather: int) -> int:
+    """Extra border so the gaussian fade does not eat pixels of the figure."""
+    return 2 * max(0, int(feather))
+
+
+def fit_clip_frame(
+    rgb: Image.Image,
+    target_h: int,
+    *,
+    feather: int | None = None,
+    pad_feather: bool = False,
+) -> Image.Image:
     """Scale a clip frame to target_h and apply a soft edge mask.
 
     H.264 clips are opaque, and a global navy key would eat the navy hoodie
     (and the royal-blue saree). A rectangular fade is cheap and safe: the
     plate edge blends into the canvas, the garment is untouched.
+
+    When `pad_feather` is true, the fade is applied on a padded border so
+    hands that reach the source frame edge stay fully opaque. Shorts keep
+    the unpadded mask (the plate is smaller in the mid band).
     """
     if target_h <= 0:
         target_h = rgb.size[1]
@@ -420,12 +442,16 @@ def fit_clip_frame(rgb: Image.Image, target_h: int, *, feather: int | None = Non
     scale = target_h / max(1, h)
     nw = max(1, int(round(w * scale)))
     nh = max(1, int(round(h * scale)))
-    im = rgb.convert("RGB").resize((nw, nh), Image.Resampling.LANCZOS).convert("RGBA")
+    im = rgb.convert("RGB").resize((nw, nh), Image.Resampling.LANCZOS)
     if feather is None:
-        feather = max(
-            CLIP_EDGE_FEATHER_MIN,
-            min(CLIP_EDGE_FEATHER_MAX, int(round(nh * CLIP_EDGE_FEATHER_FRAC))),
-        )
+        feather = clip_edge_feather(nh)
+    if pad_feather and feather > 0:
+        pad = clip_edge_pad(feather)
+        fill = im.getpixel((0, 0))
+        padded = Image.new("RGB", (nw + 2 * pad, nh + 2 * pad), fill)
+        padded.paste(im, (pad, pad))
+        im = padded
+    im = im.convert("RGBA")
     if feather > 0:
         im.putalpha(soft_edge_alpha(im.size, feather))
     return im
