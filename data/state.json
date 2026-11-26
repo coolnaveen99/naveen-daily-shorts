@@ -3,10 +3,11 @@
   "upload_blocked_until": "2026-11-25T21:17:20.387367+00:00",
   "upload_block_reason": "uploadLimitExceeded",
   "upload_blocked_at": "2026-11-25T09:17:20.387367+00:00",
-  "last_presenter": "woman-denim",
+  "last_presenter": "woman-pink",
   "last_outfit": {
     "saree": "maroon-gold",
     "young": "navy-hoodie",
-    "woman-denim": "denim-jacket"
+    "woman-denim": "denim-jacket",
+    "woman-pink": "pink-hoodie"
   }
 }
