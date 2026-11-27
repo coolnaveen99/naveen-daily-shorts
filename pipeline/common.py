@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -294,9 +295,32 @@ def longs_today(rows: list[dict], now: datetime | None = None) -> int:
     return len(rows_of_kind(posted_today(rows, day), KIND_LONG))
 
 
+def longs_pause_until(path: Path | None = None) -> datetime | None:
+    """Optional auto-long pause from PAUSE_LONGS_UNTIL or settings pause_longs_until."""
+    raw = os.environ.get("PAUSE_LONGS_UNTIL") or load_settings(path).get("pause_longs_until") or ""
+    text = str(raw).strip()
+    if not text:
+        return None
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=IST)
+    return dt
+
+
+def longs_are_paused(now: datetime | None = None, path: Path | None = None) -> bool:
+    now = now or now_utc()
+    until = longs_pause_until(path)
+    return bool(until and now < until)
+
+
 def long_due(rows: list[dict], now: datetime | None = None) -> bool:
     """True after the 7 AM IST slot while today's long count is under LONG_DAILY_CAP."""
     now = now or now_utc()
+    if longs_are_paused(now=now):
+        return False
     ist = now.astimezone(IST)
     if ist.hour < LONG_SLOT_HOUR_IST:
         return False
@@ -307,7 +331,12 @@ def hold_shorts_for_longs(rows: list[dict], now: datetime | None = None) -> bool
     """True while today's long videos are not yet finished (including before 7 AM IST).
 
     Auto mode skips Shorts in this window so the 5 longs go out first each day.
+    A pause_longs_until / PAUSE_LONGS_UNTIL flag lifts this hold so Shorts can
+    use morning slots while long-script models are unavailable.
     """
+    now = now or now_utc()
+    if longs_are_paused(now=now):
+        return False
     return longs_today(rows, now) < LONG_DAILY_CAP
 
 

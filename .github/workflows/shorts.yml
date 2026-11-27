@@ -84,6 +84,8 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          # Skip auto long picks until after Gemini free-tier reset (midnight PT = 1:30 PM IST).
+          PAUSE_LONGS_UNTIL: "2026-11-27T13:35:00+05:30"
         run: |
           set -euo pipefail
           ARGS=()
