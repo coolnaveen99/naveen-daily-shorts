@@ -65,7 +65,7 @@ Posting a top-level comment needs the `youtube.force-ssl` scope. `tools/get_refr
 
 ## `YouTube refresh token expired - re-run tools/get_refresh_token.py`
 
-The refresh token is expired or revoked (`invalid_grant`). This **is** a hard failure (exit 1). Follow [usage.md](usage.md#refresh-the-youtube-token). Testing OAuth apps often expire tokens after 7 days.
+The refresh token is expired or revoked (`invalid_grant`). This **is** a hard failure (exit 1). Follow [youtube-token-renewal.md](youtube-token-renewal.md). Testing OAuth apps often expire tokens after 7 days.
 
 ## Daily cap or 25-minute gap skips
 

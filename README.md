@@ -52,6 +52,7 @@ Granular, code-backed docs live in [`docs/`](docs/README.md):
 - [Modules](docs/modules.md) — every file, with functions and inputs/outputs
 - [Configuration](docs/configuration.md) — caps, schedule, secret names, workflow inputs
 - [Usage](docs/usage.md) — local setup, tests, manual runs, adding topics, token refresh
+- [YouTube token renewal](docs/youtube-token-renewal.md) — expired refresh token, Testing vs Production, how to renew
 - [Data files](docs/data-files.md) — `posted.csv`, `state.json`, topic backlogs
 - [Troubleshooting](docs/troubleshooting.md) — skips, private uploads, how to read logs
 - [Changelog](docs/changelog.md) — dated history from git
@@ -195,7 +196,7 @@ python -m pipeline.run --script tests/sample_short.json --skip-upload
   the block in `data/state.json` expires.
 - If the log says `YouTube refresh token expired - re-run tools/get_refresh_token.py`,
   the OAuth refresh token has lapsed (Testing apps expire after 7 days).
-  Run that script again and update the `YT_REFRESH_TOKEN` secret.
+  Follow [docs/youtube-token-renewal.md](docs/youtube-token-renewal.md).
 - Other YouTube permission or sign-in errors: check the Actions log, the
   four secrets, and the API quota in Google Cloud Console.
 

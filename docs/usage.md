@@ -177,6 +177,8 @@ After editing JSON, it is worth running the unit tests and checking that the fil
 
 ## Refresh the YouTube token
 
+The full steps, including Testing vs Production and the last renewal date, are in [youtube-token-renewal.md](youtube-token-renewal.md).
+
 Testing OAuth apps can expire refresh tokens (often after 7 days). The log will say:
 
 `YouTube refresh token expired - re-run tools/get_refresh_token.py`

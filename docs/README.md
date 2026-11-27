@@ -14,6 +14,7 @@ The pipeline posts to [Naveen Daily](https://www.youtube.com/@naveendailyofficia
 | Run a job, add topics, or set up a machine | [usage.md](usage.md) |
 | Understand `posted.csv`, state, and topic JSON | [data-files.md](data-files.md) |
 | Fix a skip, a private upload, or a confusing log | [troubleshooting.md](troubleshooting.md) |
+| Renew an expired YouTube refresh token | [youtube-token-renewal.md](youtube-token-renewal.md) |
 | See what changed, by date | [changelog.md](changelog.md) |
 
 The root [README](../README.md) still has the one-time YouTube / Gemini setup and a short overview.
