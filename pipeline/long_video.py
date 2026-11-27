@@ -397,10 +397,23 @@ def pick_long(api_key: str | None = None, topic_id: str | None = None, path: Pat
             print(f"SKIP long topic {topic['id']}: docs unavailable ({exc})", flush=True)
             continue
         print(f"Long topic {topic['id']}: {topic['title']} ({len(doc_text)} chars of docs)", flush=True)
-        try:
-            script = validate_long(write_fn(build_long_prompt(topic, doc_text)), topic, doc_text)
-        except (SkipLong, ValueError) as exc:
-            print(f"SKIP long topic {topic['id']}: {exc}", flush=True)
+        script = None
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            try:
+                script = validate_long(write_fn(build_long_prompt(topic, doc_text)), topic, doc_text)
+                break
+            except SkipLong as exc:
+                last_exc = exc
+                break
+            except ValueError as exc:
+                last_exc = exc
+                print(
+                    f"Long script attempt {attempt + 1}/3 for {topic['id']} failed: {exc}",
+                    flush=True,
+                )
+        if script is None:
+            print(f"SKIP long topic {topic['id']}: {last_exc}", flush=True)
             continue
         logo = resolve_logo(topic)
         if logo:
