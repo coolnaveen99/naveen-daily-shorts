@@ -399,9 +399,10 @@ def pick_long(api_key: str | None = None, topic_id: str | None = None, path: Pat
         print(f"Long topic {topic['id']}: {topic['title']} ({len(doc_text)} chars of docs)", flush=True)
         script = None
         last_exc: Exception | None = None
+        prompt = build_long_prompt(topic, doc_text)
         for attempt in range(3):
             try:
-                script = validate_long(write_fn(build_long_prompt(topic, doc_text)), topic, doc_text)
+                script = validate_long(write_fn(prompt), topic, doc_text)
                 break
             except SkipLong as exc:
                 last_exc = exc
@@ -411,6 +412,12 @@ def pick_long(api_key: str | None = None, topic_id: str | None = None, path: Pat
                 print(
                     f"Long script attempt {attempt + 1}/3 for {topic['id']} failed: {exc}",
                     flush=True,
+                )
+                prompt = (
+                    build_long_prompt(topic, doc_text)
+                    + f"\n\nCRITICAL: Your previous draft was rejected ({exc}). "
+                    "Write 6-8 chapters with 3 steps each. Each step's \"say\" must be 45-70 words. "
+                    "Total spoken words MUST be 1150-1600. Do not write a short overview."
                 )
         if script is None:
             print(f"SKIP long topic {topic['id']}: {last_exc}", flush=True)
