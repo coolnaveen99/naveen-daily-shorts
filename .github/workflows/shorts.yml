@@ -53,10 +53,14 @@ jobs:
         run: |
           set -e
           # Static ffmpeg build: fast, avoids flaky Ubuntu mirrors. Falls back to apt.
-          if curl -fsSL --retry 3 --max-time 120 -o /tmp/ff.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz; then
+          # Validate the archive: the URL can return HTTP 200 with a non-xz body, which
+          # previously failed tar and skipped the apt fallback.
+          if curl -fsSL --retry 3 --max-time 120 -o /tmp/ff.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
+            && tar -tJf /tmp/ff.tar.xz >/dev/null 2>&1; then
             mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
             sudo install -m 755 /tmp/ff/ffmpeg /tmp/ff/ffprobe /usr/local/bin/
           else
+            echo "Static ffmpeg archive missing or invalid; falling back to apt"
             sudo apt-get update -o Acquire::Retries=3 && sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 ffmpeg
           fi
           ffmpeg -version | head -1
