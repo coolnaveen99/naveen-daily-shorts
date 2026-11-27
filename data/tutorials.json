@@ -1040,7 +1040,9 @@
         "#JSON",
         "#LocalLLM"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-11-27",
+      "video_url": "https://youtube.com/shorts/YLdJZ_T8z24"
     },
     {
       "id": "ollama-linux",
