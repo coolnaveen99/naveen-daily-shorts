@@ -1230,7 +1230,9 @@
         "#LocalLLM",
         "#CLI"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-11-27",
+      "video_url": "https://youtube.com/shorts/iWeJxegefJg"
     },
     {
       "id": "git-branch",
