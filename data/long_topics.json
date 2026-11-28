@@ -1159,7 +1159,9 @@
         "#Whisper",
         "#SpeechToText"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-11-28",
+      "video_url": "https://www.youtube.com/watch?v=99XLzAeGJis"
     },
     {
       "id": "long-notebooklm-guide",
