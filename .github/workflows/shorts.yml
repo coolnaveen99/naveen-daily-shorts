@@ -84,8 +84,6 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          # Skip auto long picks until after Gemini free-tier reset (midnight PT = 1:30 PM IST).
-          PAUSE_LONGS_UNTIL: "2026-11-27T13:35:00+05:30"
         run: |
           set -euo pipefail
           ARGS=()
@@ -139,15 +137,16 @@ jobs:
           fi
           git commit -m "$MSG"
           ok=0
-          for i in 1 2 3; do
+          for i in 1 2 3 4 5 6; do
             if git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push; then
               ok=1
               break
             fi
-            echo "Push failed (attempt ${i}/3); retrying..."
-            sleep $((i * 3))
+            git rebase --abort 2>/dev/null || true
+            echo "Push failed (attempt ${i}/6); retrying..."
+            sleep $((i * 4))
           done
           if [ "$ok" -ne 1 ]; then
-            echo "ERROR: could not push after 3 attempts"
+            echo "ERROR: could not push after 6 attempts"
             exit 1
           fi

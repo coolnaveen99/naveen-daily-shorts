@@ -28,8 +28,12 @@ from pipeline.common import (
     long_due,
     next_mode,
     now_ist_iso,
+    now_utc,
+    IST,
     read_posted,
 )
+SHORTS_FALLBACK_HOUR_IST = 18  # after this hour a failed long no longer blocks Shorts
+
 from pipeline.pick_story import SkipStory, pick_story
 from pipeline.tutorials import SkipTutorial, mark_used, pick_tutorial, tutorials_left
 
@@ -206,6 +210,19 @@ def main(argv: list[str] | None = None) -> int:
         if args.mode == "long" or args.long_topic or script_is_long:
             return 0
         rows = read_posted()
+        # Longs come first: until 6 PM IST, a run that could not make a long (no valid
+        # script, 25-minute gap, ...) does NOT spend the slot or the ~10 uploads per
+        # 24 h channel cap on a Short; the next run tries the next long topics.
+        if (
+            args.mode == "auto"
+            and not args.theme
+            and not args.tutorial
+            and not args.script
+            and long_due(rows)
+            and now_utc().astimezone(IST).hour < SHORTS_FALLBACK_HOUR_IST
+        ):
+            print("Long due and none made this run; holding Shorts until the next run", flush=True)
+            return 0
 
     ok, reason, info = can_publish(rows=rows, skip_upload=args.skip_upload, kind=KIND_SHORT)
     print(

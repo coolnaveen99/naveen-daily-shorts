@@ -36,7 +36,10 @@ from pipeline.tutorials import command_in_source, fetch_sources, resolve_logo
 
 LONG_TOPICS_PATH = ROOT / "data" / "long_topics.json"
 LONG_TOPIC = "LONG_TUTORIAL"
-MAX_TOPIC_TRIES = 2
+MAX_TOPIC_TRIES = 4
+# Long scripts need the strongest free-tier models; the lite models often answer
+# "docs not enough" or write scripts that are too short. Shorts keep lite first.
+LONG_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
 MIN_CHAPTERS, MAX_CHAPTERS = 5, 9
 MIN_WORDS, MAX_WORDS = 900, 1900  # ~7-14 min at the long-video voice rate
 LOW_BACKLOG = 10
@@ -88,7 +91,7 @@ def long_candidates(data: dict, rows: list[dict], topic_id: str | None = None) -
     last_cat = used[-1].get("category") if used else None
     out = []
     for t in topics:
-        if t.get("used"):
+        if t.get("used") or t.get("skipped"):
             continue
         dup = long_conflict(t.get("title") or "", t.get("sources") or [], rows)
         if dup:
@@ -118,6 +121,24 @@ def mark_long_used(topic_id: str, video_url: str | None = None, path: Path = LON
     if left < LOW_BACKLOG:
         print(f"WARNING: long-video backlog low ({left} left) - add topics to data/long_topics.json", flush=True)
     return left
+
+
+def mark_long_skipped(topic_id: str, reason: str, path: Path = LONG_TOPICS_PATH) -> None:
+    """Permanently retire a topic whose docs cannot support a valid long script."""
+    data = load_long_backlog(path)
+    for t in data.get("topics") or []:
+        if t.get("id") == topic_id:
+            t["skipped"] = True
+            t["skipped_date"] = today_ist()
+            t["skipped_reason"] = (reason or "")[:200]
+    save_long_backlog(data, path)
+
+
+def long_models() -> list[str]:
+    raw = os.environ.get("GEMINI_LONG_MODELS", "").strip()
+    if raw:
+        return [m.strip() for m in raw.split(",") if m.strip()]
+    return list(LONG_MODELS)
 
 
 def build_long_prompt(topic: dict, doc_text: str) -> str:
@@ -375,6 +396,8 @@ def pick_long(api_key: str | None = None, topic_id: str | None = None, path: Pat
     cands = long_candidates(data, rows, topic_id)
     if not cands:
         raise SkipLong("long-video backlog is empty (add topics to data/long_topics.json)")
+    last_model = [""]
+    write_fn_is_live = write_fn is None
     if write_fn is None:
         api_key = api_key or os.environ.get("GEMINI_API_KEY")
         if not api_key:
@@ -386,7 +409,8 @@ def pick_long(api_key: str | None = None, topic_id: str | None = None, path: Pat
         client = genai.Client(api_key=api_key)
 
         def write_fn(prompt: str) -> dict:
-            response, model = generate_script(client, prompt, timeout_ms=180_000)
+            response, model = generate_script(client, prompt, models=long_models(), timeout_ms=180_000)
+            last_model[0] = model
             print(f"Long script written with {model}", flush=True)
             return _extract_json((response.text or "").strip())
 
@@ -421,6 +445,23 @@ def pick_long(api_key: str | None = None, topic_id: str | None = None, path: Pat
                 )
         if script is None:
             print(f"SKIP long topic {topic['id']}: {last_exc}", flush=True)
+            # Retire the topic for good so later runs try fresh ones. A skip from a
+            # lite model is only a strike; two strikes (or any stronger model) retire it.
+            if not topic_id and write_fn_is_live:
+                lite = "lite" in (last_model[0] or "")
+                strikes = int(topic.get("skip_count") or 0) + (1 if lite else 2)
+                try:
+                    if strikes >= 2:
+                        mark_long_skipped(topic["id"], str(last_exc), path)
+                        print(f"Marked long topic {topic['id']} skipped for good", flush=True)
+                    else:
+                        d = load_long_backlog(path)
+                        for t in d.get("topics") or []:
+                            if t.get("id") == topic["id"]:
+                                t["skip_count"] = strikes
+                        save_long_backlog(d, path)
+                except OSError as exc:
+                    print(f"WARNING: could not record skip: {exc}", flush=True)
             continue
         logo = resolve_logo(topic)
         if logo:
