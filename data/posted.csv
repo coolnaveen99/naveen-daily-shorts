@@ -52,3 +52,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-11-27,Use Ollama from Python in 60s,https://raw.githubusercontent.com/ollama/ollama-python/main/README.md,https://youtube.com/shorts/qFTz0LSil64,none,TUTORIAL,2026-11-27T05:14:18.144243+00:00,short
 2026-11-27,Run Models from Terminal with LM Studio CLI,https://lmstudio.ai/docs/cli,https://youtube.com/shorts/iWeJxegefJg,none,TUTORIAL,2026-11-27T06:12:58.075970+00:00,short
 2026-11-27,Switzerland Confirms AI-Assisted Cyberattacks Breached Critical Infrastructure,https://thehackernews.com/2026/11/switzerland-confirms-ai-assisted.html,https://youtube.com/shorts/P4NA3XNhj7A,none,SECURITY,2026-11-27T06:46:52.830552+00:00,short
+2026-11-28,Use a Local LLM in VS Code with Continue,https://docs.continue.dev/guides/ollama-guide,https://youtube.com/shorts/e9KsUrYUe2g,none,TUTORIAL,2026-11-28T01:45:21.485415+00:00,short
