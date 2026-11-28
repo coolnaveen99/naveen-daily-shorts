@@ -1652,7 +1652,9 @@
         "#Ollama",
         "#LocalLLM"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-11-28",
+      "video_url": "https://youtube.com/shorts/1cgYgJixGIM"
     },
     {
       "id": "phi4-ollama",
