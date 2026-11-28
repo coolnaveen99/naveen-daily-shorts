@@ -1034,7 +1034,10 @@
         "#API",
         "#AI"
       ],
-      "used": false
+      "used": false,
+      "skipped": true,
+      "skipped_date": "2026-11-28",
+      "skipped_reason": "The provided documentation contains only navigation menu headers and sidebars. It lacks actual code samples, terminal commands, installation steps, API key instructions, and parameter details required"
     },
     {
       "id": "long-anthropic-claude-api",
@@ -1083,7 +1086,9 @@
         "#xAI",
         "#API"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-11-28",
+      "video_url": "https://www.youtube.com/watch?v=w6ZSnAgGXH0"
     },
     {
       "id": "long-open-webui-guide",
