@@ -62,3 +62,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-11-28,"llama.cpp: Build, GGUF Models and Server Mode",https://github.com/ggml-org/llama.cpp/blob/master/README.md,https://www.youtube.com/watch?v=ZUQjS3yATKo,none,LONG_TUTORIAL,2026-11-28T09:56:53.229582+00:00,long
 2026-11-28,OpenAI Whisper: Transcribe Audio on Your Computer,https://github.com/openai/whisper/blob/main/README.md,https://www.youtube.com/watch?v=99XLzAeGJis,none,LONG_TUTORIAL,2026-11-28T11:01:06.982487+00:00,long
 2026-11-28,vLLM: Serve Open Models with an OpenAI-Compatible API,https://docs.vllm.ai/en/latest/getting_started/quickstart.html,https://www.youtube.com/watch?v=YDtj1Omlo4c,none,LONG_TUTORIAL,2026-11-28T12:08:46.133693+00:00,long
+2026-11-28,Continue.dev: Local LLM Coding Assist in VS Code,https://docs.continue.dev/guides/ollama-guide,https://www.youtube.com/watch?v=NlLzPNNGNzU,none,LONG_TUTORIAL,2026-11-28T13:05:05.169915+00:00,long
