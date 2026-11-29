@@ -1950,7 +1950,9 @@
         "#Mac"
       ],
       "logo_file": "assets/logos/apple.png",
-      "used": false
+      "used": true,
+      "used_date": "2026-11-29",
+      "video_url": "https://www.youtube.com/watch?v=6nQ0rwrYWjs"
     },
     {
       "id": "long-localai-guide",

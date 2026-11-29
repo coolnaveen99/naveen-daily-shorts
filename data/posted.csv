@@ -66,3 +66,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-11-28,Skullcandy Crusher ANC 2 headphones drop to $119.99,https://www.soundguys.com/skullcandy-crusher-anc-2-black-friday-deal-166974/,https://youtube.com/shorts/8w3BPdIRr0I,none,QUICK,2026-11-28T15:46:34.974708+00:00,short
 2026-11-29,"Qwen Locally: Official Quickstart, Ollama and Transformers",https://qwen.readthedocs.io/en/latest/getting_started/quickstart.html,https://www.youtube.com/watch?v=sfWU4LPQWu4,none,LONG_TUTORIAL,2026-11-29T02:09:00.089779+00:00,long
 2026-11-29,Aider: Pair Program with Local Open-Source LLMs,https://aider.chat/docs/llms/ollama.html,https://www.youtube.com/watch?v=OiG5y8K1dhM,none,LONG_TUTORIAL,2026-11-29T03:01:59.752477+00:00,long
+2026-11-29,MLX-LM: Run Large Language Models on Apple Silicon,https://github.com/ml-explore/mlx-lm/blob/main/README.md,https://www.youtube.com/watch?v=6nQ0rwrYWjs,none,LONG_TUTORIAL,2026-11-29T03:59:38.720204+00:00,long
