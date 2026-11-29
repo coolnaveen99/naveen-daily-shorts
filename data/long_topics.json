@@ -1998,7 +1998,10 @@
         "#GoogleAI"
       ],
       "logo_file": "assets/logos/google.png",
-      "used": false
+      "used": false,
+      "skipped": true,
+      "skipped_date": "2026-11-29",
+      "skipped_reason": "The provided documentation only covers Ollama CLI, API, and Python/JS code snippets for Gemma 3. It contains no documentation, commands, menus, or instructions for Google AI Studio or Hugging Face."
     },
     {
       "id": "long-llama-local",
@@ -2022,7 +2025,9 @@
         "#LocalLLM"
       ],
       "logo_file": "assets/logos/ollama.png",
-      "used": false
+      "used": true,
+      "used_date": "2026-11-29",
+      "video_url": "https://www.youtube.com/watch?v=X618uQlDYCI"
     },
     {
       "id": "long-deepseek-local",
