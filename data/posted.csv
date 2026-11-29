@@ -69,3 +69,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-11-29,MLX-LM: Run Large Language Models on Apple Silicon,https://github.com/ml-explore/mlx-lm/blob/main/README.md,https://www.youtube.com/watch?v=6nQ0rwrYWjs,none,LONG_TUTORIAL,2026-11-29T03:59:38.720204+00:00,long
 2026-11-29,Meta Llama Models: Download and Run with Ollama,https://www.llama.com/docs/overview,https://www.youtube.com/watch?v=X618uQlDYCI,none,LONG_TUTORIAL,2026-11-29T05:04:13.330302+00:00,long
 2026-11-29,DeepSeek-R1 and Distills: Run Them in Ollama,https://api-docs.deepseek.com/,https://www.youtube.com/watch?v=1txcZ57bNUM,none,LONG_TUTORIAL,2026-11-29T06:03:52.365166+00:00,long
+2026-11-29,"Manage Local Models with ollama list, ps and stop",https://docs.ollama.com/cli,https://youtube.com/shorts/XNkwtxy_Bcg,none,TUTORIAL,2026-11-29T06:45:03.852277+00:00,short
