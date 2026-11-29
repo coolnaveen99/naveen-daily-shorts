@@ -487,6 +487,10 @@ def render_long(script: dict, out_dir: Path, work_dir: Path, name: str) -> dict:
     if script.get("script") is not None:
         script["script"] = " ".join((s.get("narration") or "") for s in scenes)
     voice = script.get("tts") or (script.get("presentation") or {}).get("voice") or ms.DEFAULT_VOICE
+    voice = dict(voice)
+    if not voice.get("name") and voice.get("voice"):
+        voice["name"] = voice["voice"]  # assign_presenter stores the edge-tts name under "voice"
+    print(f"Long TTS voice: {voice.get('name')} (presenter {(script.get('presenter') or {}).get('id')})", flush=True)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(lambda iv: synth_scene(iv[0], iv[1]["narration"], voice, work), enumerate(scenes)))
