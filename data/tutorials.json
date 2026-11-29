@@ -1714,7 +1714,9 @@
         "#LocalLLM",
         "#OpenSourceAI"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-11-29",
+      "video_url": "https://youtube.com/shorts/RuQXVo5Ylsc"
     },
     {
       "id": "open-webui-knowledge",
