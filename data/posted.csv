@@ -70,3 +70,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-11-29,Meta Llama Models: Download and Run with Ollama,https://www.llama.com/docs/overview,https://www.youtube.com/watch?v=X618uQlDYCI,none,LONG_TUTORIAL,2026-11-29T05:04:13.330302+00:00,long
 2026-11-29,DeepSeek-R1 and Distills: Run Them in Ollama,https://api-docs.deepseek.com/,https://www.youtube.com/watch?v=1txcZ57bNUM,none,LONG_TUTORIAL,2026-11-29T06:03:52.365166+00:00,long
 2026-11-29,"Manage Local Models with ollama list, ps and stop",https://docs.ollama.com/cli,https://youtube.com/shorts/XNkwtxy_Bcg,none,TUTORIAL,2026-11-29T06:45:03.852277+00:00,short
+2026-11-29,Code with Aider and a Local Ollama Model,https://aider.chat/docs/llms/ollama.html,https://youtube.com/shorts/pqV-om2Y7ac,none,TUTORIAL,2026-11-29T07:15:39.768837+00:00,short
