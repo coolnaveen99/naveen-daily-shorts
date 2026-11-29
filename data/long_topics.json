@@ -1872,7 +1872,10 @@
         "#Ollama"
       ],
       "logo_file": "assets/logos/ollama.png",
-      "used": false
+      "used": false,
+      "skipped": true,
+      "skipped_date": "2026-11-29",
+      "skipped_reason": "The provided documentation lacks actual setup steps, SDK installation commands, endpoints, and code examples for the official Mistral API, providing only high-level quickstart cards and a model deprec"
     },
     {
       "id": "long-qwen-local",
@@ -1896,7 +1899,9 @@
         "#Ollama"
       ],
       "logo_file": "assets/logos/ollama.png",
-      "used": false
+      "used": true,
+      "used_date": "2026-11-29",
+      "video_url": "https://www.youtube.com/watch?v=sfWU4LPQWu4"
     },
     {
       "id": "long-continue-local-llm",
