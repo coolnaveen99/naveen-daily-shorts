@@ -1694,7 +1694,9 @@
         "#Ollama",
         "#LocalLLM"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-11-29",
+      "video_url": "https://youtube.com/shorts/i1S-ysnoVng"
     },
     {
       "id": "vllm-quickstart",
