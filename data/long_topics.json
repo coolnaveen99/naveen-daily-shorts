@@ -2051,7 +2051,9 @@
         "#LocalLLM"
       ],
       "logo_file": "assets/logos/ollama.png",
-      "used": false
+      "used": true,
+      "used_date": "2026-11-29",
+      "video_url": "https://www.youtube.com/watch?v=1txcZ57bNUM"
     },
     {
       "id": "long-open-webui-rag",
