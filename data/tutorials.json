@@ -1734,7 +1734,9 @@
         "#RAG",
         "#LocalAI"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-11-30",
+      "video_url": "https://youtube.com/shorts/5ItNPyiX9-4"
     },
     {
       "id": "mlx-lm-mac",
