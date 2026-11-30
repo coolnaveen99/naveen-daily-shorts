@@ -260,7 +260,9 @@
         "#PCTips"
       ],
       "logo_file": "assets/logos/microsoft.png",
-      "used": false
+      "used": true,
+      "used_date": "2026-11-30",
+      "video_url": "https://www.youtube.com/watch?v=BUY6QNg9esY"
     },
     {
       "id": "long-account-security",
