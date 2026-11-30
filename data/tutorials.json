@@ -529,9 +529,9 @@
         "#Windows11",
         "#Productivity"
       ],
-      "used": false,
-      "used_date": null,
-      "video_url": null
+      "used": true,
+      "used_date": "2026-11-30",
+      "video_url": "https://youtube.com/shorts/DH3Rpx598eg"
     },
     {
       "id": "android-dev-options",
