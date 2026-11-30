@@ -75,7 +75,10 @@
         "#Programming"
       ],
       "logo_file": "assets/logos/git.png",
-      "used": false
+      "used": false,
+      "skipped": true,
+      "skipped_date": "2026-11-30",
+      "skipped_reason": "8 commands were not in the official docs"
     },
     {
       "id": "long-docker-beginners",
@@ -125,7 +128,9 @@
         "#Coding"
       ],
       "logo_file": "assets/logos/python.png",
-      "used": false
+      "used": true,
+      "used_date": "2026-11-30",
+      "video_url": "https://www.youtube.com/watch?v=vsIev6Kd__s"
     },
     {
       "id": "long-gemini-api",
