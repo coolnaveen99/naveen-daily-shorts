@@ -179,7 +179,9 @@
         "#Coding"
       ],
       "logo_file": "assets/logos/vscode.png",
-      "used": false
+      "used": true,
+      "used_date": "2026-11-30",
+      "video_url": "https://www.youtube.com/watch?v=qFCDQpblOEc"
     },
     {
       "id": "long-github-beginners",
