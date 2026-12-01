@@ -287,7 +287,9 @@
         "#2FA"
       ],
       "logo_file": "assets/logos/google.png",
-      "used": false
+      "used": true,
+      "used_date": "2026-12-01",
+      "video_url": "https://www.youtube.com/watch?v=p7rRNRcwHUY"
     },
     {
       "id": "long-ollama-advanced",
