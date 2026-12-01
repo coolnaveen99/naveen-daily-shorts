@@ -392,7 +392,9 @@
         "#Productivity"
       ],
       "logo_file": "assets/logos/microsoft.png",
-      "used": false
+      "used": true,
+      "used_date": "2026-12-01",
+      "video_url": "https://www.youtube.com/watch?v=K6E_wbkH7DM"
     },
     {
       "id": "long-google-sheets-basics",
