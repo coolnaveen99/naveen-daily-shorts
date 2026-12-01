@@ -469,7 +469,10 @@
         "#API"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-01",
+      "skipped_reason": "The provided official documentation does not contain enough step-by-step content to produce a 7-10 minute tutorial meeting the strict word count of 1150-1600 words without adding unverified steps or h"
     },
     {
       "id": "long-linux-cli-files",
