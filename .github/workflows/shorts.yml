@@ -49,6 +49,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      # Queued runs keep the SHA from dispatch time, which can predate the
+      # previous slot's posted.csv commit and miss the 25-minute gap / cap.
+      - name: Refresh published data from main
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin main
+          git checkout origin/main -- data/posted.csv data/state.json data/tutorials.json data/long_topics.json
+          git status --short -- data/
+
       - name: Check whether this slot can upload
         id: gate
         run: |
