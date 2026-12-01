@@ -22,6 +22,7 @@ from pipeline.common import (
     KIND_SHORT,
     OUT_DIR,
     ROOT,
+    SHORTS_FALLBACK_HOUR_IST,
     WORK_DIR,
     can_publish,
     hold_shorts_for_longs,
@@ -32,7 +33,6 @@ from pipeline.common import (
     IST,
     read_posted,
 )
-SHORTS_FALLBACK_HOUR_IST = 18  # after this hour a failed long no longer blocks Shorts
 
 from pipeline.pick_story import SkipStory, pick_story
 from pipeline.tutorials import SkipTutorial, mark_used, pick_tutorial, tutorials_left

@@ -62,11 +62,12 @@ Package marker. Docstring only: `Naveen Daily Shorts pipeline.`
 
 Shared paths, caps, `posted.csv` / `state.json` helpers, hashtags, and the publish gate.
 
-**Constants** (also listed in [configuration.md](configuration.md)): `SHORTS_DAILY_CAP`, `LONG_DAILY_CAP`, `TOTAL_DAILY_CAP`, `LONG_SLOT_HOUR_IST`, `DEDUP_DAYS`, `MIN_GAP_MINUTES`, `UPLOAD_BLOCK_HOURS`, `CHANNEL_ID`, `CHANNEL_HANDLE`, `CHANNEL_URL`, `POSTED_FIELDS`, `KIND_SHORT`, `KIND_LONG`, `THEME_ORDER`, `TUTORIAL_TOPIC`, `EXCLUDED_PLAYLISTS`, description/tag/hashtag limits.
+**Constants** (also listed in [configuration.md](configuration.md)): `SHORTS_DAILY_CAP`, `LONG_DAILY_CAP`, `TOTAL_DAILY_CAP`, `LONG_SLOT_HOUR_IST`, `SHORTS_FALLBACK_HOUR_IST`, `DEDUP_DAYS`, `MIN_GAP_MINUTES`, `UPLOAD_BLOCK_HOURS`, `CHANNEL_ID`, `CHANNEL_HANDLE`, `CHANNEL_URL`, `POSTED_FIELDS`, `KIND_SHORT`, `KIND_LONG`, `THEME_ORDER`, `TUTORIAL_TOPIC`, `EXCLUDED_PLAYLISTS`, description/tag/hashtag limits.
 
 | Function | Inputs / outputs |
 |---|---|
 | `can_publish(rows, skip_upload, now, state_path, kind)` | Returns `(ok, reason, info)`. Checks the per-kind daily cap, the total cap of 15, then (unless `skip_upload`) the 12-hour YouTube block and the 25-minute gap. |
+| `should_spend_slot(...)` | Returns `(run, reason)`. Same auto-mode gates as `pipeline.run`, used to skip ffmpeg/pip when a slot cannot upload. |
 | `longs_today(rows, now)` | Count of long-video rows already logged for the IST day of `now`. |
 | `gaming_enabled(path)` | Reads `gaming_enabled` from `data/settings.json` (default true if the key is missing). |
 | `prefer_open_llm_topics(topics)` | While gaming is paused, moves `local-ai` / `ai-tools` topics to the front. |
@@ -80,6 +81,10 @@ Shared paths, caps, `posted.csv` / `state.json` helpers, hashtags, and the publi
 | `normalize_url` / `titles_similar` / `already_posted` | URL tracking-param strip + title similarity (Jaccard ≥ 0.75 and ≥ 4 shared tokens, or a long substring). `already_posted` is all-time. |
 | `load_themes` / `load_playlist_ids` / `how_to_playlist` | Theme table and playlist ID map. Empty how-to IDs are ignored. |
 | `build_hashtags` / `fit_tags` / `clamp_description` / `slugify` / `format_utc_ist` / `today_ist` / `now_ist_iso` | Formatting. |
+
+### `pipeline/check_slot.py`
+
+Stdlib-only CLI (`python3 -m pipeline.check_slot`) used by the workflow after checkout. Prints `RUN` or `SKIP` and, when `GITHUB_OUTPUT` is set, writes `run=true` or `run=false`. Imports only `pipeline.common`.
 
 ### `pipeline/dedup.py`
 

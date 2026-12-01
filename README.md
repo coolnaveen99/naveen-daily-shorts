@@ -4,9 +4,10 @@ A free, scheduled pipeline that posts one YouTube Short at a time to
 [Naveen Daily](https://www.youtube.com/@naveendailyofficial)
 (`UCi6N4zCZHPny7yLd3TnGTag`).
 
-It runs on GitHub Actions, not on a bot. Twice an hour between
-**6:47 AM and 10:17 PM IST** (at :17 and :47, so GitHub is less likely to
-drop the schedule) it tries to publish one video. Each IST day it posts up to
+It runs on GitHub Actions, not on a bot. An Apps Script timer starts a run
+twice an hour between **7:10 AM and 9:40 PM IST** (at :10 and :40). A cheap
+slot check runs before ffmpeg and pip, so gap/cap/quiet-hour misses do not
+install tools. Each IST day it posts up to
 **5 long 16:9 tutorials first** (eligible runs after 7 AM IST), then up to
 **10 Shorts**, for a total cap of **15**,
 with at least **25 minutes** between uploads. Each run picks a fresh official-source story, writes a script,

@@ -110,10 +110,10 @@ Scheduled runs and the Apps Script dispatcher send no inputs, so `mode` is `auto
 ```yaml
 on:
   schedule:
-    - cron: "17,47 1-16 * * *"
+    - cron: "47 1,12 * * *"
 ```
 
-That is UTC minutes 17 and 47 during hours 1–16, or in IST: 6:47 AM through 10:17 PM, twice an hour at those UTC-derived IST times (7:17, 7:47, 8:17, …). To change the window, edit this cron, not `LONG_SLOT_HOUR_IST` (that only controls when long videos become eligible).
+That is 7:17 AM and 6:17 PM IST, a backup if the Apps Script timer has stopped. The primary cadence is the Apps Script dispatcher every 30 minutes from 7:00 AM to 10:00 PM IST. To change the backup times, edit this cron, not `LONG_SLOT_HOUR_IST` (that only controls when long videos become eligible).
 
 ## How to change caps or the long-video hour
 
@@ -121,4 +121,4 @@ That is UTC minutes 17 and 47 during hours 1–16, or in IST: 6:47 AM through 10
 2. Run `.venv/bin/python -m unittest discover -s tests`.
 3. Commit and push. The next Actions run picks up the new values. No secret change is needed.
 
-To change the GitHub cron, edit `.github/workflows/shorts.yml`. To change the Apps Script window, edit the hour check in the local `tools/apps_script_timer.gs` (hour `< 7` or `>= 22`) and do not commit that file unless you have decided to track it.
+To change the GitHub backup cron, edit `.github/workflows/shorts.yml`. To change the Apps Script window, edit the hour check in the local `tools/apps_script_timer.gs` (hour `< 7` or `>= 22`) and do not commit that file unless you have decided to track it.

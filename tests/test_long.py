@@ -14,6 +14,7 @@ from pipeline.common import (
     hold_shorts_for_longs,
     long_due,
     next_mode,
+    should_spend_slot,
     today_ist,
 )
 from pipeline.dedup import find_duplicate, long_conflict, long_teaser_of, short_conflict
@@ -360,3 +361,72 @@ class RendererHelpersTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SlotCheckTest(unittest.TestCase):
+    def _state(self, tmp, **payload):
+        path = Path(tmp) / "state.json"
+        path.write_text("{}" if not payload else __import__("json").dumps(payload))
+        return path
+
+    def test_skips_before_7am_ist_in_auto_mode(self):
+        morning = datetime(2026, 12, 1, 6, 30, tzinfo=IST)
+        with tempfile.TemporaryDirectory() as tmp:
+            state = self._state(tmp)
+            run, reason = should_spend_slot(now=morning, rows=[], state_path=state)
+            self.assertFalse(run)
+            self.assertIn("7 AM", reason)
+
+    def test_runs_when_a_long_slot_is_open(self):
+        at = datetime(2026, 12, 1, 7, 10, tzinfo=IST)
+        with tempfile.TemporaryDirectory() as tmp:
+            state = self._state(tmp)
+            run, reason = should_spend_slot(now=at, rows=[], state_path=state)
+            self.assertTrue(run)
+            self.assertIn("long", reason)
+
+    def test_skips_gap_and_holds_shorts_until_6pm(self):
+        at = datetime(2026, 12, 1, 8, 40, tzinfo=IST)
+        day = "2026-12-01"
+        rows = [_row(day, "long 1", kind="long")]
+        rows[0]["posted_at"] = (at - timedelta(minutes=10)).isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            state = self._state(tmp)
+            run, reason = should_spend_slot(now=at, rows=rows, state_path=state)
+            self.assertFalse(run)
+            self.assertIn("holding Shorts", reason)
+            self.assertIn("25-minute", reason)
+
+    def test_after_6pm_gap_still_skips_shorts_fallback(self):
+        at = datetime(2026, 12, 1, 18, 10, tzinfo=IST)
+        day = "2026-12-01"
+        rows = [_row(day, "long 1", kind="long")]
+        rows[0]["posted_at"] = (at - timedelta(minutes=10)).isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            state = self._state(tmp)
+            run, reason = should_spend_slot(now=at, rows=rows, state_path=state)
+            self.assertFalse(run)
+            self.assertIn("25-minute", reason)
+
+    def test_skips_when_daily_total_cap_reached(self):
+        at = datetime.now(IST).replace(hour=20, minute=40, second=0, microsecond=0)
+        day = today_ist()
+        rows = [_row(day, f"long {i}", kind="long", minutes_ago=400 - i * 30) for i in range(5)]
+        rows += [_row(day, f"short {i}", minutes_ago=200 - i * 30) for i in range(10)]
+        with tempfile.TemporaryDirectory() as tmp:
+            state = self._state(tmp)
+            run, reason = should_spend_slot(now=at, rows=rows, state_path=state)
+            self.assertFalse(run, reason)
+            self.assertTrue("cap" in reason or "total" in reason or "Shorts" in reason, reason)
+
+    def test_skip_upload_still_runs_when_gap_would_block(self):
+        at = datetime(2026, 12, 1, 8, 40, tzinfo=IST)
+        day = "2026-12-01"
+        rows = [_row(day, "long 1", kind="long")]
+        rows[0]["posted_at"] = (at - timedelta(minutes=10)).isoformat()
+        with tempfile.TemporaryDirectory() as tmp:
+            state = self._state(tmp)
+            run, reason = should_spend_slot(
+                now=at, rows=rows, state_path=state, skip_upload=True,
+            )
+            self.assertTrue(run, reason)

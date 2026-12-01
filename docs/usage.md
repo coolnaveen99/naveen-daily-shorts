@@ -172,7 +172,7 @@ After editing JSON, it is worth running the unit tests and checking that the fil
 ## Change caps or the schedule
 
 - Caps, the 7 AM long-video slot, the 25-minute gap, and the 12-hour block: edit `pipeline/common.py` (see [configuration.md](configuration.md)).
-- GitHub's own twice-hourly cron: edit `.github/workflows/shorts.yml`.
+- GitHub's sparse backup cron (7:17 AM and 6:17 PM IST): edit `.github/workflows/shorts.yml`.
 - Then run `.venv/bin/python -m unittest discover -s tests` and push.
 
 ## Refresh the YouTube token
@@ -200,7 +200,7 @@ The one-time Google Cloud / OAuth consent steps are in the root [README](../READ
 
 ## Apps Script timer
 
-`tools/apps_script_timer.gs` is a **local, uncommitted** helper. Leave it uncommitted. It starts the GitHub workflow on a 30-minute timer so runs are not limited to GitHub's cron.
+`tools/apps_script_timer.gs` is a **local, uncommitted** helper. Leave it uncommitted. It is the primary timer: it starts the GitHub workflow every 30 minutes between 7:00 AM and 10:00 PM IST. GitHub also has a twice-daily backup cron (7:17 AM and 6:17 PM IST).
 
 What the script does:
 
@@ -216,4 +216,4 @@ One-time setup (in your Google account, not in this repo):
 4. Run `setup()` once (authorize the script when asked).
 5. Confirm executions in the Apps Script log, and confirm new workflow runs on GitHub.
 
-If both the Apps Script timer and GitHub's cron are on, you can get two start attempts close together. The workflow concurrency group queues the second run instead of cancelling the first; the second run will usually `SKIP` on the 25-minute gap or the daily cap.
+If a backup cron fires close to an Apps Script dispatch, the concurrency group queues the second run instead of cancelling the first. The second run usually exits at the slot check (25-minute gap or daily cap) without installing ffmpeg or pip.

@@ -90,7 +90,7 @@ These are working as designed. Auto mode posts up to 5 long videos first after 7
 
 ## Overlapping runs
 
-The concurrency group `naveen-daily-shorts` queues a second start instead of cancelling the first. If both the Apps Script timer and GitHub's cron fire close together, the later run will usually skip on the 25-minute gap. That is expected.
+The concurrency group `naveen-daily-shorts` queues a second start instead of cancelling the first. If the Apps Script timer and the backup cron fire close together, the later run will usually exit at the slot check on the 25-minute gap, without installing tools. That is expected.
 
 ## Renderer or ffmpeg problems
 

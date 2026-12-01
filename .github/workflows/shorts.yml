@@ -1,13 +1,13 @@
 name: Naveen Daily Shorts
 
 on:
-  # Twice an hour from 6:47 AM to 10:17 PM IST (UTC 1:17-16:47). Off-peak
-  # minutes (:17/:47) because GitHub often drops schedules set at :00/:30
-  # when its runners are busy. ~32 slots cover 5 longs + 10 Shorts with slack
-  # for failed runs, the 25-minute gap, and the 50-minute job timeout
-  # (one video per run; a long render can occupy the next slot).
+  # Sparse GitHub cron only: the Apps Script timer (every 30 min, 7:10-21:40 IST)
+  # is the primary trigger. The old twice-hourly cron (17,47 1-16 UTC) often
+  # ran late and still billed a minute after ffmpeg/pip for a no-op.
+  # These two backups fire if the Apps Script timer has stopped: 7:17 AM IST
+  # (first long slot) and 6:17 PM IST (Shorts fallback hour).
   schedule:
-    - cron: "17,47 1-16 * * *"
+    - cron: "47 1,12 * * *"
   workflow_dispatch:
     inputs:
       theme:
@@ -44,24 +44,63 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Check whether this slot can upload
+        id: gate
+        run: |
+          set +e
+          ARGS=()
+          if [ -n "${{ inputs.theme }}" ]; then
+            ARGS+=(--theme "${{ inputs.theme }}")
+          fi
+          if [ -n "${{ inputs.mode }}" ]; then
+            ARGS+=(--mode "${{ inputs.mode }}")
+          fi
+          if [ -n "${{ inputs.long_topic }}" ]; then
+            ARGS+=(--long-topic "${{ inputs.long_topic }}")
+          fi
+          if [ -n "${{ inputs.tutorial }}" ]; then
+            ARGS+=(--tutorial "${{ inputs.tutorial }}")
+          fi
+          if [ "${{ inputs.skip_upload }}" = "true" ]; then
+            ARGS+=(--skip-upload)
+          fi
+          python3 -m pipeline.check_slot "${ARGS[@]+"${ARGS[@]}"}"
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+            echo "Slot check failed (exit $status); continuing with a full run so uploads are not blocked"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cache static ffmpeg
+        if: steps.gate.outputs.run == 'true'
+        id: ffcache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ff-bin
+          key: ffmpeg-static-amd64-v1
+
       - name: Install system packages
+        if: steps.gate.outputs.run == 'true'
         run: |
           set -e
-          # Static ffmpeg build: fast, avoids flaky Ubuntu mirrors. Falls back to apt.
-          # Validate the archive: the URL can return HTTP 200 with a non-xz body, which
-          # previously failed tar and skipped the apt fallback.
-          if curl -fsSL --retry 3 --max-time 120 -o /tmp/ff.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
+          mkdir -p "$RUNNER_TEMP/ff-bin"
+          if [ -x "$RUNNER_TEMP/ff-bin/ffmpeg" ] && [ -x "$RUNNER_TEMP/ff-bin/ffprobe" ]; then
+            sudo install -m 755 "$RUNNER_TEMP/ff-bin/ffmpeg" "$RUNNER_TEMP/ff-bin/ffprobe" /usr/local/bin/
+          elif curl -fsSL --retry 3 --max-time 120 -o /tmp/ff.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
             && tar -tJf /tmp/ff.tar.xz >/dev/null 2>&1; then
             mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
             sudo install -m 755 /tmp/ff/ffmpeg /tmp/ff/ffprobe /usr/local/bin/
+            cp /tmp/ff/ffmpeg /tmp/ff/ffprobe "$RUNNER_TEMP/ff-bin/"
           else
             echo "Static ffmpeg archive missing or invalid; falling back to apt"
             sudo apt-get update -o Acquire::Retries=3 && sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 ffmpeg
+            cp "$(command -v ffmpeg)" "$(command -v ffprobe)" "$RUNNER_TEMP/ff-bin/" || true
           fi
           ffmpeg -version | head -1
           if ! fc-list | grep -qi dejavu; then
@@ -69,15 +108,18 @@ jobs:
           fi
 
       - name: Set up Python
+        if: steps.gate.outputs.run == 'true'
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install Python packages
+        if: steps.gate.outputs.run == 'true'
         run: pip install -r requirements.txt
 
       - name: Pick, render and upload one video
+        if: steps.gate.outputs.run == 'true'
         id: run
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -105,7 +147,7 @@ jobs:
           python -m pipeline.run "${ARGS[@]+"${ARGS[@]}"}"
 
       - name: Commit posted.csv, state.json, tutorials.json and long_topics.json if they changed
-        if: always()
+        if: always() && steps.gate.outputs.run == 'true'
         run: |
           set -euo pipefail
           if [ -f data/posted.csv ]; then

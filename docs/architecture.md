@@ -6,20 +6,23 @@ This page is the end-to-end path of one GitHub Actions run, from the timer that 
 
 Two triggers can start the workflow named **Naveen Daily Shorts** (`.github/workflows/shorts.yml`):
 
-1. **GitHub `schedule`.** Cron `17,47 1-16 * * *` (UTC). That is minutes 17 and 47 during UTC hours 1 through 16, which in Asia/Kolkata is **6:47 AM, 7:17 AM, 7:47 AM, …, 9:47 PM, 10:17 PM IST**. The workflow comment describes this as “twice an hour, 7 AM to 10 PM IST,” using off-peak minutes so GitHub is less likely to drop the schedule.
-2. **`workflow_dispatch`.** A manual run from the Actions UI or `gh`, or an external caller. A local (uncommitted) Google Apps Script at `tools/apps_script_timer.gs` can also dispatch the workflow every 30 minutes between 7:00 AM and 10:00 PM IST. See [usage.md](usage.md#apps-script-timer).
+1. **`workflow_dispatch`.** The primary timer is a local (uncommitted) Google Apps Script at `tools/apps_script_timer.gs`, which dispatches the workflow every 30 minutes between 7:00 AM and 10:00 PM IST (in practice :10 and :40). Manual runs from the Actions UI or `gh` use the same event. See [usage.md](usage.md#apps-script-timer).
+2. **GitHub `schedule`.** A sparse backup cron `47 1,12 * * *` (UTC), which is **7:17 AM and 6:17 PM IST**, in case the Apps Script timer has stopped. The old twice-hourly cron was removed because delayed runs still billed a full minute after installing tools for a no-op.
 
-Both paths run the same job. A concurrency group named `naveen-daily-shorts` with `cancel-in-progress: false` means a second run waits; it does not cancel the one already going. The job has a 50-minute timeout and `contents: write` so it can commit `data/` updates.
+Both paths run the same job. After checkout, `python3 -m pipeline.check_slot` decides whether an upload is possible (cap, 25-minute gap, 7 AM long-video hold, YouTube block). If not, the job exits without ffmpeg or pip. A concurrency group named `naveen-daily-shorts` with `cancel-in-progress: false` means a second run waits; it does not cancel the one already going. The job has a 45-minute timeout and `contents: write` so it can commit `data/` updates.
 
 ## End-to-end flow
 
 ```mermaid
 flowchart TD
   A[Apps Script timer<br/>every 30 min, 7 AM–10 PM IST] -->|workflow_dispatch on main| C[Workflow: Naveen Daily Shorts]
-  B[GitHub cron<br/>17,47 1-16 UTC] -->|schedule| C
+  B[GitHub backup cron<br/>7:17 AM and 6:17 PM IST] -->|schedule| C
   M[Manual Actions UI or gh CLI] -->|workflow_dispatch<br/>optional mode / theme / topic| C
 
-  C --> D[Checkout, install ffmpeg and Python 3.12]
+  C --> D0[Checkout]
+  D0 --> D1{check_slot: can this slot upload?}
+  D1 -->|no| S0[Exit without ffmpeg or pip]
+  D1 -->|yes| D[Install ffmpeg and Python 3.12]
   D --> E["python -m pipeline.run"]
 
   E --> F{can_publish?<br/>daily cap, total cap 15,<br/>25-min gap, 12h block}

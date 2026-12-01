@@ -23,6 +23,7 @@ LONG_DAILY_CAP = 5
 DAILY_CAP = SHORTS_DAILY_CAP  # Shorts cap (kept for older callers/tests)
 TOTAL_DAILY_CAP = SHORTS_DAILY_CAP + LONG_DAILY_CAP
 LONG_SLOT_HOUR_IST = 7  # longs go out first, on eligible runs after 7 AM IST
+SHORTS_FALLBACK_HOUR_IST = 18  # after this hour a failed long no longer blocks Shorts
 DEDUP_DAYS = 60
 MIN_GAP_MINUTES = 25
 UPLOAD_BLOCK_HOURS = 12
@@ -278,6 +279,75 @@ def can_publish(
                 info,
             )
     return True, "ok", info
+
+
+
+
+def should_spend_slot(
+    *,
+    mode: str = "auto",
+    theme: str | None = None,
+    tutorial: str | None = None,
+    script=None,
+    long_topic: str | None = None,
+    skip_upload: bool = False,
+    rows: list[dict] | None = None,
+    now: datetime | None = None,
+    state_path: Path = STATE_PATH,
+) -> tuple[bool, str]:
+    """Whether a run should install tools and render, or exit before that work.
+
+    Mirrors the auto-mode gates in pipeline.run so GitHub Actions can skip
+    ffmpeg and pip when the slot cannot upload (quiet hours, 25-minute gap,
+    daily cap, or a YouTube block). Manual overrides still honour those
+    publish checks; --skip-upload still skips the gap and block, as can_publish
+    does. Unexpected caller values are treated as empty.
+    """
+    def _present(value) -> bool:
+        if value is None or value is False:
+            return False
+        return bool(str(value).strip())
+
+    mode = (mode or "auto").strip().lower() or "auto"
+    now = now or now_utc()
+    rows = rows if rows is not None else read_posted()
+    script_is_long = False
+    if _present(script):
+        try:
+            raw = Path(script).read_text(encoding="utf-8")
+            script_is_long = json.loads(raw).get("kind") == KIND_LONG
+        except (OSError, ValueError):
+            script_is_long = False
+
+    auto = (
+        mode == "auto"
+        and not _present(theme)
+        and not _present(tutorial)
+        and not _present(script)
+        and not _present(long_topic)
+    )
+    if auto and hold_shorts_for_longs(rows, now=now) and not long_due(rows, now=now):
+        return False, "Waiting for 7 AM IST long-video slot; Shorts wait until today's long videos are done"
+
+    want_long = mode == "long" or _present(long_topic) or script_is_long or (auto and long_due(rows, now=now))
+    if want_long:
+        ok, reason, _info = can_publish(
+            rows=rows, skip_upload=skip_upload, now=now, state_path=state_path, kind=KIND_LONG,
+        )
+        if ok:
+            return True, "long video slot is open"
+        forced_long = mode == "long" or _present(long_topic) or script_is_long
+        if forced_long:
+            return False, reason
+        if auto and long_due(rows, now=now) and now.astimezone(IST).hour < SHORTS_FALLBACK_HOUR_IST:
+            return False, f"Long due and none made this run; holding Shorts until the next run ({reason})"
+
+    ok, reason, _info = can_publish(
+        rows=rows, skip_upload=skip_upload, now=now, state_path=state_path, kind=KIND_SHORT,
+    )
+    if ok:
+        return True, "Shorts slot is open"
+    return False, reason
 
 
 def row_kind(row: dict) -> str:
