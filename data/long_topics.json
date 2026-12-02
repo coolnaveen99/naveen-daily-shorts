@@ -575,7 +575,10 @@
         "#SQL"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-02",
+      "skipped_reason": "12 commands were not in the official docs"
     },
     {
       "id": "long-redis-basics",
@@ -598,7 +601,10 @@
         "#Database"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-02",
+      "skipped_reason": "The provided official documentation contains only high-level conceptual overviews of Redis data types and quick starts, but lacks any actual syntax, commands, flags, or code examples for Strings, Hash"
     },
     {
       "id": "long-nginx-proxy",
