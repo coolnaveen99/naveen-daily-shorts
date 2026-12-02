@@ -626,7 +626,10 @@
         "#HTTPS"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-02",
+      "skipped_reason": "Official documentation provided is insufficient to build a complete end-to-end Nginx reverse proxy and HTTPS setup tutorial with all necessary practical context and steps without outside knowledge."
     },
     {
       "id": "long-certbot-https",
@@ -674,7 +677,8 @@
         "#Kubernetes",
         "#kubectl"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-nodejs-npm",
