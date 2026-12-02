@@ -86,35 +86,71 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Cache static ffmpeg
+      - name: Restore static ffmpeg cache
         if: steps.gate.outputs.run == 'true'
         id: ffcache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/ff-bin
-          key: ffmpeg-static-amd64-v1
+          key: ffmpeg-static-amd64-v2
 
       - name: Install system packages
         if: steps.gate.outputs.run == 'true'
+        id: ffinstall
         run: |
-          set -e
-          mkdir -p "$RUNNER_TEMP/ff-bin"
-          if [ -x "$RUNNER_TEMP/ff-bin/ffmpeg" ] && [ -x "$RUNNER_TEMP/ff-bin/ffprobe" ]; then
-            sudo install -m 755 "$RUNNER_TEMP/ff-bin/ffmpeg" "$RUNNER_TEMP/ff-bin/ffprobe" /usr/local/bin/
+          set -euo pipefail
+          FF_BIN="$RUNNER_TEMP/ff-bin"
+          mkdir -p "$FF_BIN"
+
+          is_verified_static() {
+            local ffmpeg_bin="$1"
+            local ffprobe_bin="$2"
+            [ -x "$ffmpeg_bin" ] && [ -x "$ffprobe_bin" ] || return 1
+            local size
+            size="$(stat -c%s "$ffmpeg_bin")"
+            [ "$size" -gt 10485760 ] || return 1
+            "$ffmpeg_bin" -version >/dev/null 2>&1 || return 1
+            return 0
+          }
+
+          installed=0
+          if is_verified_static "$FF_BIN/ffmpeg" "$FF_BIN/ffprobe"; then
+            echo "Using verified cached static ffmpeg ($(stat -c%s "$FF_BIN/ffmpeg") bytes)"
+            sudo install -m 755 "$FF_BIN/ffmpeg" "$FF_BIN/ffprobe" /usr/local/bin/
+            installed=1
+            echo "cache_ffmpeg=true" >> "$GITHUB_OUTPUT"
           elif curl -fsSL --retry 3 --max-time 120 -o /tmp/ff.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
             && tar -tJf /tmp/ff.tar.xz >/dev/null 2>&1; then
             mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
-            sudo install -m 755 /tmp/ff/ffmpeg /tmp/ff/ffprobe /usr/local/bin/
-            cp /tmp/ff/ffmpeg /tmp/ff/ffprobe "$RUNNER_TEMP/ff-bin/"
+            if is_verified_static /tmp/ff/ffmpeg /tmp/ff/ffprobe; then
+              echo "Using verified johnvansickle static ffmpeg ($(stat -c%s /tmp/ff/ffmpeg) bytes)"
+              sudo install -m 755 /tmp/ff/ffmpeg /tmp/ff/ffprobe /usr/local/bin/
+              cp /tmp/ff/ffmpeg /tmp/ff/ffprobe "$FF_BIN/"
+              installed=1
+              echo "cache_ffmpeg=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "Downloaded ffmpeg failed size (>10MB) or -version check"
+            fi
           else
-            echo "Static ffmpeg archive missing or invalid; falling back to apt"
+            echo "Static ffmpeg archive missing or invalid"
+          fi
+
+          if [ "$installed" -ne 1 ]; then
+            echo "Falling back to apt ffmpeg (not cached)"
+            rm -f "$FF_BIN/ffmpeg" "$FF_BIN/ffprobe"
             sudo apt-get update -o Acquire::Retries=3 && sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 ffmpeg
-            cp "$(command -v ffmpeg)" "$(command -v ffprobe)" "$RUNNER_TEMP/ff-bin/" || true
           fi
           ffmpeg -version | head -1
           if ! fc-list | grep -qi dejavu; then
             sudo apt-get update -o Acquire::Retries=3 && sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 fonts-dejavu-core
           fi
+
+      - name: Save static ffmpeg cache
+        if: steps.gate.outputs.run == 'true' && steps.ffcache.outputs.cache-hit != 'true' && steps.ffinstall.outputs.cache_ffmpeg == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/ff-bin
+          key: ffmpeg-static-amd64-v2
 
       - name: Set up Python
         if: steps.gate.outputs.run == 'true'

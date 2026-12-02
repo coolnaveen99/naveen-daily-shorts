@@ -94,7 +94,7 @@ The concurrency group `naveen-daily-shorts` queues a second start instead of can
 
 ## Renderer or ffmpeg problems
 
-- `make_short.py failed` / `make_long.py failed` / `ffmpeg failed` — the job exits 1. The workflow installs a static ffmpeg build from johnvansickle.com and falls back to `apt` if that download fails. Locally, confirm `ffmpeg` is on PATH.
+- `make_short.py failed` / `make_long.py failed` / `ffmpeg failed` — the job exits 1. The workflow restores a verified johnvansickle static build from cache key `ffmpeg-static-amd64-v2` (ffmpeg must be larger than 10 MB and `ffmpeg -version` must succeed), or downloads that build and caches it only after the same check. If verification fails it falls back to `apt` ffmpeg and does not cache that copy. A `libavdevice.so.62: cannot open shared object file` error means a bad cached binary; bump the cache key rather than re-running. Locally, confirm `ffmpeg` is on PATH.
 - `edge-tts … failed` — Shorts fall back to piper if a voice model is present; otherwise the renderer exits. Long videos retry the slide a few times, then fail that scene.
 - Missing `script` or `scenes` in the JSON — the renderer exits immediately. Do not upload `tests/sample_short.json`; it is a layout fixture only.
 
