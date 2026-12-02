@@ -546,8 +546,10 @@
         "#SQL",
         "#SQLite"
       ],
-      "used": false,
-      "skip_count": 1
+      "used": true,
+      "skip_count": 1,
+      "used_date": "2026-12-02",
+      "video_url": "https://www.youtube.com/watch?v=fmNmjIqeXo8"
     },
     {
       "id": "long-postgres-beginners",
