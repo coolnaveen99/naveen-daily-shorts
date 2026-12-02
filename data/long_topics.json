@@ -574,7 +574,8 @@
         "#PostgreSQL",
         "#SQL"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-redis-basics",
@@ -596,7 +597,8 @@
         "#Redis",
         "#Database"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-nginx-proxy",
