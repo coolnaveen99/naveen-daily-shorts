@@ -520,7 +520,10 @@
         "#Linux"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-02",
+      "skipped_reason": "The official documentation text provided cuts off mid-sentence and lacks complete instructions for port forwarding (-L syntax) and configuration file blocks, making a full, verified step-by-step tutor"
     },
     {
       "id": "long-sqlite-sql",
@@ -543,7 +546,8 @@
         "#SQL",
         "#SQLite"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-postgres-beginners",
