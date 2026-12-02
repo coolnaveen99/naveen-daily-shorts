@@ -749,7 +749,9 @@
         "#CSS",
         "#WebDev"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-02",
+      "video_url": "https://www.youtube.com/watch?v=TGPzj9P8itM"
     },
     {
       "id": "long-js-fetch-json",
