@@ -678,7 +678,10 @@
         "#kubectl"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-02",
+      "skipped_reason": "long script word count 765 outside 900-1900"
     },
     {
       "id": "long-nodejs-npm",
@@ -701,7 +704,9 @@
         "#NodeJS",
         "#npm"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-02",
+      "video_url": "https://www.youtube.com/watch?v=KW1OKG5B2jw"
     },
     {
       "id": "long-typescript-beginners",
