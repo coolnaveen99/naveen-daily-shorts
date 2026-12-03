@@ -878,7 +878,10 @@
         "#Mac"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-03",
+      "skipped_reason": "The provided official documentation cuts off mid-sentence and does not contain complete instructions for installing Homebrew or using formulae and casks."
     },
     {
       "id": "long-macos-finder-spotlight",
@@ -901,7 +904,10 @@
         "#MacTips"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-03",
+      "skipped_reason": "The provided official documentation does not contain enough detailed step-by-step instructions or commands for a 7-10 minute comprehensive tutorial on macOS Finder and Spotlight power user features."
     },
     {
       "id": "long-macos-time-machine",
