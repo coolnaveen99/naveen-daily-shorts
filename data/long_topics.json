@@ -774,7 +774,8 @@
         "#JavaScript",
         "#API"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-chrome-devtools",
@@ -798,7 +799,8 @@
         "#Chrome",
         "#DevTools"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-powershell-basics",
