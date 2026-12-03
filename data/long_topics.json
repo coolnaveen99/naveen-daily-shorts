@@ -775,7 +775,10 @@
         "#API"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-03",
+      "skipped_reason": "The official documentation provided does not contain enough step-by-step implementation details or full working code to produce a 1150-1600 word tutorial meeting the strict requirements."
     },
     {
       "id": "long-chrome-devtools",
@@ -799,8 +802,10 @@
         "#Chrome",
         "#DevTools"
       ],
-      "used": false,
-      "skip_count": 1
+      "used": true,
+      "skip_count": 1,
+      "used_date": "2026-12-03",
+      "video_url": "https://www.youtube.com/watch?v=kYnCpSyStsA"
     },
     {
       "id": "long-powershell-basics",
