@@ -877,7 +877,8 @@
         "#Homebrew",
         "#Mac"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-macos-finder-spotlight",
@@ -899,7 +900,8 @@
         "#macOS",
         "#MacTips"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-macos-time-machine",
