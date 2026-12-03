@@ -409,7 +409,7 @@ def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH
             "defaultAudioLanguage": script.get("defaultAudioLanguage") or "en-IN",
         },
         "status": {
-            "privacyStatus": PRIVACY_STATUS,
+            "privacyStatus": script.get("privacy") or PRIVACY_STATUS,
             "selfDeclaredMadeForKids": False,
         },
     }
@@ -428,6 +428,16 @@ def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH
     else:
         url = f"https://youtube.com/shorts/{video_id}"
     print(f"Uploaded {video_id} ({privacy}): {url}", flush=True)
+    if script.get("no_log"):
+        print("Test upload: not written to posted.csv", flush=True)
+        return {
+            "date": today_ist(),
+            "headline": script.get("headline") or title,
+            "video_url": url,
+            "video_id": video_id,
+            "privacy": privacy,
+            "kind": kind,
+        }
 
     playlist = script.get("playlist") or ""
     for name in [playlist] + list(script.get("extra_playlists") or []):
