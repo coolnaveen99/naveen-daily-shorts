@@ -107,3 +107,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-12-02,EVA-Bench Goes Multilingual: What English Scores Don't Tell You,https://huggingface.co/blog/ServiceNow-AI/eva-bench-goes-multilingual,https://youtube.com/shorts/nJK5q1lUvsU,none,AI,2026-12-02T15:46:05.717843+00:00,short
 2026-12-03,"TypeScript for Beginners: Types, tsconfig and Compile",https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html,https://www.youtube.com/watch?v=2zHnMmiV-FU,none,LONG_TUTORIAL,2026-12-03T02:03:57.480344+00:00,long
 2026-12-03,"Chrome DevTools: Inspect, Network and Console",https://developer.chrome.com/docs/devtools,https://www.youtube.com/watch?v=kYnCpSyStsA,none,LONG_TUTORIAL,2026-12-03T03:39:38.906590+00:00,long
+2026-12-03,"Microsoft PowerToys: FancyZones, Awake and Run",https://learn.microsoft.com/windows/powertoys/,https://www.youtube.com/watch?v=BMBM534VZrk,none,LONG_TUTORIAL,2026-12-03T04:39:25.856964+00:00,long
