@@ -358,17 +358,26 @@ def status_body(script: dict) -> dict:
 
 def set_custom_thumbnail(youtube, video_id: str, path: Path) -> bool:
     """thumbnails.set works with the youtube/youtube.upload scopes on a phone-verified
-    channel. Any failure (403 not eligible, 429 rate limit, ...) is a soft skip."""
+    channel. A still-processing video is retried. Any other failure is a soft skip."""
     if not path or not path.exists():
         return False
-    try:
-        mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
-        youtube.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(path), mimetype=mime)).execute()
-        print(f"Custom thumbnail set ({path.name})", flush=True)
-        return True
-    except Exception as exc:  # noqa: BLE001
-        print(f"SKIP thumbnail: {exc}", flush=True)
-        return False
+    mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+    for attempt in range(4):
+        try:
+            youtube.thumbnails().set(
+                videoId=video_id,
+                media_body=MediaFileUpload(str(path), mimetype=mime),
+            ).execute()
+            print(f"Custom thumbnail set ({path.name})", flush=True)
+            return True
+        except Exception as exc:  # noqa: BLE001
+            text = str(exc).lower()
+            retry = attempt < 3 and any(word in text for word in ("processing", "not found", "failedprecondition"))
+            if not retry:
+                print(f"SKIP thumbnail: {exc}", flush=True)
+                return False
+            time.sleep(5)
+    return False
 
 
 def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH) -> dict:
