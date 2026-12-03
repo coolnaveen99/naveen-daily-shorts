@@ -929,7 +929,8 @@
         "#TimeMachine",
         "#Mac"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-iphone-shortcuts-focus",
@@ -953,7 +954,8 @@
         "#iPhone",
         "#Shortcuts"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-google-docs-styles",
