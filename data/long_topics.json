@@ -828,7 +828,10 @@
         "#Windows"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-03",
+      "skipped_reason": "The official documentation cuts off mid-sentence at the end (\"The INPUTS\") and is incomplete for a full 7-10 minute tutorial."
     },
     {
       "id": "long-powertoys-guide",
@@ -1013,7 +1016,10 @@
         "#Productivity"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-03",
+      "skipped_reason": "The official documentation provided is insufficient to generate a 7-10 minute tutorial spanning 1150-1600 words without adding external knowledge, steps, or non-documented context."
     },
     {
       "id": "long-google-drive-sharing",
