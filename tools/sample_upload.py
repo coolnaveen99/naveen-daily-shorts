@@ -19,16 +19,16 @@ def main() -> None:
     if not VIDEO.is_file():
         raise SystemExit(f"Missing {VIDEO}")
     stamp = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %H:%M")
-    title = f"TEST 3D voice delete me | Naveen Daily | {stamp}"
+    title = f"TEST lip sync delete me | Naveen Daily | {stamp}"
     record = upload_short(
         youtube_client(),
         VIDEO,
         {
             "title": title,
             "description": (
-                "Test only. 3D classroom with spoken lines: "
-                "Hello, this is a three-D test. Can you hear my voice? "
-                "You can delete this after you watch it."
+                "Test only. Unlisted so it can be deleted after review. "
+                "3D classroom, lip-synced: Hello! Watch my mouth. "
+                "Can you hear my voice? Delete this after you watch it."
             ),
             "tags": ["Naveen Daily"],
             "kind": "short",
