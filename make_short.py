@@ -569,14 +569,17 @@ def transcode_to_wav(src: Path, dest: Path, sample_rate: int = 24000) -> None:
         raise RuntimeError(f"ffmpeg transcode failed: {proc.stderr.decode('utf-8', 'replace')[-1500:]}")
 
 
-def synthesise_edge(text: str, media_path: Path, voice_name: str, rate: str) -> list["Word"]:
-    """Speak `text` with edge-tts and return WordBoundary timings in seconds."""
+def synthesise_edge(text: str, media_path: Path, voice_name: str, rate: str, pitch: str = "+0Hz", volume: str = "+0%") -> list["Word"]:
+    """Speak `text` with the current edge-tts neural voice and word timings."""
     import edge_tts
 
     media_path.parent.mkdir(parents=True, exist_ok=True)
 
     async def _run() -> list[Word]:
-        communicate = edge_tts.Communicate(text, voice_name, rate=rate, boundary="WordBoundary")
+        communicate = edge_tts.Communicate(
+            text, voice_name, rate=rate, pitch=pitch, volume=volume,
+            boundary="WordBoundary", connect_timeout=10, receive_timeout=60, max_retries=3,
+        )
         audio = b""
         words: list[Word] = []
         async for chunk in communicate.stream():
@@ -2548,11 +2551,13 @@ def main(argv: list[str] | None = None) -> int:
             if fb and fb not in candidates:
                 candidates.append(fb)
             rate = voice_cfg.get("rate") or DEFAULT_VOICE["rate"]
+            pitch = voice_cfg.get("pitch") or "+0Hz"
+            volume = voice_cfg.get("volume") or "+0%"
             last_err = None
             for name in candidates:
                 try:
                     print(f"Synthesising voiceover with edge-tts {name} (rate {rate})…")
-                    edge_words = synthesise_edge(script, edge_media, name, rate)
+                    edge_words = synthesise_edge(script, edge_media, name, rate, pitch=pitch, volume=volume)
                     transcode_to_wav(edge_media, wav_raw)
                     used = {"engine": "edge-tts", "voice": name, "rate": rate, "timing": "WordBoundary"}
                     break

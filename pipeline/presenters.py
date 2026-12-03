@@ -71,6 +71,8 @@ PRESENTERS: dict[str, dict] = {
         "label": "Saree teacher",
         "gender": "female",
         "voice": VOICE_SAREE,
+        "pitch": "+0Hz",
+        "volume": "+0%",
         "outfits": (
             {"id": "green-gold", "file": "saree/green-gold.png", "label": "Green and gold saree"},
             {"id": "maroon-gold", "file": "saree/maroon-gold.png", "label": "Maroon and gold Kanchipuram"},
@@ -84,6 +86,8 @@ PRESENTERS: dict[str, dict] = {
         "label": "Young tech teacher",
         "gender": "male",
         "voice": VOICE_YOUNG,
+        "pitch": "+6Hz",
+        "volume": "+0%",
         "outfits": (
             {"id": "green-hoodie", "file": "young/green-hoodie.png", "label": "Green hoodie"},
             {"id": "navy-hoodie", "file": "young/navy-hoodie.png", "label": "Navy hoodie"},
@@ -97,6 +101,8 @@ PRESENTERS: dict[str, dict] = {
         "label": "Woman in a denim jacket",
         "gender": "female",
         "voice": VOICE_NEERJA,
+        "pitch": "-3Hz",
+        "volume": "+0%",
         "outfits": (
             {"id": "denim-jacket", "file": "woman-denim/denim-jacket.png", "label": "Light wash denim jacket"},
         ),
@@ -106,6 +112,8 @@ PRESENTERS: dict[str, dict] = {
         "label": "Woman in a navy blazer",
         "gender": "female",
         "voice": VOICE_NEERJA_EXPRESSIVE,
+        "pitch": "+4Hz",
+        "volume": "+2%",
         "outfits": (
             {"id": "pink-hoodie", "file": "woman-pink/pink-hoodie.png", "label": "Navy blazer and pink top"},
         ),
@@ -115,6 +123,8 @@ PRESENTERS: dict[str, dict] = {
         "label": "Woman in a yellow kurti",
         "gender": "female",
         "voice": VOICE_NEERJA,
+        "pitch": "+1Hz",
+        "volume": "+0%",
         "outfits": (
             {"id": "yellow-kurti", "file": "woman-yellow/yellow-kurti.png", "label": "Yellow kurti"},
         ),
@@ -124,6 +134,8 @@ PRESENTERS: dict[str, dict] = {
         "label": "Woman in a striped tee",
         "gender": "female",
         "voice": VOICE_NEERJA_EXPRESSIVE,
+        "pitch": "+7Hz",
+        "volume": "+2%",
         "outfits": (
             {"id": "striped-tee", "file": "woman-striped/striped-tee.png", "label": "Black and white striped tee"},
         ),
@@ -133,6 +145,8 @@ PRESENTERS: dict[str, dict] = {
         "label": "Woman in a teal sweatshirt",
         "gender": "female",
         "voice": VOICE_NEERJA,
+        "pitch": "-1Hz",
+        "volume": "+0%",
         "outfits": (
             {"id": "teal-sweatshirt", "file": "woman-teal/teal-sweatshirt.png", "label": "Teal knit sweatshirt"},
         ),
@@ -203,6 +217,8 @@ def voice_for(presenter_id: str, *, kind: str = "tutorial") -> dict:
         voice["rate"] = voice.get("news_rate") or "+14%"
     else:
         voice["rate"] = voice.get("tutorial_rate") or "+12%"
+    voice["pitch"] = get_presenter(presenter_id).get("pitch") or "+0Hz"
+    voice["volume"] = get_presenter(presenter_id).get("volume") or "+0%"
     return voice
 
 
@@ -258,6 +274,8 @@ def assign_presenter(
         "voice": voice["name"],
         "fallback": voice["fallback"],
         "rate": voice["rate"],
+        "pitch": voice.get("pitch") or "+0Hz",
+        "volume": voice.get("volume") or "+0%",
     }
     script["defaultAudioLanguage"] = voice["lang"]
     return script

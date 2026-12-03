@@ -66,7 +66,10 @@ def synth_scene(idx: int, text: str, voice: dict, work: Path) -> tuple[Path, lis
         for name in names:
             try:
                 mp3 = work / f"scene-{idx:03d}-{h}.mp3"
-                words = ms.synthesise_edge(text, mp3, name, voice.get("rate") or "+5%")
+                words = ms.synthesise_edge(
+                    text, mp3, name, voice.get("rate") or "+5%",
+                    pitch=voice.get("pitch") or "+0Hz", volume=voice.get("volume") or "+0%",
+                )
                 raw = work / f"scene-{idx:03d}-{h}-raw.wav"
                 ms.transcode_to_wav(mp3, raw)
                 ms.pad_wav(raw, wav, end_pad=GAP)
