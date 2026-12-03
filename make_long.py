@@ -452,17 +452,18 @@ def burn_captions_audio(
     graph = (
         f"color=c=0x{acc}:s={W}x10:r={FPS}[bar];"
         f"[0:v][bar]overlay=x='-W+W*t/{total:.3f}':y=H-10:shortest=1[pb];"
-        f"[pb]subtitles=captions.ass:fontsdir={FONT_DIR}[v]"
+        f"[pb]subtitles=captions.ass:fontsdir={FONT_DIR}[v];"
+        f"[1:a]loudnorm=I=-16:TP=-1.5:LRA=11[a]"
     )
     cmd = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-i", str(video),
         "-i", str(voice_wav),
-        "-filter_complex", graph, "-map", "[v]", "-map", "1:a",
+        "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
         "-t", f"{total:.3f}",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+        "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-profile:v", "high",
         "-r", str(FPS), "-g", str(FPS * 4), "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
         "-shortest", "-movflags", "+faststart",
         str(dest.resolve()),
     ]
