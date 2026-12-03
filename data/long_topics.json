@@ -985,7 +985,8 @@
         "#GoogleDocs",
         "#Productivity"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-gmail-filters",
@@ -1009,7 +1010,8 @@
         "#Gmail",
         "#Productivity"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-google-drive-sharing",
