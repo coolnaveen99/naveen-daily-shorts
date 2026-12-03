@@ -56,6 +56,13 @@ class HookTitleCtaTests(unittest.TestCase):
         self.assertTrue(hook.startswith("Run Ollama"))
         self.assertTrue(hook.endswith("."))
 
+    def test_a_long_hook_fits_the_first_two_seconds(self):
+        hook = normalize_hook(
+            "Run Ollama on your own laptop today and then also install the extra tools and the models and the desktop app after that"
+        )
+        self.assertLessEqual(len(hook.split()), 14)
+        self.assertTrue(hook.endswith("."))
+
     def test_format_short_title_drops_shorts_and_caps_length(self):
         title = format_short_title("Install Ollama on Windows in 60s #Shorts")
         self.assertEqual(title, "Install Ollama on Windows in 60s")

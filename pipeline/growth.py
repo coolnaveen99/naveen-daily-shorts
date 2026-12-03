@@ -376,6 +376,13 @@ def normalize_hook(text: str, fallback: str = "") -> str:
         hook = sanitize_spoken_text(re.sub(r"\s+", " ", fallback or "").strip())
     if hook and hook[-1] not in ".!?":
         hook += "."
+    # The first two seconds only fit one short sentence. A long hook is cut off.
+    words = hook.split()
+    if len(words) > 14:
+        first = re.split(r"(?<=[.!?])\s+", hook)[0]
+        hook = first if len(first.split()) <= 14 else " ".join(words[:12]).rstrip(" ,;:")
+        if hook and hook[-1] not in ".!?":
+            hook += "."
     return hook
 
 
