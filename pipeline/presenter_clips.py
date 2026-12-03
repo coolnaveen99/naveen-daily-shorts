@@ -147,8 +147,9 @@ def encode_rgb_frames(frames: list[Image.Image], dest: Path, fps: float, crf: in
         "-crf", str(crf), "-preset", "medium", "-movflags", "+faststart",
         str(dest),
     ]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     assert proc.stdin is not None
+    err = b""
     try:
         for fr in frames:
             if fr.size != (w, h):
@@ -164,6 +165,13 @@ def encode_rgb_frames(frames: list[Image.Image], dest: Path, fps: float, crf: in
         except Exception:
             pass
         raise
+    finally:
+        if proc.stdin is not None:
+            proc.stdin.close()
+            proc.stdin = None
+        if proc.stderr is not None:
+            proc.stderr.close()
+            proc.stderr = None
     if proc.returncode != 0:
         raise RuntimeError(f"clip encode failed: {err.decode('utf-8', 'replace')[-1500:]}")
     return dest

@@ -353,5 +353,23 @@ class ClipLibraryTests(unittest.TestCase):
         self.assertGreater((dist > 40).mean(), 0.05)
 
 
+class OverlayPipeTests(unittest.TestCase):
+    def test_overlay_does_not_leak_ffmpeg_pipes(self):
+        import gc
+        import warnings
+        from pipeline.presenters import write_overlay_video
+
+        cut = Image.new("RGBA", (80, 120), (200, 100, 80, 255))
+        env = np.array([0.2, 0.5], dtype=np.float32)
+        dest = Path("/tmp/overlay-pipe.mov")
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", ResourceWarning)
+            write_overlay_video(cut, env, dest, 0.2, fps=10, target_h=120, pack=None)
+            gc.collect()
+        leaks = [w for w in caught if issubclass(w.category, ResourceWarning)]
+        self.assertEqual(leaks, [], [str(w.message) for w in leaks])
+        self.assertGreater(dest.stat().st_size, 500)
+
+
 if __name__ == "__main__":
     unittest.main()

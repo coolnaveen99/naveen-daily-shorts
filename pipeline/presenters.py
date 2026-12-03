@@ -447,7 +447,7 @@ def write_overlay_video(
         "-c:v", "qtrle", "-pix_fmt", "argb",
         str(dest),
     ]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     assert proc.stdin is not None
     err = b""
     try:
@@ -483,6 +483,13 @@ def write_overlay_video(
         except Exception:
             pass
         raise
+    finally:
+        if proc.stdin is not None:
+            proc.stdin.close()
+            proc.stdin = None
+        if proc.stderr is not None:
+            proc.stderr.close()
+            proc.stderr = None
     if proc.returncode != 0:
         raise RuntimeError(f"presenter overlay ffmpeg failed: {err.decode('utf-8', 'replace')[-1500:]}")
     return canvas_w, canvas_h
