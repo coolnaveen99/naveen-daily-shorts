@@ -709,7 +709,8 @@ def fit_tags(tags, limit: int = MAX_TAGS_CHARS) -> list[str]:
 
 def clamp_description(text: str, limit: int = MAX_DESCRIPTION) -> str:
     """Keep the description under YouTube's limit, preserving the hashtag line at the end."""
-    text = (text or "").replace("<", "‹").replace(">", "›").strip()
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", (text or ""))
+    text = text.replace("<", "‹").replace(">", "›").strip()
     if len(text) <= limit:
         return text
     lines = text.split("\n")

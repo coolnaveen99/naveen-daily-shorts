@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from pipeline.upload import _norm_title, find_recent_same_title  # noqa: E402
+from pipeline.upload import _norm_title, find_recent_same_title, status_body  # noqa: E402
 
 
 class _Call:
@@ -66,6 +66,12 @@ class DuplicateGuardTests(unittest.TestCase):
                 raise RuntimeError("offline")
 
         self.assertIsNone(find_recent_same_title(Boom(), "Hello"))
+
+    def test_presenter_videos_are_marked_synthetic_and_not_for_kids(self):
+        body = status_body({"privacy": "unlisted"})
+        self.assertFalse(body["selfDeclaredMadeForKids"])
+        self.assertTrue(body["containsSyntheticMedia"])
+        self.assertEqual(body["privacyStatus"], "unlisted")
 
 
 if __name__ == "__main__":

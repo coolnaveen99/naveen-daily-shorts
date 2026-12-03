@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import random
+import re
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -343,6 +344,18 @@ def find_recent_same_title(youtube, title: str, hours: float = 36) -> str | None
     return None
 
 
+def status_body(script: dict) -> dict:
+    """Photoreal presenters speak lines they never said, so the synthetic flag is on.
+
+    GoGo Smart Kids stays false: those characters are stylized and fictional.
+    """
+    return {
+        "privacyStatus": script.get("privacy") or PRIVACY_STATUS,
+        "selfDeclaredMadeForKids": False,
+        "containsSyntheticMedia": True,
+    }
+
+
 def set_custom_thumbnail(youtube, video_id: str, path: Path) -> bool:
     """thumbnails.set works with the youtube/youtube.upload scopes on a phone-verified
     channel. Any failure (403 not eligible, 429 rate limit, ...) is a soft skip."""
@@ -359,7 +372,9 @@ def set_custom_thumbnail(youtube, video_id: str, path: Path) -> bool:
 
 
 def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH) -> dict:
-    title = (script.get("title") or "").replace("<", "").replace(">", "")[:100]
+    title = re.sub(r"\s*#shorts\b", "", (script.get("title") or ""), flags=re.I)
+    title = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", title).replace("<", "").replace(">", "")
+    title = re.sub(r"\s+", " ", title).strip(" |-")[:100]
     description = clamp_description(script.get("description") or "")
     tags = fit_tags(script.get("tags") or [])
     try:
@@ -371,6 +386,16 @@ def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH
         kind = KIND_LONG if script.get("kind") == KIND_LONG else KIND_SHORT
         url = f"https://www.youtube.com/watch?v={dup}" if kind == KIND_LONG else f"https://youtube.com/shorts/{dup}"
         print(f"SKIP upload: this title is already on the channel ({dup})", flush=True)
+        if script.get("no_log"):
+            print("Test upload: not written to posted.csv", flush=True)
+            return {
+                "date": today_ist(),
+                "headline": script.get("headline") or title,
+                "video_url": url,
+                "video_id": dup,
+                "privacy": script.get("privacy") or "public",
+                "kind": kind,
+            }
         if not any((r.get("video_id") == dup) for r in read_posted()):
             posted_at = datetime.now(timezone.utc)
             record = {
@@ -408,10 +433,7 @@ def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH
             "defaultLanguage": "en",
             "defaultAudioLanguage": script.get("defaultAudioLanguage") or "en-IN",
         },
-        "status": {
-            "privacyStatus": script.get("privacy") or PRIVACY_STATUS,
-            "selfDeclaredMadeForKids": False,
-        },
+        "status": status_body(script),
     }
     media = MediaFileUpload(str(mp4), mimetype="video/mp4", resumable=True, chunksize=8 * 1024 * 1024)
     request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
