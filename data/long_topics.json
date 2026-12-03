@@ -985,8 +985,10 @@
         "#GoogleDocs",
         "#Productivity"
       ],
-      "used": false,
-      "skip_count": 1
+      "used": true,
+      "skip_count": 1,
+      "used_date": "2026-12-03",
+      "video_url": "https://www.youtube.com/watch?v=skSbqut1O54"
     },
     {
       "id": "long-gmail-filters",
