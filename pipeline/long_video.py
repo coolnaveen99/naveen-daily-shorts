@@ -158,8 +158,10 @@ Rules:
 - {MIN_CHAPTERS} to {MAX_CHAPTERS} chapters. Chapter titles max 5 words, specific (not "Step 1").
 - Each chapter has 2 to 4 steps. Each step:
   "label": on-screen text, max 8 words;
-  "say": narration, 30 to 80 words, Indian English, friendly teacher tone, simple words,
-         explain WHY as well as HOW; do not read long commands aloud, say what they do;
+  "say": narration, 40 to 70 words, Indian English, friendly teacher tone, simple words.
+         For every step say four things, in order: why this step, the exact action,
+         what should appear on screen, and the one mistake that hides it.
+         Do not read long commands aloud; say what they do. Stay inside the docs.
   "command": exact command, shortcut or settings path copied character-for-character
          from the docs (no $ prompt), or "" if none.
 - "hook": max 25 spoken words: the concrete result the viewer will have at the end.
@@ -167,7 +169,7 @@ Rules:
   by repeating the last words of the hook.
 - "mistakes": 3 items, each {{"label": max 8 words, "say": 25-60 words}}, taken from or implied by the docs.
 - "recap": 40-70 words summarising the chapters.
-- Total spoken words 1150-1600. No hype, no "hey guys", no "in this video".
+- Total spoken words 1200-1900. No hype, no "hey guys", no "in this video".
 - "thumb_text": 2-4 punchy words for the thumbnail (no emoji).
 
 Return ONLY this JSON:
@@ -440,8 +442,9 @@ def pick_long(api_key: str | None = None, topic_id: str | None = None, path: Pat
                 prompt = (
                     build_long_prompt(topic, doc_text)
                     + f"\n\nCRITICAL: Your previous draft was rejected ({exc}). "
-                    "Write 6-8 chapters with 3 steps each. Each step's \"say\" must be 45-70 words. "
-                    "Total spoken words MUST be 1150-1600. Do not write a short overview."
+                    "Write 6-8 chapters with 3 steps each. Each step's \"say\" must be 40-70 words "
+                    "and must include why, the action, what appears, and the mistake that hides it. "
+                    "Total spoken words MUST be 1200-1900. Do not write a short overview."
                 )
         if script is None:
             print(f"SKIP long topic {topic['id']}: {last_exc}", flush=True)

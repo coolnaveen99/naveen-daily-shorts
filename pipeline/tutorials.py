@@ -242,8 +242,10 @@ Rules:
 - "command": the exact command, keyboard shortcut or settings path, copied
   character-for-character from the documentation (no prompt symbol like $).
   Use "" when the step has none. Never paraphrase or invent a command.
-- "say": what the narrator says for that step, max 22 words, Indian English,
-  simple words. Do NOT read long commands aloud; say what they do.
+- "say": 12 to 22 words, Indian English, simple words. Two beats in one line:
+  first the exact action (which button, menu, or what the command does), then
+  what the viewer should see when it works, using only words from the docs.
+  Do NOT read a long command aloud. Do not stop at "click next".
 - "label": on-screen step text, max 7 words.
 - "hook": at most 12 spoken words. Ask a question or promise the result, with
   no intro ("hey guys", "in this video"). Example:
@@ -256,7 +258,8 @@ Rules:
   after the steps work (a success message, URL, or status copied from the
   documentation). Use "" if the docs do not state a concrete outcome. Do not
   invent values. Never include hook, CTA, or timing notes.
-- Total spoken words (hook + all steps) between 55 and 110. Do not write a
+- Total spoken words (hook + all steps) between 80 and 140. Each step must be
+  long enough to say the action and the result. Do not write a
   closing or channel line; a single subscribe sentence is added later.
 - No hype, no prices, no claims that are not in the documentation.
 
