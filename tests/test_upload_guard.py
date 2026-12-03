@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from pipeline.upload import _norm_title, find_recent_same_title, status_body  # noqa: E402
+from pipeline.qc import MediaQcError, assert_media_ok  # noqa: E402
 
 
 class _Call:
@@ -72,6 +73,20 @@ class DuplicateGuardTests(unittest.TestCase):
         self.assertFalse(body["selfDeclaredMadeForKids"])
         self.assertTrue(body["containsSyntheticMedia"])
         self.assertEqual(body["privacyStatus"], "unlisted")
+
+
+class LoudnessGateTests(unittest.TestCase):
+    def test_a_silent_file_is_refused(self):
+        import subprocess
+        dest = Path("/tmp/naveen-silent-qc.mp4")
+        subprocess.check_call(
+            ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=black:s=320x240:d=4",
+             "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", "4",
+             "-c:v", "libx264", "-b:v", "80k", "-pix_fmt", "yuv420p", "-c:a", "aac", str(dest)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        with self.assertRaises(MediaQcError):
+            assert_media_ok(dest)
 
 
 if __name__ == "__main__":

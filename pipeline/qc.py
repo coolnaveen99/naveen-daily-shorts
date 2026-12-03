@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -38,4 +39,22 @@ def assert_media_ok(path: Path, *, min_seconds: float = 3.0, max_seconds: float 
         raise MediaQcError(
             f"{path.name} duration {dur:.2f}s is outside {min_seconds:.0f}-{max_seconds:.0f}s"
         )
+    mean, peak = _audio_levels(path)
+    if mean is None or peak is None:
+        raise MediaQcError(f"{path.name} loudness could not be measured")
+    if mean < -38:
+        raise MediaQcError(f"{path.name} mean loudness {mean:.1f} dB is too quiet")
+    if peak > -0.1:
+        raise MediaQcError(f"{path.name} peak {peak:.1f} dB is clipping")
     return dur
+
+
+def _audio_levels(path: Path) -> tuple[float | None, float | None]:
+    proc = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(path), "-af", "volumedetect", "-f", "null", "-"],
+        capture_output=True, text=True,
+    )
+    text = proc.stderr or ""
+    mean = re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB", text)
+    peak = re.search(r"max_volume:\s*(-?[\d.]+)\s*dB", text)
+    return (float(mean.group(1)) if mean else None, float(peak.group(1)) if peak else None)
