@@ -505,6 +505,12 @@ def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH
     }
     append_posted(record)
     record_last_post(posted_at, path=state_path)
+    try:
+        from pipeline.common import read_posted
+        from pipeline.learn import refresh
+        refresh(youtube, read_posted())
+    except Exception as exc:  # noqa: BLE001
+        print(f"WARNING: view scores not updated: {exc}", file=sys.stderr)
     print(f"Logged to data/posted.csv ({record['date']})", flush=True)
     return record
 

@@ -135,6 +135,11 @@ class GamingPauseTest(unittest.TestCase):
         self.assertNotEqual(paused, "GAMING")
         self.assertNotEqual(paused, "AI")
 
+    def test_a_view_tie_goes_to_the_theme_people_watched(self):
+        day = "2026-11-24"
+        rows = [{"date": day, "topic": t, "headline": t} for t in THEME_ORDER]
+        self.assertEqual(next_theme(rows, day, gaming_on=True, scores={"AI": 80, "TECH": 2}), "AI")
+
     def test_prefer_open_llm_topics_when_gaming_paused(self):
         topics = [
             {"id": "pc", "category": "pc"},

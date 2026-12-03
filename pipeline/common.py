@@ -626,7 +626,7 @@ def next_mode(rows: list[dict], day: str | None = None, tutorials_left: int = 1)
     return "NEWS" if tut >= 2 * (news + 1) else "TUTORIAL"
 
 
-def next_theme(rows: list[dict], day: str | None = None, gaming_on: bool | None = None) -> str:
+def next_theme(rows: list[dict], day: str | None = None, gaming_on: bool | None = None, scores: dict | None = None) -> str:
     """Round-robin all active news themes.
 
     Never repeats the last posted topic. Prefers the least-used theme today,
@@ -639,6 +639,12 @@ def next_theme(rows: list[dict], day: str | None = None, gaming_on: bool | None 
     day = day or today_ist()
     rows = [r for r in rows if (r.get("topic") or "").strip().upper() in THEME_ORDER]
     last = (rows[-1].get("topic") or "").strip().upper() if rows else ""
+    if scores is None:
+        try:
+            from pipeline.learn import load_scores
+            scores = load_scores()
+        except Exception:
+            scores = {}
     today_counts = Counter(
         (r.get("topic") or "").strip().upper() for r in posted_today(rows, day)
     )
@@ -647,7 +653,7 @@ def next_theme(rows: list[dict], day: str | None = None, gaming_on: bool | None 
     def pick(themes: list[str]) -> str:
         candidates = [t for t in themes if t != last] or list(themes)
         candidates.sort(
-            key=lambda t: (today_counts[t], all_counts[t], THEME_ORDER.index(t))
+            key=lambda t: (today_counts[t], all_counts[t], -float(scores.get(t) or 0), THEME_ORDER.index(t))
         )
         return candidates[0]
 
