@@ -727,7 +727,9 @@
         "#TypeScript",
         "#JavaScript"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-03",
+      "video_url": "https://www.youtube.com/watch?v=2zHnMmiV-FU"
     },
     {
       "id": "long-css-flexbox-grid",
