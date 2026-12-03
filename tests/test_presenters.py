@@ -282,6 +282,8 @@ class ClipLibraryTests(unittest.TestCase):
         self.assertIsNone(clip_kind_at(13.0, scenes, True))
         talk = {"id": "s2", "visual": "step", "start": 0.0, "end": 4.0}
         self.assertEqual(clip_kind_at(1.0, [talk], True), "talking")
+        doing = {"id": "s", "visual": "terminal", "narration": "Open LM Studio from the start menu.", "command": "", "start": 0.0, "end": 4.0}
+        self.assertEqual(clip_kind_at(1.0, [doing], True), "pointing")
 
     def test_bake_loop_shortens_and_is_seamless(self):
         from pipeline.presenter_clips import bake_loop_frames, blend_frames

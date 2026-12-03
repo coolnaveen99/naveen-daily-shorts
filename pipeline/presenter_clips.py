@@ -382,6 +382,23 @@ def _scene_at(scenes: list[dict] | None, t: float) -> dict | None:
     return None
 
 
+_STEP_WORDS = frozenset({
+    "click", "open", "type", "press", "run", "install", "tap", "select",
+    "paste", "copy", "start", "stop", "drag", "save",
+})
+
+
+def _narration_does_a_step(scene: dict | None) -> bool:
+    """Point when the spoken line is an action, even if no shell command survived."""
+    if scene is None:
+        return False
+    if str(scene.get("command") or "").strip():
+        return True
+    text = f"{scene.get('narration') or ''} {scene.get('say') or ''}".lower()
+    words = {chunk.strip(".,!?:;") for chunk in text.split()}
+    return bool(words & _STEP_WORDS)
+
+
 def clip_kind_at(t: float, scenes: list[dict] | None, speaking: bool) -> str | None:
     """Pick a clip kind for time t. None means do not draw a presenter (end card)."""
     sc = _scene_at(scenes, t)
@@ -395,7 +412,7 @@ def clip_kind_at(t: float, scenes: list[dict] | None, speaking: bool) -> str | N
         return "wave"
     if visual in WAVE_VISUALS or sid in WAVE_VISUALS:
         return "wave"
-    if str((sc or {}).get("command") or "").strip():
+    if _narration_does_a_step(sc):
         return "pointing"
     return "talking"
 
