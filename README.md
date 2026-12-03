@@ -12,7 +12,10 @@ install tools. Each IST day it posts up to
 **10 Shorts**, for a total cap of **15**,
 with at least **25 minutes** between uploads. Each run picks a fresh official-source story, writes a script,
 speaks it with an Indian English voice, renders the branded video, uploads
-it, and adds it to the matching playlist.
+it, and adds it to the matching playlist. Before each upload the file is
+checked (video + audio, sane duration) and the channel's recent uploads are
+listed with a cheap `playlistItems` call. If that exact title is already
+there, the file is not sent again.
 
 Themes rotate in a round-robin across all 11 news playlists so the same
 playlist is never used twice in a row, and every playlist gets Shorts over

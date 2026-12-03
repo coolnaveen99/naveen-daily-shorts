@@ -9,7 +9,7 @@ import os
 import random
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from google.auth.exceptions import RefreshError
@@ -29,6 +29,7 @@ from pipeline.common import (
     fit_tags,
     format_utc_ist,
     load_playlist_ids,
+    read_posted,
     record_last_post,
     set_upload_blocked,
     today_ist,
@@ -38,6 +39,7 @@ from pipeline.growth import (
     build_engagement_comment,
     needs_force_ssl_scope,
 )
+from pipeline.qc import MediaQcError, assert_media_ok
 
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
@@ -296,6 +298,51 @@ def post_engagement_comment(youtube, video_id: str, script: dict) -> str | None:
         return None
 
 
+def _norm_title(title: str) -> str:
+    return " ".join((title or "").lower().split())
+
+
+def _parse_rfc3339(value: str) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def find_recent_same_title(youtube, title: str, hours: float = 36) -> str | None:
+    """Return a video id when this exact title is already on the channel.
+
+    Uses channels.list + playlistItems.list (1 unit each), not search.list
+    (100 units). Any API failure skips the guard and allows the upload.
+    """
+    try:
+        ch = youtube.channels().list(part="contentDetails", mine=True).execute()
+        items = ch.get("items") or []
+        if not items:
+            return None
+        uploads = ((items[0].get("contentDetails") or {}).get("relatedPlaylists") or {}).get("uploads")
+        if not uploads:
+            return None
+        resp = youtube.playlistItems().list(part="snippet", playlistId=uploads, maxResults=25).execute()
+        want = _norm_title(title)[:100]
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+        for item in resp.get("items") or []:
+            sn = item.get("snippet") or {}
+            published = _parse_rfc3339(sn.get("publishedAt") or "")
+            if published is not None and published < cutoff:
+                continue
+            if _norm_title(sn.get("title") or "")[:100] != want:
+                continue
+            vid = ((sn.get("resourceId") or {}).get("videoId")) or ""
+            if vid:
+                return vid
+    except Exception as exc:  # noqa: BLE001
+        print(f"WARNING: duplicate check skipped: {type(exc).__name__}", flush=True)
+    return None
+
+
 def set_custom_thumbnail(youtube, video_id: str, path: Path) -> bool:
     """thumbnails.set works with the youtube/youtube.upload scopes on a phone-verified
     channel. Any failure (403 not eligible, 429 rate limit, ...) is a soft skip."""
@@ -315,6 +362,43 @@ def upload_short(youtube, mp4: Path, script: dict, state_path: Path = STATE_PATH
     title = (script.get("title") or "").replace("<", "").replace(">", "")[:100]
     description = clamp_description(script.get("description") or "")
     tags = fit_tags(script.get("tags") or [])
+    try:
+        assert_media_ok(mp4)
+    except MediaQcError as exc:
+        raise SystemExit(f"Refusing to upload: {exc}") from exc
+    dup = find_recent_same_title(youtube, title)
+    if dup:
+        kind = KIND_LONG if script.get("kind") == KIND_LONG else KIND_SHORT
+        url = f"https://www.youtube.com/watch?v={dup}" if kind == KIND_LONG else f"https://youtube.com/shorts/{dup}"
+        print(f"SKIP upload: this title is already on the channel ({dup})", flush=True)
+        if not any((r.get("video_id") == dup) for r in read_posted()):
+            posted_at = datetime.now(timezone.utc)
+            record = {
+                "date": today_ist(),
+                "headline": script.get("headline") or title,
+                "source_url": script.get("source_url") or (script.get("source_urls") or [""])[0],
+                "video_url": url,
+                "music_track": "none",
+                "topic": script.get("topic") or "",
+                "posted_at": posted_at.isoformat(),
+                "kind": kind,
+                "video_id": dup,
+                "privacy": "public",
+                "playlist": script.get("playlist") or "",
+            }
+            append_posted(record)
+            record_last_post(posted_at, path=state_path)
+            print(f"Logged existing upload to data/posted.csv ({record['date']})", flush=True)
+            return record
+        return {
+            "date": today_ist(),
+            "headline": script.get("headline") or title,
+            "video_url": url,
+            "video_id": dup,
+            "privacy": "public",
+            "playlist": script.get("playlist") or "",
+            "kind": kind,
+        }
     body = {
         "snippet": {
             "title": title,
