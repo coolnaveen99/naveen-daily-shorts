@@ -930,7 +930,10 @@
         "#Mac"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-03",
+      "skipped_reason": "The official documentation does not contain enough step-by-step details for a 7-10 minute tutorial with 5-9 chapters, as it only covers very basic Time Machine setup and mentions DNS settings which ar"
     },
     {
       "id": "long-iphone-shortcuts-focus",
@@ -955,7 +958,10 @@
         "#Shortcuts"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-03",
+      "skipped_reason": "The official documentation does not contain any instructions or steps for setting up or using 'Back Tap' on iPhone, nor does it contain sufficient step-by-step instructions for Focus and Shortcuts to "
     },
     {
       "id": "long-google-docs-styles",
