@@ -120,3 +120,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-12-04,"Microsoft Outlook: Rules, Focused Inbox and Calendar",https://support.microsoft.com/en-us/outlook/mail/manage-email-messages-by-using-rules-in-outlook,https://www.youtube.com/watch?v=0uBOQ4JdCus,none,LONG_TUTORIAL,2026-12-04T03:00:21.924717+00:00,long
 2026-12-04,"UFW Firewall on Ubuntu: Allow, Deny and Status",https://documentation.ubuntu.com/server/how-to/security/firewalls/,https://www.youtube.com/watch?v=DhSCZnEZHco,none,LONG_TUTORIAL,2026-12-04T04:03:07.675294+00:00,long
 2026-12-04,rsync Backups: Incremental Copies over SSH,https://download.samba.org/pub/rsync/rsync.1,https://www.youtube.com/watch?v=bvfoBtFEpRA,none,LONG_TUTORIAL,2026-12-04T05:11:27.433633+00:00,long
+2026-12-04,WireGuard VPN Setup for Beginners,https://www.wireguard.com/quickstart/,https://www.youtube.com/watch?v=_vIj46-Ei84,none,LONG_TUTORIAL,2026-12-04T05:56:02.496377+00:00,long
