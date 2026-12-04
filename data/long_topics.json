@@ -1067,7 +1067,8 @@
         "#MicrosoftWord",
         "#Office"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1
     },
     {
       "id": "long-powerpoint-master",
@@ -1089,7 +1090,9 @@
         "#PowerPoint",
         "#Office"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-04",
+      "video_url": "https://www.youtube.com/watch?v=GCbZYrue4HA"
     },
     {
       "id": "long-outlook-rules",
