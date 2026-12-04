@@ -1068,7 +1068,10 @@
         "#Office"
       ],
       "used": false,
-      "skip_count": 1
+      "skip_count": 1,
+      "skipped": true,
+      "skipped_date": "2026-12-04",
+      "skipped_reason": "13 commands were not in the official docs"
     },
     {
       "id": "long-powerpoint-master",
@@ -1311,7 +1314,9 @@
         "#Linux",
         "#Security"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-04",
+      "video_url": "https://www.youtube.com/watch?v=DhSCZnEZHco"
     },
     {
       "id": "long-wireguard-vpn",
