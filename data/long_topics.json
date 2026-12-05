@@ -1455,7 +1455,9 @@
         "#Git",
         "#DevTools"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-05",
+      "video_url": "https://www.youtube.com/watch?v=9pA_rhHCBmQ"
     },
     {
       "id": "long-github-markdown",
