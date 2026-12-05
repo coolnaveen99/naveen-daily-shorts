@@ -196,6 +196,19 @@ def draw_command(im: Image.Image, x: int, y: int, w: int, command: str, accent: 
     return y + h
 
 
+
+def typography_panel(layout: str, top: int, bottom: int, inset: int = 120) -> tuple[int, int, int, int]:
+    """Title and recap typography sit opposite the presenter column.
+
+    Chapter slides already shift their text when the host is on the left
+    (`sidebar-right`). The intro and recap cards used to always reserve the
+    right column, so a left-side presenter covered the headline.
+    """
+    if layout == "sidebar-right":
+        return PRESENTER_RESERVE, top, W - inset, bottom
+    return inset, top, W - PRESENTER_RESERVE, bottom
+
+
 def render_slide(scene: dict, script: dict, chapters: list[str], logo: Image.Image | None, cache: dict) -> Image.Image:
     pres = script.get("presentation") or {}
     palette = pres.get("palette") or {"bg": "#0A1F44", "accent": "#FFB300", "accent2": "#4FC3F7"}
@@ -213,26 +226,29 @@ def render_slide(scene: dict, script: dict, chapters: list[str], logo: Image.Ima
     visual = scene.get("visual")
 
     if visual == "title":
-        panel_r = W - PRESENTER_RESERVE
-        _panel(im, (120, 260, panel_r, 820), palette["bg"], 190, radius=36)
+        x0, y0, x1, y1 = typography_panel(layout, 260, 820)
+        _panel(im, (x0, y0, x1, y1), palette["bg"], 190, radius=36)
         draw = ImageDraw.Draw(im)
-        draw.text((180, 310), "FULL STEP-BY-STEP TUTORIAL", font=ms.font("bold", 40), fill=hex_rgb(accent))
-        draw_text_block(draw, 180, 380, scene.get("headline") or "", "black", panel_r - 220, 96, 56, (255, 255, 255), max_lines=3)
+        tx = x0 + 60
+        max_w = max(200, x1 - tx - 40)
+        draw.text((tx, 310), "FULL STEP-BY-STEP TUTORIAL", font=ms.font("bold", 40), fill=hex_rgb(accent))
+        draw_text_block(draw, tx, 380, scene.get("headline") or "", "black", max_w, 96, 56, (255, 255, 255), max_lines=3)
         n_ch = len(chapters)
         ch_label = f"{n_ch} chapter{'s' if n_ch != 1 else ''}  ·  official docs only"
-        draw.text((180, 730), ch_label, font=ms.font("semibold", 36), fill=hex_rgb(accent2))
+        draw.text((tx, 730), ch_label, font=ms.font("semibold", 36), fill=hex_rgb(accent2))
         return finish(im)
 
     if visual == "recap":
-        panel_r = W - PRESENTER_RESERVE
-        _panel(im, (120, 150, panel_r, H - CAPTION_ZONE - 20), palette["bg"], 200, radius=36)
+        x0, y0, x1, y1 = typography_panel(layout, 150, H - CAPTION_ZONE - 20)
+        _panel(im, (x0, y0, x1, y1), palette["bg"], 200, radius=36)
         draw = ImageDraw.Draw(im)
-        draw.text((180, 190), "RECAP", font=ms.font("bold", 40), fill=hex_rgb(accent))
+        tx = x0 + 60
+        draw.text((tx, 190), "RECAP", font=ms.font("bold", 40), fill=hex_rgb(accent))
         y = 260
         bullets = scene.get("bullets") or chapters
         size = 46 if len(bullets) <= 7 else 38
         for i, b in enumerate(bullets[:9], 1):
-            draw.text((180, y), f"•  {i}. {b}", font=ms.font("semibold", size), fill=(255, 255, 255))
+            draw.text((tx, y), f"•  {i}. {b}", font=ms.font("semibold", size), fill=(255, 255, 255))
             y += int(size * 1.45)
         return finish(im)
 

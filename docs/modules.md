@@ -41,7 +41,7 @@ Renders a 16:9 long tutorial from a long script JSON (`kind` is `long`, with `sc
 |---|---|
 | `synth_scene(idx, text, voice, work)` | Speaks one slide with edge-tts; caches WAV and word JSON by a hash of text + voice. |
 | `concat_wavs(paths, dest)` | Joins per-slide WAVs (0.45 s gap already padded on each slide). |
-| `render_slide(...)` | Draws one 1920×1080 still on brand navy (no photos): chapter rail, step text, verified command, logo. A right (or left) column is reserved for the talking presenter overlay. Layout comes from `presentation.layout` (`sidebar-left`, `sidebar-right`, or `card-bottom`). |
+| `render_slide(...)` | Draws one 1920×1080 still on brand navy (no photos): chapter rail, step text, verified command, logo. A right (or left) column is reserved for the talking presenter overlay. Title and recap typography use the same reserved column (`typography_panel`) so the host never covers the intro headline. Layout comes from `presentation.layout` (`sidebar-left`, `sidebar-right`, or `card-bottom`). |
 | `render_thumbnail(...)` | Writes a 1280×720 JPEG (`FULL GUIDE` badge + `thumb_text` + presenter on the right). |
 | `render_long(script, out_dir, work_dir, name)` | Full render. Speaks slides in a 4-worker pool, builds an ffmpeg concat of stills, composites a qtrle presenter overlay in ~20s chunks (stream-copy concat) from TTS amplitude, burns libass captions and a progress bar, writes the thumbnail and `out/<name>.json`. |
 | `main()` | CLI wrapper. |

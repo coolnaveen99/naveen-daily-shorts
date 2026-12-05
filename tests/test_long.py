@@ -283,7 +283,37 @@ class RendererHelpersTest(unittest.TestCase):
         cw = (make_long.W - make_long.PRESENTER_RESERVE) - cx
         self.assertGreaterEqual(cw, 480)
 
+
+    def test_title_and_recap_stay_out_of_the_presenter_column(self):
+        """Intro/recap typography must not sit under a left- or right-side host."""
+        import numpy as np
+        import make_long
+        from pipeline.presenters import overlay_canvas_size
+
+        title = "UFW Firewall on Ubuntu: Allow, Deny and Status"
+        palette = {"bg": "#0B0F1A", "accent": "#00B8D4", "accent2": "#FFAB40"}
+        chapters = ["Allow incoming ports", "Deny outgoing traffic", "Check status"]
+        ow, oh = overlay_canvas_size(make_long.OVERLAY_TARGET_H, pad_feather=True)
+        for layout in ("sidebar-left", "sidebar-right", "card-bottom"):
+            ox, oy = make_long.overlay_position(layout, ow, oh)
+            px0, _, px1, _ = make_long.typography_panel(layout, 0, make_long.H)
+            self.assertFalse(px1 > ox and px0 < ox + ow, f"{layout} typography intersects overlay")
+            self.assertGreaterEqual(px1 - px0, 700, layout)
+            script = {"presentation": {"layout": layout, "palette": palette}}
+            for visual, scene in (
+                ("title", {"visual": "title", "headline": title}),
+                ("recap", {"visual": "recap", "bullets": chapters}),
+            ):
+                im = make_long.render_slide(scene, script, chapters, logo=None, cache={})
+                crop = np.asarray(im.crop((ox, oy, ox + ow, oy + oh)))
+                white = (crop[:, :, 0] > 200) & (crop[:, :, 1] > 200) & (crop[:, :, 2] > 200)
+                self.assertEqual(int(white.sum()), 0, f"{visual} {layout}: white text in presenter column")
+                content = np.asarray(im.crop((px0, 260, px1, 820)))
+                content_white = (content[:, :, 0] > 200) & (content[:, :, 1] > 200) & (content[:, :, 2] > 200)
+                self.assertGreater(int(content_white.sum()), 400, f"{visual} {layout}: title text missing from content column")
+
     def test_chunked_overlay_mux_keeps_alpha_and_duration(self):
+
         """A hand sitting on the clip edge stays visible; the plate is not a black box."""
         import numpy as np
         from PIL import Image

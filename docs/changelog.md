@@ -1,5 +1,8 @@
 # Changelog
 
+- **Keep long-video title and recap text out of the presenter column.** Intro and recap cards always reserved the right side, but `sidebar-right` places the host on the left, so the clip covered the headline in the first seconds (and the recap at the end). Both cards now use the same content column as the chapter slides. Shorts Layout A is unchanged (title already sits above the presenter band). Daily caps and the named CTA are unchanged.
+
+
 - **Fix poisoned static ffmpeg cache.** The v1 cache could store a tiny, dynamically linked apt binary without `libavdevice.so.62`, which broke TTS and stopped all uploads after 1 Dec 2026, 9:52 AM IST. The cache key is now `ffmpeg-static-amd64-v2`. Only a verified johnvansickle static build (ffmpeg larger than 10 MB and `ffmpeg -version` succeeds) is copied into the cache; apt fallback is not cached.
 
 - **Cut wasted GitHub Actions minutes on no-op slots.** Auto runs now call `python3 -m pipeline.check_slot` (stdlib only, after checkout) and skip ffmpeg, pip and the renderer when the 25-minute gap, daily cap, 7 AM long-video hold, or YouTube block means nothing can upload. The twice-hourly GitHub cron was replaced with a twice-daily backup (7:17 AM and 6:17 PM IST); the Apps Script timer remains the primary 30-minute dispatcher. Static ffmpeg is cached, and the job timeout is 45 minutes. Queued runs now refresh `data/` from `main` before the slot check, so they see the previous upload's gap and cap. Long-first ordering, caps and the named CTA are unchanged.
