@@ -1606,7 +1606,9 @@
         "#Cloudflare",
         "#DNS"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-05",
+      "video_url": "https://www.youtube.com/watch?v=EGOWJPwCcdI"
     },
     {
       "id": "long-vercel-deploy",
