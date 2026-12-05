@@ -1530,7 +1530,9 @@
         "#JSON",
         "#CLI"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-05",
+      "video_url": "https://www.youtube.com/watch?v=E_1kAUfwYcE"
     },
     {
       "id": "long-tmux-sessions",

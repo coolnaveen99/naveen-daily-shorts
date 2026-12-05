@@ -133,3 +133,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-12-04,NVIDIA Outlines Quantum Computing Breakthroughs,https://blogs.nvidia.com/blog/gtc-washington-dc-2026-sam-stanwyck-quantum/,https://youtube.com/shorts/ggvf9mm-0_8,none,AI,2026-12-04T14:47:49.251371+00:00,short
 2026-12-05,"Git Hooks: pre-commit, commit-msg and Sample Hooks",https://git-scm.com/docs/githooks,https://www.youtube.com/watch?v=9pA_rhHCBmQ,none,LONG_TUTORIAL,2026-12-05T02:01:13.979566+00:00,long
 2026-12-05,cron and crontab: Schedule Jobs on Linux,https://manpages.ubuntu.com/manpages/noble/en/man5/crontab.5.html,https://www.youtube.com/watch?v=0laL4mgNyYU,none,LONG_TUTORIAL,2026-12-05T06:39:54.448482+00:00,long
+2026-12-05,jq for Beginners: Filter and Transform JSON,https://jqlang.github.io/jq/tutorial/,https://www.youtube.com/watch?v=E_1kAUfwYcE,none,LONG_TUTORIAL,2026-12-05T07:33:59.261478+00:00,long
