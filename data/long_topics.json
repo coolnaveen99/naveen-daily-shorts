@@ -1438,7 +1438,10 @@
         "#Linux",
         "#APT"
       ],
-      "used": false
+      "used": false,
+      "skipped": true,
+      "skipped_date": "2026-12-05",
+      "skipped_reason": "20 commands were not in the official docs"
     },
     {
       "id": "long-git-hooks",
@@ -1485,7 +1488,10 @@
         "#Markdown",
         "#GitHub"
       ],
-      "used": false
+      "used": false,
+      "skipped": true,
+      "skipped_date": "2026-12-05",
+      "skipped_reason": "long script has no hook"
     },
     {
       "id": "long-github-pull-requests",
