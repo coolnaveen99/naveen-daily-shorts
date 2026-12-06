@@ -149,3 +149,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-12-06,"Vim Survival Guide: Motions, Edits and Buffers",https://vimhelp.org/usr_02.txt.html,https://www.youtube.com/watch?v=Nnn_uIKo5rM,none,LONG_TUTORIAL,2026-12-06T04:11:23.845359+00:00,long
 2026-12-06,"Pandas for Beginners: CSV, Filters and Groupby",https://pandas.pydata.org/docs/getting_started/intro_tutorials/02_read_write.html,https://www.youtube.com/watch?v=q_bn-X6c0C4,none,LONG_TUTORIAL,2026-12-06T05:06:45.717357+00:00,long
 2026-12-06,Google Cloud Shell and Your First gcloud Commands,https://cloud.google.com/shell/docs/using-cloud-shell,https://www.youtube.com/watch?v=sV6vL822dCg,none,LONG_TUTORIAL,2026-12-06T05:59:38.223513+00:00,long
+2026-12-06,OpenAI and Anthropic highlight online cryptography vulnerabilities,https://openai.com/index/joint-statement-recent-advances-cryptography,https://youtube.com/shorts/ErfawEqVAdY,none,AI,2026-12-06T06:46:49.152350+00:00,short
