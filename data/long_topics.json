@@ -1562,7 +1562,9 @@
         "#Linux",
         "#CLI"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-06",
+      "video_url": "https://www.youtube.com/watch?v=mdQXl5B8T80"
     },
     {
       "id": "long-vim-survival",
