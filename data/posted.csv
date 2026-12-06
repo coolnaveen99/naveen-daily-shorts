@@ -146,3 +146,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-12-05,Telepathic Instruments co-founder feels gross about Google reliance,https://www.theverge.com/tech/1050315/telepathic-instruments-charl-laubscher-interview,https://youtube.com/shorts/04EjpWy86xM,none,TECH,2026-12-05T16:18:07.174696+00:00,short
 2026-12-06,"tmux: Sessions, Windows and Panes",https://github.com/tmux/tmux/wiki/Getting-Started,https://www.youtube.com/watch?v=mdQXl5B8T80,none,LONG_TUTORIAL,2026-12-06T02:08:25.412839+00:00,long
 2026-12-06,"Vercel Deploy: Git, Preview URLs and Env Vars",https://vercel.com/docs/getting-started-with-vercel,https://www.youtube.com/watch?v=PJEMi3nu5bo,none,LONG_TUTORIAL,2026-12-06T03:05:48.152911+00:00,long
+2026-12-06,"Vim Survival Guide: Motions, Edits and Buffers",https://vimhelp.org/usr_02.txt.html,https://www.youtube.com/watch?v=Nnn_uIKo5rM,none,LONG_TUTORIAL,2026-12-06T04:11:23.845359+00:00,long
