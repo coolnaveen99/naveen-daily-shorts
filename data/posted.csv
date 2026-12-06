@@ -148,3 +148,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-12-06,"Vercel Deploy: Git, Preview URLs and Env Vars",https://vercel.com/docs/getting-started-with-vercel,https://www.youtube.com/watch?v=PJEMi3nu5bo,none,LONG_TUTORIAL,2026-12-06T03:05:48.152911+00:00,long
 2026-12-06,"Vim Survival Guide: Motions, Edits and Buffers",https://vimhelp.org/usr_02.txt.html,https://www.youtube.com/watch?v=Nnn_uIKo5rM,none,LONG_TUTORIAL,2026-12-06T04:11:23.845359+00:00,long
 2026-12-06,"Pandas for Beginners: CSV, Filters and Groupby",https://pandas.pydata.org/docs/getting_started/intro_tutorials/02_read_write.html,https://www.youtube.com/watch?v=q_bn-X6c0C4,none,LONG_TUTORIAL,2026-12-06T05:06:45.717357+00:00,long
+2026-12-06,Google Cloud Shell and Your First gcloud Commands,https://cloud.google.com/shell/docs/using-cloud-shell,https://www.youtube.com/watch?v=sV6vL822dCg,none,LONG_TUTORIAL,2026-12-06T05:59:38.223513+00:00,long

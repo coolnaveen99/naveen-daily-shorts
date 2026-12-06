@@ -1658,7 +1658,10 @@
         "#AWS",
         "#S3"
       ],
-      "used": false
+      "used": false,
+      "skipped": true,
+      "skipped_date": "2026-12-06",
+      "skipped_reason": "The provided documentation only covers signing up and bucket creation settings (cutting off mid-sentence under encryption), and contains no instructions or steps for uploading objects or configuring o"
     },
     {
       "id": "long-gcloud-shell",
@@ -1680,7 +1683,9 @@
         "#GoogleCloud",
         "#gcloud"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-06",
+      "video_url": "https://www.youtube.com/watch?v=sV6vL822dCg"
     },
     {
       "id": "long-pandas-csv",
