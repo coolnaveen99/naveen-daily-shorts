@@ -1635,7 +1635,9 @@
         "#API",
         "#LocalLLM"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-07",
+      "video_url": "https://youtube.com/shorts/TlpJxDGDzcU"
     },
     {
       "id": "mistral-ollama",
