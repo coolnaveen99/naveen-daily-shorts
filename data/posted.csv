@@ -161,3 +161,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2026-12-06,OpenAI and Anthropic Confirm Internet Cryptography Weaknesses,https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html,https://youtube.com/shorts/VHaKSRWt8Io,none,SECURITY,2026-12-06T14:48:08.339241+00:00,short
 2026-12-07,"FastAPI: Path Params, Query Strings and JSON Body",https://fastapi.tiangolo.com/tutorial/first-steps/,https://www.youtube.com/watch?v=DyDeJc5mn_I,none,LONG_TUTORIAL,2026-12-07T01:56:43.589176+00:00,long
 2026-12-07,"Jupyter Notebooks: Kernels, Markdown and Export",https://jupyter-notebook.readthedocs.io/en/stable/notebook.html,https://www.youtube.com/watch?v=EIwDBcK5DaM,none,LONG_TUTORIAL,2026-12-07T03:02:35.488530+00:00,long
+2026-12-07,"FFmpeg Basics: Cut, Convert and Compress Video",https://ffmpeg.org/ffmpeg.html,https://www.youtube.com/watch?v=0Y38jrgErRc,none,LONG_TUTORIAL,2026-12-07T03:56:43.900336+00:00,long
