@@ -1856,7 +1856,10 @@
         "#Android",
         "#adb"
       ],
-      "used": false
+      "used": false,
+      "skipped": true,
+      "skipped_date": "2026-12-07",
+      "skipped_reason": "The provided documentation does not contain any commands, syntax, or instructions for Logcat ('logcat' is entirely absent), nor does it contain step-by-step command syntax for file transfer commands l"
     },
     {
       "id": "long-bitlocker-windows",
