@@ -1735,7 +1735,9 @@
         "#Jupyter",
         "#Python"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-07",
+      "video_url": "https://www.youtube.com/watch?v=EIwDBcK5DaM"
     },
     {
       "id": "long-fastapi-first-api",
