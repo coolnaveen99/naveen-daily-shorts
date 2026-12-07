@@ -1884,7 +1884,9 @@
         "#Windows",
         "#Security"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-07",
+      "video_url": "https://www.youtube.com/watch?v=HHl-lswkpBY"
     },
     {
       "id": "long-onedrive-sync",
