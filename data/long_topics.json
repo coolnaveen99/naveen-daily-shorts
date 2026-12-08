@@ -1938,7 +1938,9 @@
         "#LinkedIn",
         "#Career"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2026-12-08",
+      "video_url": "https://www.youtube.com/watch?v=el43oe9qGQY"
     },
     {
       "id": "long-regex-grep",
