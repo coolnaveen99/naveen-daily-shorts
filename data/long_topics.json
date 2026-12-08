@@ -1963,7 +1963,10 @@
         "#Linux",
         "#CLI"
       ],
-      "used": false
+      "used": false,
+      "skipped": true,
+      "skipped_date": "2026-12-08",
+      "skipped_reason": "The provided documentation is limited to GNU Grep 3.12 and contains no documentation for the 'find' command mentioned in the topic, nor does it include the detailed syntax sections for Regular Express"
     },
     {
       "id": "long-windows-defender",
