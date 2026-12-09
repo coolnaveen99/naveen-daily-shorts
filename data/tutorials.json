@@ -707,9 +707,9 @@
         "#GitTips",
         "#Coding"
       ],
-      "used": false,
-      "used_date": null,
-      "video_url": null
+      "used": true,
+      "used_date": "2026-12-09",
+      "video_url": "https://youtube.com/shorts/yevRP2F0Y4c"
     },
     {
       "id": "vscode-tips",
