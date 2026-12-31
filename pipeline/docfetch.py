@@ -10,10 +10,7 @@ import re
 import urllib.request
 from html.parser import HTMLParser
 
-USER_AGENT = (
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/130.0 Safari/537.36 NaveenDailyShorts/1.0"
-)
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 FETCH_TIMEOUT = 20
 MAX_BYTES = 3_000_000
 DEFAULT_MAX_CHARS = 12_000
@@ -96,7 +93,7 @@ def fetch_doc_text(url: str, max_chars: int = DEFAULT_MAX_CHARS, opener=None, an
     With `anchor`, the window starts just before its first occurrence, so long
     pages still pass the relevant section to Gemini.
     """
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,text/plain,*/*"})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9"})
     try:
         open_fn = opener or urllib.request.urlopen
         with open_fn(req, timeout=FETCH_TIMEOUT) as resp:

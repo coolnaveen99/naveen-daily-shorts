@@ -1292,7 +1292,11 @@
         "#NotebookLM",
         "#GoogleAI"
       ],
-      "used": false
+      "used": false,
+      "failure_count": 1,
+      "last_failure_at": "2026-12-31T18:34:42+00:00",
+      "last_failure_reason": "docs unavailable (Only 182 chars of text at https://support.google.com/notebooklm/answer/15724458; Only 182 chars of text at https://support.google.com/notebooklm)",
+      "retry_after": "2027-01-01T00:38:09+00:00"
     },
     {
       "id": "long-ufw-firewall",
@@ -1835,7 +1839,11 @@
         "#RaspberryPi",
         "#Linux"
       ],
-      "used": false
+      "used": false,
+      "failure_count": 1,
+      "last_failure_at": "2026-12-31T18:34:42+00:00",
+      "last_failure_reason": "docs unavailable (Could not fetch Raspberry Pi documentation: HTTP Error 403: Forbidden)",
+      "retry_after": "2027-01-01T00:38:09+00:00"
     },
     {
       "id": "long-adb-android",
@@ -2144,7 +2152,11 @@
         "#LocalLLM",
         "#API"
       ],
-      "used": false
+      "used": false,
+      "failure_count": 1,
+      "last_failure_at": "2026-12-31T18:34:42+00:00",
+      "last_failure_reason": "docs unavailable (Only 74 chars of text at https://localai.io/basics/getting_started/)",
+      "retry_after": "2027-01-01T00:38:09+00:00"
     },
     {
       "id": "long-gemma-local",
@@ -2276,6 +2288,443 @@
       "used": true,
       "used_date": "2026-11-29",
       "video_url": "https://www.youtube.com/watch?v=OiG5y8K1dhM"
+    },
+    {
+      "id": "long-pillow-images",
+      "title": "How to Batch Process Photos with Python Pillow",
+      "category": "media",
+      "playlist": "AI Builds & Tools",
+      "brand": "Pillow",
+      "keywords": [
+        "pillow",
+        "photos",
+        "thumbnails"
+      ],
+      "sources": [
+        "https://pillow.readthedocs.io/en/stable/installation.html",
+        "https://pillow.readthedocs.io/en/stable/handbook/tutorial.html"
+      ],
+      "hashtags": [
+        "#Pillow",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-django-polls",
+      "title": "How to Create a Database-Backed Web App with Django",
+      "category": "web",
+      "playlist": "AI Builds & Tools",
+      "brand": "Django",
+      "keywords": [
+        "django",
+        "models",
+        "polls"
+      ],
+      "sources": [
+        "https://docs.djangoproject.com/en/stable/intro/tutorial01/",
+        "https://docs.djangoproject.com/en/stable/intro/tutorial02/"
+      ],
+      "hashtags": [
+        "#Django",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-rust-hello",
+      "title": "How to Install Rust and Build Your First Program with Cargo",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "Rust",
+      "keywords": [
+        "rust",
+        "cargo",
+        "compiler"
+      ],
+      "sources": [
+        "https://doc.rust-lang.org/book/ch01-01-installation.html",
+        "https://doc.rust-lang.org/book/ch01-02-hello-world.html",
+        "https://doc.rust-lang.org/book/ch01-03-hello-cargo.html"
+      ],
+      "hashtags": [
+        "#Rust",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-matplotlib-charts",
+      "title": "How to Draw and Customize Charts with Matplotlib",
+      "category": "data",
+      "playlist": "AI Builds & Tools",
+      "brand": "Matplotlib",
+      "keywords": [
+        "matplotlib",
+        "charts",
+        "plot"
+      ],
+      "sources": [
+        "https://matplotlib.org/stable/users/explain/quick_start.html",
+        "https://matplotlib.org/stable/users/explain/axes/legend_guide.html"
+      ],
+      "hashtags": [
+        "#Matplotlib",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-flask-website",
+      "title": "How to Build and Run Your First Website with Flask",
+      "category": "web",
+      "playlist": "AI Builds & Tools",
+      "brand": "Flask",
+      "keywords": [
+        "flask",
+        "web app",
+        "routing"
+      ],
+      "sources": [
+        "https://flask.palletsprojects.com/en/stable/quickstart/"
+      ],
+      "hashtags": [
+        "#Flask",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-python-reading-writing-files",
+      "title": "How to Read, Write and Edit Files with Python",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "Python",
+      "keywords": [
+        "python files",
+        "open",
+        "read file",
+        "write file"
+      ],
+      "sources": [
+        "https://docs.python.org/3/tutorial/inputoutput.html",
+        "https://docs.python.org/3/library/pathlib.html"
+      ],
+      "hashtags": [
+        "#Python",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-anki-flashcards",
+      "title": "How to Study Effectively with Anki Flashcards",
+      "category": "productivity",
+      "playlist": "AI Builds & Tools",
+      "brand": "Anki",
+      "keywords": [
+        "anki",
+        "flashcards",
+        "spaced repetition"
+      ],
+      "sources": [
+        "https://docs.ankiweb.net/getting-started.html",
+        "https://docs.ankiweb.net/studying.html"
+      ],
+      "hashtags": [
+        "#Anki",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-restic-backup",
+      "title": "How to Make Encrypted Incremental Backups with Restic",
+      "category": "pc",
+      "playlist": "AI Builds & Tools",
+      "brand": "Restic",
+      "keywords": [
+        "restic",
+        "snapshots",
+        "restore"
+      ],
+      "sources": [
+        "https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html",
+        "https://restic.readthedocs.io/en/stable/040_backup.html",
+        "https://restic.readthedocs.io/en/stable/050_restore.html"
+      ],
+      "hashtags": [
+        "#Restic",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-zotero-references",
+      "title": "How to Organize Research Papers and Citations with Zotero",
+      "category": "productivity",
+      "playlist": "AI Builds & Tools",
+      "brand": "Zotero",
+      "keywords": [
+        "zotero",
+        "citations",
+        "research"
+      ],
+      "sources": [
+        "https://www.zotero.org/support/quick_start_guide",
+        "https://www.zotero.org/support/collections_and_tags"
+      ],
+      "hashtags": [
+        "#Zotero",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-python-exceptions-logging",
+      "title": "How to Handle Python Errors and Write Useful Log Files",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "Python",
+      "keywords": [
+        "exceptions",
+        "logging",
+        "try except"
+      ],
+      "sources": [
+        "https://docs.python.org/3/tutorial/errors.html",
+        "https://docs.python.org/3/howto/logging.html"
+      ],
+      "hashtags": [
+        "#Python",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-latex-document",
+      "title": "How to Write a Professional Report with LaTeX",
+      "category": "office",
+      "playlist": "AI Builds & Tools",
+      "brand": "LaTeX",
+      "keywords": [
+        "latex",
+        "report",
+        "overleaf"
+      ],
+      "sources": [
+        "https://www.overleaf.com/learn/latex/Learn_LaTeX_in_30_minutes"
+      ],
+      "hashtags": [
+        "#LaTeX",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-playwright-browser",
+      "title": "How to Test Websites Automatically with Playwright for Python",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "Playwright",
+      "keywords": [
+        "playwright",
+        "browser tests",
+        "locators"
+      ],
+      "sources": [
+        "https://playwright.dev/python/docs/intro",
+        "https://playwright.dev/python/docs/writing-tests"
+      ],
+      "hashtags": [
+        "#Playwright",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-python-argparse",
+      "title": "How to Build a Command-Line Tool with Python argparse",
+      "category": "cli",
+      "playlist": "AI Builds & Tools",
+      "brand": "Python",
+      "keywords": [
+        "argparse",
+        "arguments",
+        "options"
+      ],
+      "sources": [
+        "https://docs.python.org/3/howto/argparse.html",
+        "https://docs.python.org/3/library/argparse.html"
+      ],
+      "hashtags": [
+        "#Python",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-mkdocs-docs",
+      "title": "How to Publish a Documentation Website with MkDocs",
+      "category": "web",
+      "playlist": "AI Builds & Tools",
+      "brand": "MkDocs",
+      "keywords": [
+        "mkdocs",
+        "documentation",
+        "site"
+      ],
+      "sources": [
+        "https://www.mkdocs.org/getting-started/"
+      ],
+      "hashtags": [
+        "#MkDocs",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-hugo-static-site",
+      "title": "How to Build a Static Website with Hugo",
+      "category": "web",
+      "playlist": "AI Builds & Tools",
+      "brand": "Hugo",
+      "keywords": [
+        "hugo",
+        "static site",
+        "content"
+      ],
+      "sources": [
+        "https://gohugo.io/getting-started/quick-start/"
+      ],
+      "hashtags": [
+        "#Hugo",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-python-unittest",
+      "title": "How to Write Automated Tests for Python Programs with unittest",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "Python",
+      "keywords": [
+        "unittest",
+        "assert",
+        "test case"
+      ],
+      "sources": [
+        "https://docs.python.org/3/library/unittest.html",
+        "https://docs.python.org/3/tutorial/stdlib.html"
+      ],
+      "hashtags": [
+        "#Python",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-pandoc-convert",
+      "title": "How to Convert Word Documents, Markdown and HTML with Pandoc",
+      "category": "office",
+      "playlist": "AI Builds & Tools",
+      "brand": "Pandoc",
+      "keywords": [
+        "pandoc",
+        "convert documents",
+        "markdown"
+      ],
+      "sources": [
+        "https://pandoc.org/MANUAL.html"
+      ],
+      "hashtags": [
+        "#Pandoc",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-python-datetime",
+      "title": "How to Work with Dates, Times and Time Zones in Python",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "Python",
+      "keywords": [
+        "datetime",
+        "timezone",
+        "timedelta"
+      ],
+      "sources": [
+        "https://docs.python.org/3/library/datetime.html",
+        "https://docs.python.org/3/library/zoneinfo.html"
+      ],
+      "hashtags": [
+        "#Python",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-gnu-sed",
+      "title": "How to Edit and Replace Text on the Command Line with sed",
+      "category": "cli",
+      "playlist": "AI Builds & Tools",
+      "brand": "GNU sed",
+      "keywords": [
+        "sed",
+        "substitution",
+        "text editing"
+      ],
+      "sources": [
+        "https://www.gnu.org/software/sed/manual/sed.html"
+      ],
+      "hashtags": [
+        "#GNUsed",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-rclone-cloud",
+      "title": "How to Transfer Files to Cloud Storage from the Terminal with rclone",
+      "category": "cloud",
+      "playlist": "AI Builds & Tools",
+      "brand": "rclone",
+      "keywords": [
+        "rclone",
+        "transfer",
+        "remote"
+      ],
+      "sources": [
+        "https://rclone.org/docs/",
+        "https://rclone.org/drive/"
+      ],
+      "hashtags": [
+        "#rclone",
+        "#TechTips",
+        "#Tutorial"
+      ],
+      "used": false
     }
   ]
 }

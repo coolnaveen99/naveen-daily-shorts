@@ -22,15 +22,12 @@ from pipeline.common import (
     KIND_SHORT,
     OUT_DIR,
     ROOT,
-    SHORTS_FALLBACK_HOUR_IST,
     WORK_DIR,
     can_publish,
     hold_shorts_for_longs,
     long_due,
     next_mode,
     now_ist_iso,
-    now_utc,
-    IST,
     read_posted,
 )
 
@@ -102,30 +99,41 @@ def render_long(script_path: Path, slug: str) -> dict:
 def run_long(args, rows: list[dict]) -> int | None:
     """Make and upload the daily long tutorial. Returns None when nothing could be
     made (so auto mode can fall back to a Short), else the exit code."""
-    from pipeline.long_video import SkipLong, build_long_description, mark_long_used, pick_long
+    from pipeline.long_video import SkipLong, build_long_description, defer_long_topic, mark_long_used, pick_long
 
-    if args.script:
-        script_path = args.script
-        script = json.loads(script_path.read_text(encoding="utf-8"))
-    else:
-        try:
-            script = pick_long(topic_id=args.long_topic, rows=rows)
-        except SkipLong as exc:
-            print(f"No long video this run ({exc})", flush=True)
-            return None
-        script_path = WORK_DIR / f"{script['slug']}.json"
-    print(f"Picked LONG: {script['title']}", flush=True)
-    WORK_DIR.mkdir(parents=True, exist_ok=True)
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    script_path = WORK_DIR / f"{script['slug']}.json" if not args.script else script_path
-    script_path.write_text(json.dumps(script, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    script = _ensure_and_write_presenter(script, script_path, kind="long")
-    info = render_long(script_path, script["slug"])
-    print(f"Rendered {info['mp4']} ({info['duration'] / 60:.1f} min, {info['size_mb']} MB)", flush=True)
-    _persist_presenter(script)
-    script["description"] = build_long_description(script, info["scenes"], script.get("images"))
-    script["thumbnail_path"] = info.get("thumbnail")
-    script_path.write_text(json.dumps(script, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    fallback_ok = not args.long_topic and not args.script and getattr(args, "mode", "auto") == "auto"
+    script = {}
+    # Nothing in this block uploads; upload failures must never create a second video.
+    try:
+        if args.script:
+            script_path = args.script
+            script = json.loads(script_path.read_text(encoding="utf-8"))
+        else:
+            try:
+                script = pick_long(topic_id=args.long_topic, rows=rows)
+            except SkipLong as exc:
+                print(f"No long video this run ({exc})", flush=True)
+                return None
+            script_path = WORK_DIR / f"{script['slug']}.json"
+        print(f"Picked LONG: {script['title']}", flush=True)
+        WORK_DIR.mkdir(parents=True, exist_ok=True)
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        script_path = WORK_DIR / f"{script['slug']}.json" if not args.script else script_path
+        script_path.write_text(json.dumps(script, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        script = _ensure_and_write_presenter(script, script_path, kind="long")
+        info = render_long(script_path, script["slug"])
+        print(f"Rendered {info['mp4']} ({info['duration'] / 60:.1f} min, {info['size_mb']} MB)", flush=True)
+        _persist_presenter(script)
+        script["description"] = build_long_description(script, info["scenes"], script.get("images"))
+        script["thumbnail_path"] = info.get("thumbnail")
+        script_path.write_text(json.dumps(script, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    except (Exception, SystemExit) as exc:
+        if not fallback_ok or (isinstance(exc, SystemExit) and exc.code in (0, None, 130, 143)):
+            raise
+        print(f"No long video this run (preparation failed: {exc})", flush=True)
+        if isinstance(script, dict) and script.get("long_topic_id"):
+            defer_long_topic(script["long_topic_id"], f"preparation failed: {exc}")
+        return None
     if args.skip_upload:
         print("Skipping upload (--skip-upload)")
         return 0
@@ -214,19 +222,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.mode == "long" or args.long_topic or script_is_long:
             return 0
         rows = read_posted()
-        # Longs come first: until 6 PM IST, a run that could not make a long (no valid
-        # script, 25-minute gap, ...) does NOT spend the slot or the ~10 uploads per
-        # 24 h channel cap on a Short; the next run tries the next long topics.
-        if (
-            args.mode == "auto"
-            and not args.theme
-            and not args.tutorial
-            and not args.script
-            and long_due(rows)
-            and now_utc().astimezone(IST).hour < SHORTS_FALLBACK_HOUR_IST
-        ):
-            print("Long due and none made this run; holding Shorts until the next run", flush=True)
-            return 0
+        # Longs come first. If this run could not make one, make a Short now;
+        # the next run tries long topics again while today's long cap remains.
+        if args.mode == "auto" and not args.theme and not args.tutorial and not args.script and long_due(rows):
+            if not ok:
+                # Preserve all upload blocks and the shared gap.
+                print(f"SKIP: {reason}", flush=True)
+                return 0
+            print("Long due and none made this run; falling back to a Short in this run", flush=True)
 
     ok, reason, info = can_publish(rows=rows, skip_upload=args.skip_upload, kind=KIND_SHORT)
     print(

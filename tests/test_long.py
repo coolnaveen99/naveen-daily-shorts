@@ -425,7 +425,7 @@ class SlotCheckTest(unittest.TestCase):
             self.assertTrue(run)
             self.assertIn("long", reason)
 
-    def test_skips_gap_and_holds_shorts_until_6pm(self):
+    def test_skips_gap_in_the_morning(self):
         at = datetime(2026, 12, 1, 8, 40, tzinfo=IST)
         day = "2026-12-01"
         rows = [_row(day, "long 1", kind="long")]
@@ -434,7 +434,6 @@ class SlotCheckTest(unittest.TestCase):
             state = self._state(tmp)
             run, reason = should_spend_slot(now=at, rows=rows, state_path=state)
             self.assertFalse(run)
-            self.assertIn("holding Shorts", reason)
             self.assertIn("25-minute", reason)
 
     def test_after_6pm_gap_still_skips_shorts_fallback(self):

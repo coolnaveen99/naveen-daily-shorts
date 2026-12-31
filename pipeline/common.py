@@ -24,7 +24,6 @@ DAILY_CAP = SHORTS_DAILY_CAP  # Shorts cap (kept for older callers/tests)
 TOTAL_DAILY_CAP = SHORTS_DAILY_CAP + LONG_DAILY_CAP
 LONG_SLOT_HOUR_IST = 0  # longs go out first, from 00:01 IST each day
 PUBLISH_START_IST = "2027-01-01T00:01:00+05:30"
-SHORTS_FALLBACK_HOUR_IST = 18  # after this hour a failed long no longer blocks Shorts
 DEDUP_DAYS = 60
 MIN_GAP_MINUTES = 25
 UPLOAD_BLOCK_HOURS = 12
@@ -344,8 +343,8 @@ def should_spend_slot(
         forced_long = mode == "long" or _present(long_topic) or script_is_long
         if forced_long:
             return False, reason
-        if auto and long_due(rows, now=now) and now.astimezone(IST).hour < SHORTS_FALLBACK_HOUR_IST:
-            return False, f"Long due and none made this run; holding Shorts until the next run ({reason})"
+        if auto and long_due(rows, now=now):
+            return False, reason
 
     ok, reason, _info = can_publish(
         rows=rows, skip_upload=skip_upload, now=now, state_path=state_path, kind=KIND_SHORT,

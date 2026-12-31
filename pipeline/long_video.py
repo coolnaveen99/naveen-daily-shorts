@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 import re
+from datetime import timedelta
 from pathlib import Path
 
 from pipeline.common import (
@@ -22,6 +23,8 @@ from pipeline.common import (
     WORK_DIR,
     clamp_description,
     fit_tags,
+    now_utc,
+    parse_iso,
     read_posted,
     slugify,
     today_ist,
@@ -37,6 +40,9 @@ from pipeline.tutorials import command_in_source, fetch_sources, resolve_logo
 LONG_TOPICS_PATH = ROOT / "data" / "long_topics.json"
 LONG_TOPIC = "LONG_TUTORIAL"
 MAX_TOPIC_TRIES = 4
+MAX_DOC_FAILURES = 10
+MAX_TOPIC_FAILURES = 3
+DOC_RETRY_HOURS = 6
 # Long scripts need the strongest free-tier models; the lite models often answer
 # "docs not enough" or write scripts that are too short. Shorts keep lite first.
 LONG_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
@@ -93,6 +99,9 @@ def long_candidates(data: dict, rows: list[dict], topic_id: str | None = None) -
     for t in topics:
         if t.get("used") or t.get("skipped"):
             continue
+        retry_after = parse_iso(t.get("retry_after"))
+        if retry_after and now_utc() < retry_after:
+            continue
         dup = long_conflict(t.get("title") or "", t.get("sources") or [], rows)
         if dup:
             print(f"Dedup: skipping long topic {t.get('id')} (too close to '{dup.get('headline')}')", flush=True)
@@ -105,7 +114,9 @@ def long_candidates(data: dict, rows: list[dict], topic_id: str | None = None) -
         out.append(t)
     fresh = [t for t in out if t.get("category") != last_cat]
     repeat = [t for t in out if t.get("category") == last_cat]
-    return prefer_open_llm_topics(fresh) + prefer_open_llm_topics(repeat)
+    ordered = prefer_open_llm_topics(fresh) + prefer_open_llm_topics(repeat)
+    # Try untouched topics before ones whose retry delay has elapsed.
+    return [t for t in ordered if not t.get("retry_after")] + [t for t in ordered if t.get("retry_after")]
 
 
 def mark_long_used(topic_id: str, video_url: str | None = None, path: Path = LONG_TOPICS_PATH) -> int:
@@ -132,6 +143,36 @@ def mark_long_skipped(topic_id: str, reason: str, path: Path = LONG_TOPICS_PATH)
             t["skipped_date"] = today_ist()
             t["skipped_reason"] = (reason or "")[:200]
     save_long_backlog(data, path)
+
+
+def defer_long_topic(topic_id: str, reason: str, path: Path = LONG_TOPICS_PATH,
+                     *, retire_after: int | None = MAX_TOPIC_FAILURES,
+                     hours: int = DOC_RETRY_HOURS) -> None:
+    """Persist a failed topic's cooldown so later runs try other topics first."""
+    try:
+        data = load_long_backlog(path)
+        for t in data.get("topics") or []:
+            if t.get("id") != topic_id:
+                continue
+            now = now_utc()
+            t["last_failure_at"] = now.isoformat(timespec="seconds")
+            t["last_failure_reason"] = (reason or "")[:300]
+            if retire_after is not None:
+                count = int(t.get("failure_count") or 0) + 1
+                t["failure_count"] = count
+                if count >= retire_after and not t.get("skipped"):
+                    t["skipped"] = True
+                    t["skipped_date"] = today_ist()
+                    t["skipped_reason"] = (reason or "")[:200]
+            delay = hours * (4 ** (min(int(t.get("failure_count") or 1), 2) - 1)) if retire_after is not None else hours
+            t["retry_after"] = (now + timedelta(hours=delay)).isoformat(timespec="seconds")
+            if t.get("skipped"):
+                print(f"Long topic {topic_id} retired", flush=True)
+            else:
+                print(f"Long topic {topic_id} deferred until {t['retry_after']}", flush=True)
+        save_long_backlog(data, path)
+    except OSError as exc:
+        print(f"WARNING: could not record long topic failure: {exc}", flush=True)
 
 
 def long_models() -> list[str]:
@@ -416,24 +457,44 @@ def pick_long(api_key: str | None = None, topic_id: str | None = None, path: Pat
             print(f"Long script written with {model}", flush=True)
             return _extract_json((response.text or "").strip())
 
-    for topic in cands[:MAX_TOPIC_TRIES]:
+    script_tries = 0
+    doc_failures = 0
+    for topic in cands:
+        if script_tries >= MAX_TOPIC_TRIES or doc_failures >= MAX_DOC_FAILURES:
+            break
         try:
             doc_text = fetch_sources(topic, fetch=fetch, max_chars=24000)
         except DocFetchError as exc:
             print(f"SKIP long topic {topic['id']}: docs unavailable ({exc})", flush=True)
+            doc_failures += 1
+            if not topic_id:
+                defer_long_topic(topic["id"], f"docs unavailable ({exc})", path)
             continue
+        script_tries += 1
         print(f"Long topic {topic['id']}: {topic['title']} ({len(doc_text)} chars of docs)", flush=True)
         script = None
         last_exc: Exception | None = None
+        service_error = False
         prompt = build_long_prompt(topic, doc_text)
         for attempt in range(3):
             try:
-                script = validate_long(write_fn(prompt), topic, doc_text)
+                try:
+                    raw = write_fn(prompt)
+                except (ValueError, SkipLong):
+                    raise
+                except Exception as exc:  # noqa: BLE001
+                    # A model/API outage is not the topic's fault; fall back to a Short.
+                    service_error = True
+                    last_exc = exc
+                    break
+                if not isinstance(raw, dict):
+                    raise ValueError("long script is not a JSON object")
+                script = validate_long(raw, topic, doc_text)
                 break
             except SkipLong as exc:
                 last_exc = exc
                 break
-            except ValueError as exc:
+            except (ValueError, TypeError, AttributeError) as exc:
                 last_exc = exc
                 print(
                     f"Long script attempt {attempt + 1}/3 for {topic['id']} failed: {exc}",
@@ -446,6 +507,11 @@ def pick_long(api_key: str | None = None, topic_id: str | None = None, path: Pat
                     "and must include why, the action, what appears, and the mistake that hides it. "
                     "Total spoken words MUST be 1200-1900. Do not write a short overview."
                 )
+        if service_error:
+            print(f"SKIP long topic {topic['id']}: script service error ({last_exc})", flush=True)
+            if not topic_id:
+                defer_long_topic(topic["id"], f"script service error ({last_exc})", path, retire_after=None, hours=1)
+            break
         if script is None:
             print(f"SKIP long topic {topic['id']}: {last_exc}", flush=True)
             # Retire the topic for good so later runs try fresh ones. A skip from a
@@ -465,6 +531,12 @@ def pick_long(api_key: str | None = None, topic_id: str | None = None, path: Pat
                         save_long_backlog(d, path)
                 except OSError as exc:
                     print(f"WARNING: could not record skip: {exc}", flush=True)
+            if not topic_id and write_fn_is_live:
+                current = next((t for t in load_long_backlog(path).get("topics") or [] if t.get("id") == topic["id"]), {})
+                if not current.get("skipped"):
+                    defer_long_topic(topic["id"], str(last_exc), path, hours=DOC_RETRY_HOURS)
+            elif not topic_id:
+                defer_long_topic(topic["id"], str(last_exc), path)
             continue
         logo = resolve_logo(topic)
         if logo:
