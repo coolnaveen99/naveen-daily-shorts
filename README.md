@@ -4,8 +4,8 @@ A free, scheduled pipeline that posts one YouTube Short at a time to
 [Naveen Daily](https://www.youtube.com/@naveendailyofficial)
 (`UCi6N4zCZHPny7yLd3TnGTag`).
 
-It runs on GitHub Actions, not on a bot. An Apps Script timer starts a run
-twice an hour between **7:10 AM and 9:40 PM IST** (at :10 and :40). A cheap
+It runs on GitHub Actions, not on a bot. GitHub cron starts a run
+**every 30 minutes**, plus **00:01 IST** each day. A cheap
 slot check runs before ffmpeg and pip, so gap/cap/quiet-hour misses do not
 install tools. Each IST day it posts up to
 **5 long 16:9 tutorials first** (eligible runs from 00:01 IST), then up to
@@ -73,7 +73,7 @@ Do these steps on your computer. You only need to do them once.
 ### 2. Create a Google Cloud project and turn on the YouTube API
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/) and sign
-   in with `tnavkum@gmail.com`.
+   in with the channel's Google account.
 2. Create a project, for example `naveen-daily-shorts`.
 3. Go to **APIs & Services → Library**, search for **YouTube Data API v3**,
    and click **Enable**.
@@ -85,7 +85,7 @@ Do these steps on your computer. You only need to do them once.
 3. App name: `Naveen Daily Shorts`. Add your email as the support and
    developer contact.
 4. You can skip optional scopes and branding for now.
-5. Under **Test users**, add `tnavkum@gmail.com`.
+5. Under **Test users**, add the channel's Google account.
 6. Save and go back to the dashboard.
 
 Until Google verifies the app (not required for your own test user), only
@@ -132,7 +132,7 @@ repository secret**, and add:
 
 Open the **Actions** tab and enable workflows if GitHub asks you to. Click
 **Naveen Daily Shorts → Run workflow** to try one Short by hand. After that,
-the schedule takes over (at :17 and :47 past the hour, 7:17 AM–10:47 PM IST).
+the schedule takes over (every 30 minutes, plus 00:01 IST each day).
 
 Each successful upload is appended to `data/posted.csv` and committed back
 to this repo so the same story is not used twice. If YouTube returns

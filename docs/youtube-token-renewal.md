@@ -26,7 +26,7 @@ Do not put client secrets, refresh tokens, or anything under `.secrets/` in this
 
    The helper should serve the OAuth redirect on **port 8765** (`run_local_server(port=8765, open_browser=False)` if you are on the box and will open the consent URL yourself). The stock script uses a random port unless you change that.
 
-2. Sign in as **tnavkum@gmail.com** (the Naveen Daily channel owner).
+2. Sign in as **the channel's Google account** (the Naveen Daily channel owner).
 3. Approve the Google phone / 2FA prompt.
 4. If Google shows “This app isn’t verified”, click **Advanced** → **Go to naveen-daily-shorts (unsafe)**.
 5. Tick **all** requested scopes, then **Continue**.

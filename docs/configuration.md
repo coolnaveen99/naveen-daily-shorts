@@ -111,10 +111,10 @@ Scheduled runs and the Apps Script dispatcher send no inputs, so `mode` is `auto
 on:
   schedule:
     - cron: "31 18 * * *"
-    - cron: "47 1,12 * * *"
+    - cron: "*/30 * * * *"
 ```
 
-That is 00:01 AM, 7:17 AM and 6:17 PM IST, a backup if the Apps Script timer has stopped. The primary cadence is the Apps Script dispatcher every 30 minutes from 7:00 AM to 10:00 PM IST. To change the backup times, edit this cron, not `LONG_SLOT_HOUR_IST` (that only controls when long videos become eligible).
+GitHub cron is the primary trigger: every 30 minutes, plus 00:01 IST each day. To change these times, edit this cron, not `LONG_SLOT_HOUR_IST` (that only controls when long videos become eligible).
 
 ## How to change caps or the long-video hour
 
@@ -122,4 +122,4 @@ That is 00:01 AM, 7:17 AM and 6:17 PM IST, a backup if the Apps Script timer has
 2. Run `.venv/bin/python -m unittest discover -s tests`.
 3. Commit and push. The next Actions run picks up the new values. No secret change is needed.
 
-To change the GitHub backup cron, edit `.github/workflows/shorts.yml`. To change the Apps Script window, edit the hour check in the local `tools/apps_script_timer.gs` (hour `< 7` or `>= 22`) and do not commit that file unless you have decided to track it.
+To change the GitHub cron, edit `.github/workflows/shorts.yml`. To change the Apps Script window, edit the hour check in the local `tools/apps_script_timer.gs` (hour `< 7` or `>= 22`) and do not commit that file unless you have decided to track it.

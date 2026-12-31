@@ -171,8 +171,8 @@ After editing JSON, it is worth running the unit tests and checking that the fil
 
 ## Change caps or the schedule
 
-- Caps, the 7 AM long-video slot, the 25-minute gap, and the 12-hour block: edit `pipeline/common.py` (see [configuration.md](configuration.md)).
-- GitHub's sparse backup cron (7:17 AM and 6:17 PM IST): edit `.github/workflows/shorts.yml`.
+- Caps, the 00:01 IST long-video start, the 25-minute gap, and the 12-hour block: edit `pipeline/common.py` (see [configuration.md](configuration.md)).
+- GitHub cron (every 30 minutes, plus 00:01 IST): edit `.github/workflows/shorts.yml`.
 - Then run `.venv/bin/python -m unittest discover -s tests` and push.
 
 ## Refresh the YouTube token
@@ -200,7 +200,7 @@ The one-time Google Cloud / OAuth consent steps are in the root [README](../READ
 
 ## Apps Script timer
 
-`tools/apps_script_timer.gs` is a **local, uncommitted** helper. Leave it uncommitted. It is the primary timer: it starts the GitHub workflow every 30 minutes between 7:00 AM and 10:00 PM IST. GitHub also has a twice-daily backup cron (7:17 AM and 6:17 PM IST).
+GitHub cron now runs the workflow every 30 minutes, plus at 00:01 IST, so the Apps Script timer is no longer needed. `tools/apps_script_timer.gs` is a **local, uncommitted** helper. Leave it uncommitted.
 
 What the script does:
 

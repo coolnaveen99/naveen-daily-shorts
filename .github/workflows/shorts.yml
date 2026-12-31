@@ -1,15 +1,13 @@
 name: Naveen Daily Shorts
 
 on:
-  # Sparse GitHub cron only: the Apps Script timer (every 30 min, 7:10-21:40 IST)
-  # is the primary trigger. The old twice-hourly cron (17,47 1-16 UTC) often
-  # ran late and still billed a minute after ffmpeg/pip for a no-op.
-  # These two backups fire if the Apps Script timer has stopped: 7:17 AM IST
-  # (first long slot) and 6:17 PM IST (Shorts fallback hour).
+  # GitHub cron is the primary trigger. Daily caps and the 25-minute gap
+  # make extra runs exit without generating or uploading a video.
   schedule:
     # 00:01 IST daily (18:31 UTC on the previous day).
     - cron: "31 18 * * *"
-    - cron: "47 1,12 * * *"
+    # Every 30 minutes, starting at :00 and :30 UTC (:30 and :00 IST).
+    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       preflight_only:
