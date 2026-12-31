@@ -2727,6 +2727,342 @@
         "#Tutorial"
       ],
       "used": false
+    },
+    {
+      "id": "long-cmake-cpp-build",
+      "title": "How to Build C++ Projects with CMake",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "CMake",
+      "keywords": [
+        "cmake",
+        "cpp",
+        "build"
+      ],
+      "sources": [
+        "https://cmake.org/cmake/help/latest/guide/tutorial/index.html"
+      ],
+      "hashtags": [
+        "#CMake",
+        "#Cpp",
+        "#DevOps"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-gnu-tar-archive",
+      "title": "How to Compress and Extract Files with GNU Tar",
+      "category": "cli",
+      "playlist": "AI Builds & Tools",
+      "brand": "GNU Tar",
+      "keywords": [
+        "tar",
+        "gzip",
+        "archive"
+      ],
+      "sources": [
+        "https://www.gnu.org/software/tar/manual/tar.html"
+      ],
+      "hashtags": [
+        "#Linux",
+        "#Terminal",
+        "#Bash"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-beautifulsoup-web-scraping",
+      "title": "How to Scrape Web Pages with Beautiful Soup in Python",
+      "category": "data",
+      "playlist": "AI Builds & Tools",
+      "brand": "Beautiful Soup",
+      "keywords": [
+        "beautifulsoup",
+        "scraping",
+        "python"
+      ],
+      "sources": [
+        "https://www.crummy.com/software/BeautifulSoup/bs4/doc/"
+      ],
+      "hashtags": [
+        "#Python",
+        "#WebScraping",
+        "#DataScience"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-gnupg-file-encryption",
+      "title": "How to Encrypt Files and Verify Signatures with GnuPG",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "brand": "GnuPG",
+      "keywords": [
+        "gnupg",
+        "gpg",
+        "encryption"
+      ],
+      "sources": [
+        "https://www.gnupg.org/gph/en/manual.html"
+      ],
+      "hashtags": [
+        "#GPG",
+        "#Cybersecurity",
+        "#Privacy"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-sphinx-doc-builder",
+      "title": "How to Build Technical Documentation with Sphinx",
+      "category": "productivity",
+      "playlist": "AI Builds & Tools",
+      "brand": "Sphinx",
+      "keywords": [
+        "sphinx",
+        "docs",
+        "restructuredtext"
+      ],
+      "sources": [
+        "https://www.sphinx-doc.org/en/master/usage/quickstart.html"
+      ],
+      "hashtags": [
+        "#Sphinx",
+        "#Python",
+        "#TechWriting"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-numpy-array-basics",
+      "title": "How to Work with Numerical Data using NumPy",
+      "category": "data",
+      "playlist": "AI Builds & Tools",
+      "brand": "NumPy",
+      "keywords": [
+        "numpy",
+        "arrays",
+        "python"
+      ],
+      "sources": [
+        "https://numpy.org/doc/stable/user/absolute_beginners.html"
+      ],
+      "hashtags": [
+        "#NumPy",
+        "#Python",
+        "#DataScience"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-bash-scripting-basics",
+      "title": "How to Write and Run Your First Bash Shell Script",
+      "category": "linux",
+      "playlist": "AI Builds & Tools",
+      "brand": "Bash",
+      "keywords": [
+        "bash",
+        "shell",
+        "scripting"
+      ],
+      "sources": [
+        "https://www.gnu.org/software/bash/manual/bash.html"
+      ],
+      "hashtags": [
+        "#Bash",
+        "#Linux",
+        "#Scripting"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-htmx-dynamic-web",
+      "title": "How to Build Dynamic Web Pages without JS Frameworks using HTMX",
+      "category": "web",
+      "playlist": "AI Builds & Tools",
+      "brand": "HTMX",
+      "keywords": [
+        "htmx",
+        "html",
+        "webdev"
+      ],
+      "sources": [
+        "https://htmx.org/docs/"
+      ],
+      "hashtags": [
+        "#HTMX",
+        "#WebDev",
+        "#HTML"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-openssl-certificates-guide",
+      "title": "How to Create SSL Certificates and Private Keys with OpenSSL",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "brand": "OpenSSL",
+      "keywords": [
+        "openssl",
+        "ssl",
+        "tls"
+      ],
+      "sources": [
+        "https://www.openssl.org/docs/manmaster/man1/openssl.html"
+      ],
+      "hashtags": [
+        "#OpenSSL",
+        "#Cybersecurity",
+        "#SysAdmin"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-flutter-mobile-app",
+      "title": "How to Build Cross-Platform Mobile Apps with Flutter",
+      "category": "phone",
+      "playlist": "Mobile & Gadgets",
+      "brand": "Flutter",
+      "keywords": [
+        "flutter",
+        "mobile",
+        "dart"
+      ],
+      "sources": [
+        "https://docs.flutter.dev/get-started/codelab"
+      ],
+      "hashtags": [
+        "#Flutter",
+        "#MobileDev",
+        "#Dart"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-htop-linux-monitoring",
+      "title": "How to Monitor Linux System Performance with htop",
+      "category": "cli",
+      "playlist": "AI Builds & Tools",
+      "brand": "htop",
+      "keywords": [
+        "htop",
+        "linux",
+        "monitoring"
+      ],
+      "sources": [
+        "https://man7.org/linux/man-pages/man1/htop.1.html"
+      ],
+      "hashtags": [
+        "#Linux",
+        "#htop",
+        "#DevOps"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-nvm-node-version-management",
+      "title": "How to Manage Multiple Node.js Versions with nvm",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "brand": "nvm",
+      "keywords": [
+        "nvm",
+        "nodejs",
+        "javascript"
+      ],
+      "sources": [
+        "https://raw.githubusercontent.com/nvm-sh/nvm/master/README.md"
+      ],
+      "hashtags": [
+        "#NodeJS",
+        "#JavaScript",
+        "#WebDev"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-keepassxc-password-management",
+      "title": "How to Manage Passwords Securely with KeePassXC",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "brand": "KeePassXC",
+      "keywords": [
+        "keepassxc",
+        "passwords",
+        "security"
+      ],
+      "sources": [
+        "https://keepassxc.org/docs/"
+      ],
+      "hashtags": [
+        "#Security",
+        "#PasswordManager",
+        "#Privacy"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-seaborn-data-visualization",
+      "title": "How to Create Statistical Data Visualizations with Seaborn",
+      "category": "data",
+      "playlist": "AI Builds & Tools",
+      "brand": "Seaborn",
+      "keywords": [
+        "seaborn",
+        "python",
+        "visualization"
+      ],
+      "sources": [
+        "https://seaborn.pydata.org/tutorial.html"
+      ],
+      "hashtags": [
+        "#DataScience",
+        "#Python",
+        "#Seaborn"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-audacity-audio-editing",
+      "title": "How to Edit Audio and Remove Background Noise with Audacity",
+      "category": "media",
+      "playlist": "AI Builds & Tools",
+      "brand": "Audacity",
+      "keywords": [
+        "audacity",
+        "audio",
+        "sound"
+      ],
+      "sources": [
+        "https://manual.audacityteam.org/"
+      ],
+      "hashtags": [
+        "#Audacity",
+        "#AudioEditing",
+        "#Podcast"
+      ],
+      "used": false
+    },
+    {
+      "id": "long-terraform-infrastructure-as-code",
+      "title": "How to Provision Cloud Infrastructure with Terraform",
+      "category": "cloud",
+      "playlist": "AI Builds & Tools",
+      "brand": "Terraform",
+      "keywords": [
+        "terraform",
+        "cloud",
+        "devops"
+      ],
+      "sources": [
+        "https://raw.githubusercontent.com/hashicorp/terraform/main/README.md"
+      ],
+      "hashtags": [
+        "#Terraform",
+        "#Cloud",
+        "#DevOps"
+      ],
+      "used": false
     }
   ]
 }
