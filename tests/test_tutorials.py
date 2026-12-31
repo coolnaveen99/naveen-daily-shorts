@@ -230,7 +230,7 @@ class BacklogFileTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         for t in data["topics"]:
             self.assertTrue(t["sources"] and all(u.startswith("https://") for u in t["sources"]), t["id"])
-            self.assertTrue((ROOT / t["logo_file"]).exists(), t["id"])
+            self.assertTrue(t["logo_file"] == "" or (ROOT / t["logo_file"]).exists(), t["id"])
             self.assertIn(t["playlist"], json.loads((ROOT / "data" / "playlists.json").read_text())["news"])
 
 

@@ -1,0 +1,77 @@
+name: Refill Naveen Daily topics
+
+on:
+  schedule:
+    # Three checks a day (05:17, 13:17 and 21:17 IST). Each refills only low queues.
+    - cron: "47 23,7,15 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Generate and verify topics without committing them"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: naveen-daily-topic-refill
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: Check queues and generate verified topics
+        id: generate
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m pipeline.refill_topics --dry-run
+          else
+            python -m pipeline.refill_topics
+          fi
+
+      - name: Commit topic data
+        # Preserve verified partial results if one of the two queues failed.
+        if: always() && steps.generate.conclusion != 'skipped' && steps.generate.conclusion != 'cancelled' && !inputs.dry_run
+        run: |
+          set -euo pipefail
+          git add -- data/long_topics.json data/tutorials.json
+          if git diff --cached --quiet; then
+            echo "No topic changes to commit"
+            exit 0
+          fi
+          git config user.name "coolnaveen99"
+          git config user.email "coolnaveen99@outlook.com"
+          git commit --only -m "Refill long-video and Shorts topic queues" -- data/long_topics.json data/tutorials.json
+          ok=0
+          for i in 1 2 3 4 5 6; do
+            if python -m pipeline.refill_topics --pull-rebase && git push; then
+              ok=1
+              break
+            fi
+            git rebase --abort 2>/dev/null || true
+            echo "Push failed (attempt $i/6); retrying..."
+            sleep $((i * 4))
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "ERROR: could not push after 6 attempts"
+            exit 1
+          fi
