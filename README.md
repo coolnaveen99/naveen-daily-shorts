@@ -8,7 +8,7 @@ It runs on GitHub Actions, not on a bot. An Apps Script timer starts a run
 twice an hour between **7:10 AM and 9:40 PM IST** (at :10 and :40). A cheap
 slot check runs before ffmpeg and pip, so gap/cap/quiet-hour misses do not
 install tools. Each IST day it posts up to
-**5 long 16:9 tutorials first** (eligible runs after 7 AM IST), then up to
+**5 long 16:9 tutorials first** (eligible runs from 00:01 IST), then up to
 **10 Shorts**, for a total cap of **15**,
 with at least **25 minutes** between uploads. Each run picks a fresh official-source story, writes a script,
 speaks it with an Indian English voice, renders the branded video, uploads

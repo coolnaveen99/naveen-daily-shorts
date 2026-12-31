@@ -3,7 +3,7 @@
 
 Used by GitHub Actions. Never uploads when --skip-upload is set.
 Schedule: up to 5 long tutorials first each IST day (eligible runs after
-7 AM IST), then up to 10 Shorts, for a total cap of 15. Both share the
+00:01 IST), then up to 10 Shorts, for a total cap of 15. Both share the
 25-minute gap and the uploadLimitExceeded/quotaExceeded block in
 data/state.json.
 """
@@ -168,12 +168,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-upload", action="store_true", help="Render only; do not call YouTube")
     parser.add_argument("--script", type=Path, default=None, help="Use an existing script JSON instead of Gemini")
     parser.add_argument("--mode", choices=["auto", "tutorial", "news", "long"], default="auto",
-                        help="auto = 5 long tutorials first after 7 AM IST, then 10 Shorts (~70%% tutorials / 30%% news)")
+                        help="auto = 5 long tutorials first after 00:01 IST, then 10 Shorts (~70%% tutorials / 30%% news)")
     parser.add_argument("--long-topic", default=None, help="Force a long topic id from data/long_topics.json")
     parser.add_argument("--tutorial", default=None, help="Force a tutorial id from data/tutorials.json")
     args = parser.parse_args(argv)
 
     print(f"Naveen Daily Shorts run at {now_ist_iso()}", flush=True)
+    from pipeline.common import publishing_started
+    if not publishing_started():
+        print("SKIP: publishing starts January 1, 2027 at 00:01 IST", flush=True)
+        return 0
     rows = read_posted()
     if (
         args.mode == "auto"
@@ -185,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
         and not long_due(rows)
     ):
         print(
-            "Waiting for 7 AM IST long-video slot; Shorts wait until today's long videos are done",
+            "Waiting for 00:01 IST long-video slot; Shorts wait until today's long videos are done",
             flush=True,
         )
         return 0

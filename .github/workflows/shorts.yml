@@ -7,15 +7,22 @@ on:
   # These two backups fire if the Apps Script timer has stopped: 7:17 AM IST
   # (first long slot) and 6:17 PM IST (Shorts fallback hour).
   schedule:
+    # 00:01 IST daily (18:31 UTC on the previous day).
+    - cron: "31 18 * * *"
     - cron: "47 1,12 * * *"
   workflow_dispatch:
     inputs:
+      preflight_only:
+        description: "Only check YouTube and Gemini credentials; do not generate or upload"
+        required: false
+        type: boolean
+        default: false
       theme:
         description: "Optional theme key: TECH, CAREER, AI, SECURITY, MOBILE, SPACE, QUICK, EV, GAMING, APPS, UPCOMING"
         required: false
         type: string
       mode:
-        description: "auto (5 long tutorials first after 7 AM IST, then 10 Shorts), tutorial, news, or long"
+        description: "auto (5 long tutorials first after 00:01 IST, then 10 Shorts), tutorial, news, or long"
         required: false
         type: choice
         options: [auto, tutorial, news, long]
@@ -42,16 +49,48 @@ permissions:
   contents: write
 
 jobs:
+  preflight:
+    name: Check API keys only
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.preflight_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Check YouTube and Gemini credentials
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python3 -m pipeline.preflight
+
   publish:
+    if: ${{ !inputs.preflight_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Hold publishing until January 1, 2027 at 00:01 IST
+        id: start
+        run: |
+          python3 - <<'PY'
+          import os
+          from pipeline.common import publishing_started
+          ready = publishing_started()
+          print("Publishing is enabled" if ready else "SKIP: publishing starts January 1, 2027 at 00:01 IST")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("ready=true\n" if ready else "ready=false\n")
+          PY
+
       # Queued runs keep the SHA from dispatch time, which can predate the
       # previous slot's posted.csv commit and miss the 25-minute gap / cap.
       - name: Refresh published data from main
+        if: steps.start.outputs.ready == 'true'
         run: |
           set -euo pipefail
           git fetch --depth=1 origin main
@@ -60,6 +99,7 @@ jobs:
 
       - name: Check whether this slot can upload
         id: gate
+        if: steps.start.outputs.ready == 'true'
         run: |
           set +e
           ARGS=()
@@ -85,6 +125,15 @@ jobs:
             echo "Slot check failed (exit $status); continuing with a full run so uploads are not blocked"
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Check YouTube and Gemini credentials
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python3 -m pipeline.preflight
 
       - name: Restore static ffmpeg cache
         if: steps.gate.outputs.run == 'true'

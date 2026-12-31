@@ -22,7 +22,8 @@ SHORTS_DAILY_CAP = 10
 LONG_DAILY_CAP = 5
 DAILY_CAP = SHORTS_DAILY_CAP  # Shorts cap (kept for older callers/tests)
 TOTAL_DAILY_CAP = SHORTS_DAILY_CAP + LONG_DAILY_CAP
-LONG_SLOT_HOUR_IST = 7  # longs go out first, on eligible runs after 7 AM IST
+LONG_SLOT_HOUR_IST = 0  # longs go out first, from 00:01 IST each day
+PUBLISH_START_IST = "2027-01-01T00:01:00+05:30"
 SHORTS_FALLBACK_HOUR_IST = 18  # after this hour a failed long no longer blocks Shorts
 DEDUP_DAYS = 60
 MIN_GAP_MINUTES = 25
@@ -233,6 +234,10 @@ def last_posted_at(
     return max(candidates) if candidates else None
 
 
+def publishing_started(now: datetime | None = None) -> bool:
+    return (now or now_utc()) >= datetime.fromisoformat(PUBLISH_START_IST)
+
+
 def can_publish(
     rows: list[dict] | None = None,
     skip_upload: bool = False,
@@ -327,7 +332,7 @@ def should_spend_slot(
         and not _present(long_topic)
     )
     if auto and hold_shorts_for_longs(rows, now=now) and not long_due(rows, now=now):
-        return False, "Waiting for 7 AM IST long-video slot; Shorts wait until today's long videos are done"
+        return False, "Waiting for 00:01 IST long-video slot; Shorts wait until today's long videos are done"
 
     want_long = mode == "long" or _present(long_topic) or script_is_long or (auto and long_due(rows, now=now))
     if want_long:
@@ -392,7 +397,7 @@ def long_due(rows: list[dict], now: datetime | None = None) -> bool:
     if longs_are_paused(now=now):
         return False
     ist = now.astimezone(IST)
-    if ist.hour < LONG_SLOT_HOUR_IST:
+    if (ist.hour, ist.minute) < (LONG_SLOT_HOUR_IST, 1):
         return False
     return longs_today(rows, now) < LONG_DAILY_CAP
 

@@ -107,9 +107,9 @@ class CapsAndScheduleTest(unittest.TestCase):
             self.assertFalse(ok)
             self.assertIn("uploadLimitExceeded", reason)
 
-    def test_long_due_after_7am_ist_until_daily_cap(self):
+    def test_long_due_after_0001_ist_until_daily_cap(self):
         evening = datetime(2026, 11, 23, 7, 10, tzinfo=IST)
-        morning = datetime(2026, 11, 23, 6, 30, tzinfo=IST)
+        morning = datetime(2026, 11, 23, 0, 0, tzinfo=IST)
         self.assertFalse(long_due([], now=morning))
         self.assertTrue(hold_shorts_for_longs([], now=morning))
         self.assertTrue(long_due([], now=evening))
@@ -399,13 +399,23 @@ class SlotCheckTest(unittest.TestCase):
         path.write_text("{}" if not payload else __import__("json").dumps(payload))
         return path
 
-    def test_skips_before_7am_ist_in_auto_mode(self):
-        morning = datetime(2026, 12, 1, 6, 30, tzinfo=IST)
+    def test_skips_before_start_and_runs_at_0001_ist(self):
         with tempfile.TemporaryDirectory() as tmp:
             state = self._state(tmp)
-            run, reason = should_spend_slot(now=morning, rows=[], state_path=state)
-            self.assertFalse(run)
-            self.assertIn("7 AM", reason)
+            for before in (
+                datetime(2027, 1, 1, 0, 0, tzinfo=IST),
+                datetime(2027, 1, 2, 0, 0, tzinfo=IST),
+            ):
+                run, _ = should_spend_slot(now=before, rows=[], state_path=state)
+                self.assertFalse(run)
+            from pipeline.common import publishing_started
+            self.assertFalse(publishing_started(datetime(2026, 12, 31, 23, 59, tzinfo=IST)))
+            self.assertFalse(publishing_started(datetime(2027, 1, 1, 0, 0, tzinfo=IST)))
+            self.assertTrue(publishing_started(datetime(2027, 1, 1, 0, 1, tzinfo=IST)))
+            start = datetime(2027, 1, 1, 0, 1, tzinfo=IST)
+            run, reason = should_spend_slot(now=start, rows=[], state_path=state)
+            self.assertTrue(run)
+            self.assertIn("long", reason)
 
     def test_runs_when_a_long_slot_is_open(self):
         at = datetime(2026, 12, 1, 7, 10, tzinfo=IST)

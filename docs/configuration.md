@@ -110,10 +110,11 @@ Scheduled runs and the Apps Script dispatcher send no inputs, so `mode` is `auto
 ```yaml
 on:
   schedule:
+    - cron: "31 18 * * *"
     - cron: "47 1,12 * * *"
 ```
 
-That is 7:17 AM and 6:17 PM IST, a backup if the Apps Script timer has stopped. The primary cadence is the Apps Script dispatcher every 30 minutes from 7:00 AM to 10:00 PM IST. To change the backup times, edit this cron, not `LONG_SLOT_HOUR_IST` (that only controls when long videos become eligible).
+That is 00:01 AM, 7:17 AM and 6:17 PM IST, a backup if the Apps Script timer has stopped. The primary cadence is the Apps Script dispatcher every 30 minutes from 7:00 AM to 10:00 PM IST. To change the backup times, edit this cron, not `LONG_SLOT_HOUR_IST` (that only controls when long videos become eligible).
 
 ## How to change caps or the long-video hour
 
