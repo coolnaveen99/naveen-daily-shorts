@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from pathlib import Path
 import sys
 import urllib.error
 import urllib.parse
@@ -73,6 +74,13 @@ def main() -> int:
         if ok:
             print(message, flush=True)
         else:
+            stop_file = os.environ.get("CHAIN_STOP_FILE")
+            transient = detail.startswith("network error:") or re.match(r"HTTP (429|5[0-9][0-9])\b", detail)
+            if stop_file and not transient:
+                try:
+                    Path(stop_file).write_text(label + " credential check failed" + chr(10), encoding="utf-8")
+                except OSError:
+                    pass
             # Keep remote error text from being interpreted as a workflow command.
             print(f"::error::{message.replace('%', '%25')}", flush=True)
 

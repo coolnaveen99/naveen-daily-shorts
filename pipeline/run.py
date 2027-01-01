@@ -288,8 +288,13 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except SystemExit:
+    except SystemExit as exc:
+        if exc.code not in (0, None):
+            from pipeline.chain import record_exception
+            record_exception(exc)
         raise
     except Exception as exc:  # noqa: BLE001
+        from pipeline.chain import record_exception
+        record_exception(exc)
         print(f"ERROR: {exc}", file=sys.stderr)
         raise SystemExit(1)

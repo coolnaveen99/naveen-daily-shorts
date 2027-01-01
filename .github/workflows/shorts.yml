@@ -1,8 +1,9 @@
 name: Naveen Daily Shorts
+run-name: ${{ inputs.preflight_only && 'Naveen Daily Shorts (key check)' || inputs.skip_upload && 'Naveen Daily Shorts (render only)' || 'Naveen Daily Shorts' }}
 
 on:
-  # GitHub cron is the primary trigger. Daily caps and the 25-minute gap
-  # make extra runs exit without generating or uploading a video.
+  # Each publishing run starts the next one. GitHub cron starts the new IST
+  # day and is a backup. Daily caps and the 25-minute gap still apply.
   schedule:
     # 00:01 IST daily (18:31 UTC on the previous day).
     - cron: "31 18 * * *"
@@ -40,7 +41,8 @@ on:
         default: false
 
 concurrency:
-  group: naveen-daily-shorts
+  # Read-only key checks must not interrupt or replace the publishing chain.
+  group: ${{ inputs.preflight_only && 'naveen-daily-shorts-key-check' || 'naveen-daily-shorts' }}
   cancel-in-progress: false
 
 permissions:
@@ -68,7 +70,11 @@ jobs:
   publish:
     if: ${{ !inputs.preflight_only }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Original publishing time plus the wait before the next run.
+    timeout-minutes: 110
+    permissions:
+      contents: write
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -94,6 +100,11 @@ jobs:
           git fetch --depth=1 origin main
           git checkout origin/main -- data/posted.csv data/state.json data/tutorials.json data/long_topics.json
           git status --short -- data/
+
+      - name: Record uploads before this run
+        if: steps.start.outputs.ready == 'true'
+        continue-on-error: true
+        run: cp data/posted.csv "$RUNNER_TEMP/chain-posted-before.csv"
 
       - name: Check whether this slot can upload
         id: gate
@@ -125,8 +136,10 @@ jobs:
           fi
 
       - name: Check YouTube and Gemini credentials
+        id: credentials
         if: steps.gate.outputs.run == 'true'
         env:
+          CHAIN_STOP_FILE: ${{ runner.temp }}/chain-stop
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -214,6 +227,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         id: run
         env:
+          CHAIN_STOP_FILE: ${{ runner.temp }}/chain-stop
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -239,6 +253,7 @@ jobs:
           python -m pipeline.run "${ARGS[@]+"${ARGS[@]}"}"
 
       - name: Commit posted.csv, state.json, tutorials.json and long_topics.json if they changed
+        id: persist
         if: always() && steps.gate.outputs.run == 'true'
         run: |
           set -euo pipefail
@@ -284,3 +299,30 @@ jobs:
             echo "ERROR: could not push after 6 attempts"
             exit 1
           fi
+
+      - name: Wait and dispatch the next publishing run
+        id: chain
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.start.outputs.ready == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHAIN_STOP_FILE: ${{ runner.temp }}/chain-stop
+          CHAIN_BEFORE_FILE: ${{ runner.temp }}/chain-posted-before.csv
+          CHAIN_FAILED: ${{ job.status == 'failure' }}
+          CHAIN_ATTEMPTED: ${{ steps.run.outcome == 'success' || steps.run.outcome == 'failure' }}
+          CHAIN_PERSIST: ${{ steps.persist.outcome }}
+          RENDER_ONLY: ${{ inputs.skip_upload }}
+        run: |
+          set -euo pipefail
+          if [ "$RENDER_ONLY" = "true" ]; then
+            python3 -m pipeline.chain --render-only
+          else
+            python3 -m pipeline.chain
+          fi
+
+      - name: Credential error stopped chaining
+        if: ${{ !cancelled() && steps.chain.outputs.credential_stop == 'true' }}
+        run: echo 'CHAIN - credential error recorded; later backup no-op runs will not restart the chain'
+
+      - name: Publishing chain handed to next run
+        if: ${{ !cancelled() && steps.chain.outputs.handoff == 'true' }}
+        run: echo 'CHAIN - the queued render-only run will continue publishing afterwards'
