@@ -2382,7 +2382,12 @@
         "#TechTips",
         "#Tutorial"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1,
+      "last_failure_at": "2027-01-01T03:56:26+00:00",
+      "last_failure_reason": "The provided official documentation snippets are not sufficient for a complete 1200-1900 word tutorial covering all required structured steps for drawing and customizing charts with Matplotlib as per the instructions.",
+      "failure_count": 1,
+      "retry_after": "2027-01-01T09:56:26+00:00"
     },
     {
       "id": "long-flask-website",
@@ -2403,7 +2408,12 @@
         "#TechTips",
         "#Tutorial"
       ],
-      "used": false
+      "used": false,
+      "skip_count": 1,
+      "last_failure_at": "2027-01-01T04:00:51+00:00",
+      "last_failure_reason": "The official documentation does not contain enough step-by-step installation instructions or complete code blocks to support a full 1200-1900 word tutorial with 6-8 chapters.",
+      "failure_count": 1,
+      "retry_after": "2027-01-01T10:00:51+00:00"
     },
     {
       "id": "long-python-reading-writing-files",
@@ -2448,7 +2458,9 @@
         "#TechTips",
         "#Tutorial"
       ],
-      "used": false
+      "used": true,
+      "used_date": "2027-01-01",
+      "video_url": "https://www.youtube.com/watch?v=K3DrtZyQx9Y"
     },
     {
       "id": "long-restic-backup",
