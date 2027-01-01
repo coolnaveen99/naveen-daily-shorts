@@ -236,3 +236,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2027-01-02,How to Make Encrypted Incremental Backups with Restic,https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html,https://www.youtube.com/watch?v=l0lpzyNaSqE,none,LONG_TUTORIAL,2027-01-01T20:33:56.753004+00:00,long
 2027-01-02,How to Organize Research Papers and Citations with Zotero,https://www.zotero.org/support/quick_start_guide,https://www.youtube.com/watch?v=wTDXYkD7qj8,none,LONG_TUTORIAL,2027-01-01T21:16:45.442199+00:00,long
 2027-01-02,How to Handle Python Errors and Write Useful Log Files,https://docs.python.org/3/tutorial/errors.html,https://www.youtube.com/watch?v=8vbcwGxNElY,none,LONG_TUTORIAL,2027-01-01T21:58:49.029447+00:00,long
+2027-01-02,How to Write a Professional Report with LaTeX,https://www.overleaf.com/learn/latex/Learn_LaTeX_in_30_minutes,https://www.youtube.com/watch?v=jicxSVr4kNM,none,LONG_TUTORIAL,2027-01-01T22:46:21.544855+00:00,long
