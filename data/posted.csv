@@ -222,3 +222,4 @@ date,headline,source_url,video_url,music_track,topic,posted_at,kind
 2027-01-01,How to Create a Database-Backed Web App with Django,https://docs.djangoproject.com/en/stable/intro/tutorial01/,https://www.youtube.com/watch?v=tQjbNCMSbW4,none,LONG_TUTORIAL,2026-12-31T19:37:14.781052+00:00,long
 2027-01-01,How to Install Rust and Build Your First Program with Cargo,https://doc.rust-lang.org/book/ch01-01-installation.html,https://www.youtube.com/watch?v=ljnxMdzQahs,none,LONG_TUTORIAL,2026-12-31T23:27:24.638842+00:00,long
 2027-01-01,How to Study Effectively with Anki Flashcards,https://docs.ankiweb.net/getting-started.html,https://www.youtube.com/watch?v=K3DrtZyQx9Y,none,LONG_TUTORIAL,2027-01-01T04:11:18.491827+00:00,long
+2027-01-01,"How to Read, Write and Edit Files with Python",https://docs.python.org/3/tutorial/inputoutput.html,https://www.youtube.com/watch?v=3mp51Y5LnHo,none,LONG_TUTORIAL,2027-01-01T11:18:14.093026+00:00,long
