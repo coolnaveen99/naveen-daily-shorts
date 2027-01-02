@@ -1855,6 +1855,193 @@
         "#LocalAI"
       ],
       "used": false
+    },
+    {
+      "id": "python-counter-frequencies",
+      "title": "Count Item Frequencies Efficiently with Python Counter",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "brand": "Python",
+      "logo_file": "assets/logos/python.png",
+      "sources": [
+        "https://docs.python.org/3/library/collections.html#collections.Counter"
+      ],
+      "hashtags": [
+        "#Python",
+        "#Coding"
+      ],
+      "used": false
+    },
+    {
+      "id": "linux-disk-space",
+      "title": "Check Disk Space Usage on Linux with Du",
+      "category": "linux",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "brand": "Linux",
+      "logo_file": "",
+      "sources": [
+        "https://www.gnu.org/software/coreutils/manual/html_node/du-invocation.html"
+      ],
+      "hashtags": [
+        "#Linux",
+        "#SysAdmin"
+      ],
+      "used": false
+    },
+    {
+      "id": "grep-search-text",
+      "title": "Search File Contents Instantly with Grep",
+      "category": "linux",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "brand": "GNU",
+      "logo_file": "",
+      "sources": [
+        "https://www.gnu.org/software/grep/manual/grep.html"
+      ],
+      "hashtags": [
+        "#Linux",
+        "#Terminal"
+      ],
+      "used": false
+    },
+    {
+      "id": "curl-head-request",
+      "title": "Inspect HTTP Headers Without Downloading Data Using Curl",
+      "category": "cli",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "brand": "cURL",
+      "logo_file": "assets/logos/curl.png",
+      "sources": [
+        "https://curl.se/docs/manpage.html"
+      ],
+      "hashtags": [
+        "#Curl",
+        "#WebDev"
+      ],
+      "used": false
+    },
+    {
+      "id": "python-tempfile-module",
+      "title": "Create Secure Temporary Files and Folders in Python",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "brand": "Python",
+      "logo_file": "assets/logos/python.png",
+      "sources": [
+        "https://docs.python.org/3/library/tempfile.html"
+      ],
+      "hashtags": [
+        "#Python",
+        "#Programming"
+      ],
+      "used": false
+    },
+    {
+      "id": "sqlite-cli-intro",
+      "title": "Query Databases Directly from Your Terminal with SQLite3",
+      "category": "data",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "brand": "SQLite",
+      "logo_file": "",
+      "sources": [
+        "https://www.sqlite.org/cli.html"
+      ],
+      "hashtags": [
+        "#SQLite",
+        "#Database"
+      ],
+      "used": false
+    },
+    {
+      "id": "python-uuid-generation",
+      "title": "Generate Unique Identifiers in Python Using UUID",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "brand": "Python",
+      "logo_file": "assets/logos/python.png",
+      "sources": [
+        "https://docs.python.org/3/library/uuid.html"
+      ],
+      "hashtags": [
+        "#Python",
+        "#Backend"
+      ],
+      "used": false
+    },
+    {
+      "id": "openssl-password-hash",
+      "title": "Generate Secure Password Hashes with OpenSSL",
+      "category": "security",
+      "playlist": "Cybersecurity",
+      "series": "Stay Safe in 60s",
+      "brand": "OpenSSL",
+      "logo_file": "",
+      "sources": [
+        "https://docs.openssl.org/master/man1/openssl-passwd/"
+      ],
+      "hashtags": [
+        "#OpenSSL",
+        "#Security"
+      ],
+      "used": false
+    },
+    {
+      "id": "python-pathlib-paths",
+      "title": "Handle File Paths Across Operating Systems with Pathlib",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "brand": "Python",
+      "logo_file": "assets/logos/python.png",
+      "sources": [
+        "https://docs.python.org/3/library/pathlib.html"
+      ],
+      "hashtags": [
+        "#Python",
+        "#Coding"
+      ],
+      "used": false
+    },
+    {
+      "id": "linux-tail-logs",
+      "title": "Monitor Live Log Files in Real-Time Using Tail",
+      "category": "linux",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "brand": "GNU",
+      "logo_file": "",
+      "sources": [
+        "https://www.gnu.org/software/coreutils/manual/html_node/tail-invocation.html"
+      ],
+      "hashtags": [
+        "#Linux",
+        "#DevOps"
+      ],
+      "used": false
+    },
+    {
+      "id": "git-branch-cleanup",
+      "title": "Delete Merged Git Branches Locally and Clean Your Repo",
+      "category": "dev",
+      "playlist": "AI Builds & Tools",
+      "series": "Dev in 60s",
+      "brand": "Git",
+      "logo_file": "assets/logos/git.png",
+      "sources": [
+        "https://git-scm.com/docs/git-branch"
+      ],
+      "hashtags": [
+        "#Git",
+        "#Workflow"
+      ],
+      "used": false
     }
   ]
 }
