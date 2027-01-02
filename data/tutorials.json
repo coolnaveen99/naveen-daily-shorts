@@ -730,9 +730,9 @@
         "#CodingTips",
         "#DevTips"
       ],
-      "used": false,
-      "used_date": null,
-      "video_url": null
+      "used": true,
+      "used_date": "2027-01-02",
+      "video_url": "https://youtube.com/shorts/xFLe4jtjoHI"
     },
     {
       "id": "vscode-copilot",
